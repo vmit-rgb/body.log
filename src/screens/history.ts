@@ -76,13 +76,36 @@ function blockBody(block: DayBlock): string {
   times ? ` ${SEP_HTML} <span class="t-3rd-regular muted">${esc(times)}</span>` : ''}</span></li>`).join('')}</ul>`).join('');
 }
 
-const block = (item: DayBlock) => `
-    <section class="day-block">
-      <h3 class="day-block__title t-h6">${pipes(esc(item.title))}</h3>
-      ${blockBody(item)}
-    </section>`;
+/** What remembers a block open: the day and the block's title (a day has each title once). */
+const blockKey = (date: DayKey, item: DayBlock) => `${date}|${item.title}`;
 
-function card(day: Day, open: boolean, state: HistoryState, filter: HistoryFilter): string {
+/**
+ * A block of an open card is an accordion too (FIXES-1.3 item 20, Olesia
+ * 2026-11-29): closed, its title and the gist in small text under it, as the
+ * card has under the date; the gist stays when it opens, as on the card.
+ */
+function block(date: DayKey, item: DayBlock, index: number, open: boolean): string {
+  const id = `card-${date}-b${index}`;
+  return `
+    <section class="day-block">
+      <h3 class="day-block__heading">
+        <button type="button" class="ctl accordion accordion--group day-block__trigger" data-block="${esc(blockKey(date, item))}" aria-expanded="${open}" aria-controls="${id}">
+          <span class="accordion__title day-block__title">${pipes(esc(item.title))}</span><span class="accordion__icon">${iconSvg(open ? 'remove' : 'add')}</span>
+          ${item.meta ? `<span class="accordion__meta">${pipes(esc(item.meta))}</span>` : ''}
+        </button>
+      </h3>
+      <div class="day-block__body" id="${id}"${open ? '' : ' hidden'}>${blockBody(item)}</div>
+    </section>`;
+}
+
+/** With a filter every block is open, as every card is: what is left in them is what was asked for. */
+function filteredOpen(state: HistoryState, month: MonthKey, filter: HistoryFilter): Set<string> {
+  if (!filter.size) return new Set();
+  return new Set(shownDays(state.days, month, state.today, state.settings, filter)
+    .flatMap((key) => dayBlocks(state.days[key]!, state.days, state.settings, filter).map((item) => blockKey(key, item))));
+}
+
+function card(day: Day, open: boolean, state: HistoryState, filter: HistoryFilter, blocks: ReadonlySet<string>): string {
   const id = `card-${day.date}`;
   return `
   <article class="day-card" id="${id}">
@@ -93,7 +116,7 @@ function card(day: Day, open: boolean, state: HistoryState, filter: HistoryFilte
       </button>
     </h2>
     <div class="day-card__body" id="${id}-body"${open ? '' : ' hidden'}>
-      ${dayBlocks(day, state.days, state.settings, filter).map(block).join('')}
+      ${dayBlocks(day, state.days, state.settings, filter).map((item, i) => block(day.date, item, i, blocks.has(blockKey(day.date, item)))).join('')}
       <button type="button" class="ctl btn btn--tertiary day-card__edit" data-edit="${day.date}">${t('редагувати цей день')}</button>
     </div>
   </article>`;
@@ -105,6 +128,8 @@ interface View {
   date: DayKey;
   month: MonthKey;
   open: Set<DayKey>;
+  /** The blocks open inside the cards (FIXES-1.3 item 20), by `blockKey`. */
+  blocks: Set<string>;
   /** Wave 9: the period chosen, and the choosing under way. */
   period: Period | null;
   picking: Picking | null;
@@ -169,7 +194,7 @@ function content(state: HistoryState, view: View, tips: TipMemory | undefined): 
     ${filterButton(view.filter)}
     <section class="history__days" aria-label="${t('дні')}">
       ${keys.length
-    ? keys.map((key) => card(dayAt(key), view.open.has(key), state, view.filter)).join('')
+    ? keys.map((key) => card(dayAt(key), view.open.has(key), state, view.filter, view.blocks)).join('')
     : `<p class="history__empty t-2nd-regular muted">${emoticonsHtml(filteredOut ? emptyFiltered(view.month, state.today) : emptyMonth(view.month, state.today))}</p>`}
     </section>`;
 }
@@ -177,7 +202,7 @@ function content(state: HistoryState, view: View, tips: TipMemory | undefined): 
 /** Shows the history; returns what to undo when another screen takes its place. */
 export function showHistory(host: HTMLElement, state: HistoryState, actions: HistoryActions, memory: HistoryMemory = {}): () => void {
   const view: View = memory.view ?? {
-    date: state.date, month: monthOf(state.date), open: firstOpen(state, monthOf(state.date)), period: null, picking: null, carousel: { card: 0 }, tipQuiet: false, filter: new Set(),
+    date: state.date, month: monthOf(state.date), open: firstOpen(state, monthOf(state.date)), blocks: new Set(), period: null, picking: null, carousel: { card: 0 }, tipQuiet: false, filter: new Set(),
   };
   const listeners = new AbortController();
   host.innerHTML = `
@@ -225,6 +250,7 @@ export function showHistory(host: HTMLElement, state: HistoryState, actions: His
   function turnMonth(by: number): HTMLElement | null {
     view.month = shiftMonth(view.month, by);
     view.open = firstOpen(state, view.month, view.filter);
+    view.blocks = filteredOpen(state, view.month, view.filter);
     render();
     return root.querySelector<HTMLElement>('.cal-block');
   }
@@ -279,6 +305,7 @@ export function showHistory(host: HTMLElement, state: HistoryState, actions: His
   function useFilter(filter: HistoryFilter): void {
     view.filter = filter;
     view.open = firstOpen(state, view.month, filter);
+    view.blocks = filteredOpen(state, view.month, filter);
     render();
     focus('[data-filter="open"]');
     announce(filter.size ? t('фільтр застосовано') : t('фільтр скинуто'));
@@ -315,9 +342,9 @@ export function showHistory(host: HTMLElement, state: HistoryState, actions: His
     if (event.key === 'Escape') hush();
   }, { signal: listeners.signal });
   wireAccordions(root, (trigger, open) => {
-    const date = trigger.dataset.card as DayKey;
-    if (open) view.open.add(date);
-    else view.open.delete(date);
+    const [set, key] = trigger.dataset.block ? [view.blocks, trigger.dataset.block] : [view.open as Set<string>, trigger.dataset.card!];
+    if (open) set.add(key);
+    else set.delete(key);
   });
 
   const search = searchSwitch(host, state, actions.goTo);

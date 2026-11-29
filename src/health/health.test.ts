@@ -152,7 +152,7 @@ describe('«Здоровʼя» on the screens (A3, A5)', () => {
 
   it('is in the history and the PDF under «рух»', () => {
     const blocks = dayBlocks(at['2026-11-20']!, at, settings);
-    expect(blocks).toEqual([{ kind: 'values', title: 'рух', rows: [{ label: 'зі Здоровʼя', value: '8000 кроків | 6 км', unit: '', text: false }] }]);
+    expect(blocks).toEqual([{ kind: 'values', title: 'рух', meta: 'зі Здоровʼя', rows: [{ label: 'зі Здоровʼя', value: '8000 кроків | 6 км', unit: '', text: false }] }]);
     const pdf = dayPdf(at['2026-11-20']!, '20.11', at, settings).map((line) => ('text' in line ? line.text : ''));
     expect(pdf).toContain('рух');
     expect(pdf).toContain('• зі Здоровʼя: 8000 кроків | 6 км');
