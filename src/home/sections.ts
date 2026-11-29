@@ -377,23 +377,27 @@ const SW_READY_LABEL = t('зупинити відлік і не запускат
 /** A timer (beta 1.2.2) starts with its own words; the rest is as the stopwatch. */
 const TIMER_START_LABEL = t('запустити таймер');
 
+/** A daytime warm-up time isn't saved, so its ✓ only says it's over (FIXES-1.3 item 2). */
+const SW_KEPT_LABEL = t('готово. натисни, щоб почати знову');
+
 /**
  * The stopwatch, or with `countdown` the timer (beta 1.2.2, Olesia): it
  * shows its seconds before the start and counts them down to zero.
  */
-function stopwatch(ctx: SectionContext, target: string, saved: number | null, n: number, countdown: number | null = null): string {
+function stopwatch(ctx: SectionContext, target: string, saved: number | null, n: number | string, countdown: number | null = null): string {
   const key = dayKey(ctx, target);
   const state = stopwatchState(ctx.session, key, saved);
   const started = ctx.session.running.get(key);
   const now = performance.now();
   const idle = formatStopwatch((saved ?? countdown ?? 0) * 1000);
   const time = started === undefined ? idle : runningTime(started, now, countdown);
-  const label = started !== undefined && now < started ? SW_READY_LABEL : countdown !== null && state === 'default' ? TIMER_START_LABEL : SW_LABELS[state];
+  const kept = target.startsWith('dw|') && state === 'saved';
+  const label = started !== undefined && now < started ? SW_READY_LABEL : countdown !== null && state === 'default' ? TIMER_START_LABEL : kept ? SW_KEPT_LABEL : SW_LABELS[state];
   const left = countdown === null ? '' : ` data-sw-left="${countdown}"`;
   return `
     <div class="sw${countdown === null ? '' : ' sw--timer'}" data-state="${state}">
-      <button type="button" class="ctl icon-btn icon-btn--secondary sw__btn" data-act="sw" data-sw="${esc(target)}"
-        aria-label="${label}, ${n}">${iconSvg(SW_ICONS[state])}</button>
+      <button type="button" class="ctl icon-btn icon-btn--secondary sw__btn" data-act="sw" data-sw="${esc(target)}" data-sw-n="${esc(String(n))}"
+        aria-label="${label}, ${esc(String(n))}">${iconSvg(SW_ICONS[state])}</button>
       <span class="sw__time t-1st-bold" data-sw-time="${esc(key)}"${left}>${time}</span>
       ${state === 'retry' ? `<span class="sw__again t-3rd-regular muted">${t('знову')}</span>` : ''}
     </div>`;
@@ -488,6 +492,46 @@ function zone(ctx: SectionContext, group: DaytimeGroup): string {
   return `<div class="zone"><p class="t-1st-semibold">${esc(group.name)}</p>${items.join('')}</div>`;
 }
 
+/** The seconds a daytime warm-up exercise's timer counts down from: the first group that sets one wins. */
+export function daytimeCountdown(settings: Settings, exercise: string): number | null {
+  const items = settings.daytimeWarmup.groups.flatMap((group) => group.items).filter((item) => item.exercise === exercise);
+  return items.map(countdownOf).find((seconds) => seconds !== null) ?? null;
+}
+
+/** A row of the daytime timers: the exercise and its seconds on the left, ▶ and the time on the right. */
+function daytimeTimer(ctx: SectionContext, item: WarmupItem): string {
+  const name = exerciseName(ctx, item.exercise);
+  const target = `dw|${item.exercise}`;
+  return `<div class="dw-timer"><p class="t-2nd-semibold">${esc(name)} · <span class="muted">${esc(repsLabel(item))}</span></p>${
+    stopwatch(ctx, target, ctx.session.laps.get(dayKey(ctx, target)) ?? null, name, daytimeCountdown(ctx.settings, item.exercise))}</div>`;
+}
+
+/**
+ * «секундомір» and «таймер» of the daytime warm-up (FIXES-1.3 item 2, Olesia, 2026-11-29): a subsection
+ * between the chips and «як робити», the exercises with seconds in two parts, a line of dashes between them.
+ * An exercise in two groups has one row. The time counts and signals but isn't saved (option A).
+ */
+function daytimeTimers(ctx: SectionContext, groups: readonly DaytimeGroup[]): string {
+  const seen = new Set<string>();
+  const timed = groups.flatMap((group) => group.items).filter((item) => {
+    if (item.seconds === null || seen.has(item.exercise)) return false;
+    seen.add(item.exercise);
+    return true;
+  });
+  const timers = timed.filter((item) => daytimeCountdown(ctx.settings, item.exercise) !== null);
+  const stopwatches = timed.filter((item) => !timers.includes(item));
+  const parts: readonly (readonly [string, readonly WarmupItem[]])[] = [[t('секундомір'), stopwatches], [t('таймер'), timers]];
+  const shown = parts.filter(([, items]) => items.length > 0);
+  const first = shown[0];
+  if (!first) return '';
+  const both = shown.length === 2;
+  const rule = `<p class="dw-rule muted" aria-hidden="true">${'-'.repeat(120)}</p>`;
+  const body = shown.map(([title, items]) => `<div class="dw-timers">${both ? `<p class="t-1st-semibold">${title}</p>` : ''}${
+    items.map((item) => daytimeTimer(ctx, item)).join('')}</div>`).join(rule);
+  const title = both ? t('секундомір і таймер') : first[0];
+  return `<div class="sub">${accordion('group', title, dayKey(ctx, 'tm|dw'), remembered(ctx, 'tm|dw', true), body)}</div>`;
+}
+
 export function daytimeBody(ctx: SectionContext): string {
   const { groups, hint: note } = ctx.settings.daytimeWarmup;
   const chips = groups.map((group) => `<button type="button" class="ctl chip" data-act="chip" data-group="${esc(group.id)}"
@@ -495,7 +539,7 @@ export function daytimeBody(ctx: SectionContext): string {
   // the fill covers the whole accordion, its title and its body (Olesia, MY-FIXES)
   const how = groups.length ? `<div class="how-acc how-acc--filled">${accordion('paragraph', t('як робити'), dayKey(ctx, 'how|dw'), remembered(ctx, 'how|dw', false),
     groups.map((group) => zone(ctx, group)).join(''))}</div>` : '';
-  return `${muted(note)}${checkInSub(ctx, 'beforeDaytimeWarmup')}<div class="chips" role="group" aria-label="${t('денна розминка: для чого')}">${chips}</div>${how}${
+  return `${muted(note)}${checkInSub(ctx, 'beforeDaytimeWarmup')}<div class="chips" role="group" aria-label="${t('денна розминка: для чого')}">${chips}</div>${daytimeTimers(ctx, groups)}${how}${
     checkInSub(ctx, 'afterDaytimeWarmup')}`;
 }
 

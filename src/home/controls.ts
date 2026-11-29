@@ -15,7 +15,7 @@ import { forgetTyped, wireNumberErrors } from './number-errors';
 import { announce } from '../ui/announce';
 import { dropPulse, pulseRunning, PULSE_READY_MS, PULSE_SAYS, READY_MS, schedulePulse, STOPWATCH_GO, type HomeSession } from './session';
 import { endSignal, prepareSound, startSignal } from './signal';
-import { addedItem, countdownOf, warmupCountdown, REMOVE_TIP, ROUNDS_TIP, SETS_TIP, SLIDER_TIP, SLIDER_TIP_TEXT, SW_RUNNING_LABEL, tip } from './sections';
+import { addedItem, countdownOf, daytimeCountdown, warmupCountdown, REMOVE_TIP, ROUNDS_TIP, SETS_TIP, SLIDER_TIP, SLIDER_TIP_TEXT, SW_RUNNING_LABEL, tip } from './sections';
 
 /** What a screen reader hears when a workout timer reaches zero (beta 1.2.2; Нитка's draft). */
 const TIMER_DONE = t('час вийшов');
@@ -164,10 +164,12 @@ function tapStopwatch(c: SectionControls, target: string): void {
   const started = c.session.running.get(key);
   const [kind = '', id = '', at = '0'] = target.split('|');
   const round = kind === 'round';
-  if (started === undefined) return startStopwatch(c, key, target, round ? c.day().mw.times[id]?.[Number(at)] : c.day().wo?.ex[id]?.[Number(at)]?.s);
+  // a daytime time isn't saved, so nothing asks before it starts again (FIXES-1.3 item 2)
+  if (started === undefined) return startStopwatch(c, key, target, kind === 'dw' ? null : round ? c.day().mw.times[id]?.[Number(at)] : c.day().wo?.ex[id]?.[Number(at)]?.s);
   c.session.running.delete(key);
   if (performance.now() < started) return c.render();
   const seconds = Math.round((performance.now() - started) / 1000);
+  if (kind === 'dw') return keepLap(c, key, seconds);
   c.edit(round ? setRound(id, Number(at), seconds) : setSet(id, Number(at), 's', seconds), true);
 }
 
@@ -196,9 +198,8 @@ function stopwatchStarts(c: SectionControls, key: string, target: string, starte
   const countdown = countdownFor(c, target);
   if (countdown !== null) setTimeout(() => timerEnds(c, key, target, started, countdown), countdown * 1000);
   // the label of ■ now says it saves; the digits are counted by the screen (tickStopwatches)
-  const n = Number(target.split('|')[2] ?? 0) + 1;
   for (const button of document.querySelectorAll<HTMLElement>('[data-act="sw"]')) {
-    if (button.dataset.sw === target && button.closest('.home')) button.setAttribute('aria-label', `${SW_RUNNING_LABEL}, ${n}`);
+    if (button.dataset.sw === target && button.closest('.home')) button.setAttribute('aria-label', `${SW_RUNNING_LABEL}, ${button.dataset.swN ?? ''}`);
   }
 }
 
@@ -206,6 +207,7 @@ function stopwatchStarts(c: SectionControls, key: string, target: string, starte
 function countdownFor(c: SectionControls, target: string): number | null {
   const [kind = '', id = ''] = target.split('|');
   if (kind === 'round') return warmupCountdown(c.settings, id);
+  if (kind === 'dw') return daytimeCountdown(c.settings, id);
   const item = kind === 'set' ? workoutItem(c, id) : undefined;
   return item ? countdownOf(item) : null;
 }
@@ -221,9 +223,16 @@ function timerEnds(c: SectionControls, key: string, target: string, started: num
   const [kind = '', id = '', at = '0'] = target.split('|');
   endSignal(c.settings.accessibility);
   announce(TIMER_DONE);
+  if (kind === 'dw') return keepLap(c, key, seconds);
   const edit = kind === 'round' ? setRound(id, Number(at), seconds) : setSet(id, Number(at), 's', seconds);
   // another day shown by now: its edit would land there, so only the signal comes
   if (key.startsWith(`${c.day().date}|`)) c.edit(edit, true);
+}
+
+/** A daytime warm-up time stays on screen for this run of the app; the day doesn't keep it (option A). */
+function keepLap(c: SectionControls, key: string, seconds: number): void {
+  c.session.laps.set(key, seconds);
+  c.render();
 }
 
 /* ---- exercises added right in the workout (beta 1.2.2, Olesia) ---- */

@@ -277,6 +277,8 @@ export const EN: Readonly<Record<string, string>> = {
   "зупинити й зберегти": "stop and save",
   "запустити секундомір": "start the stopwatch",
   "збережено. натисни, щоб перезаписати": "saved. tap to record again",
+  "готово. натисни, щоб почати знову": "done. tap to start again",
+  "секундомір і таймер": "stopwatch and timer",
   "натисни ще раз — і час запишеться заново": "tap again to record the time over",
   "зупинити відлік і не запускати": "stop the countdown, don't start",
   "знову": "again",
