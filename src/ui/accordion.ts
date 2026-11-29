@@ -1,5 +1,5 @@
 import { iconSvg } from './icons';
-import { EASE, glyphs, moving, MS, play, stagger, STAGGER_MS, whenDone } from './motion';
+import { EASE, glyphs, M3, moving, MS, play, stagger, whenDone } from './motion';
 
 const TRIGGER = 'button.accordion[aria-controls]';
 /** «як робити» and other small ones drop in instead of growing. */
@@ -19,8 +19,8 @@ function setIcon(trigger: HTMLButtonElement, expanded: boolean): void {
   iconOf(trigger).innerHTML = iconSvg(expanded ? 'remove' : 'add');
 }
 
-/** The glint: a faint gradient jumps from the title onto the body and runs down with it; closing, back up. */
-function glint(trigger: HTMLElement, panel: HTMLElement, open: boolean): void {
+/** The glint: a faint gradient jumps from the title onto the body and runs down with it (opening only; closing is Material 3). */
+function glint(trigger: HTMLElement, panel: HTMLElement): void {
   const host = panel.parentElement;
   if (!host) return;
   const top = trigger.offsetHeight;
@@ -30,9 +30,7 @@ function glint(trigger: HTMLElement, panel: HTMLElement, open: boolean): void {
   light.setAttribute('aria-hidden', 'true');
   host.classList.add('fx-glint-host');
   host.append(light);
-  const run = open
-    ? play(light, [{ transform: 'translateY(0)', opacity: 0.9 }, { transform: `translateY(${top}px)`, opacity: 1, offset: 0.12 }, { transform: `translateY(${bottom}px)`, opacity: 0 }], { duration: MS.m, easing: EASE.out })
-    : play(light, [{ transform: `translateY(${bottom}px)`, opacity: 0 }, { transform: `translateY(${top}px)`, opacity: 0.9, offset: 0.8 }, { transform: 'translateY(0)', opacity: 0 }], { duration: MS.s, delay: MS.xs, easing: EASE.in });
+  const run = play(light, [{ transform: 'translateY(0)', opacity: 0.9 }, { transform: `translateY(${top}px)`, opacity: 1, offset: 0.12 }, { transform: `translateY(${bottom}px)`, opacity: 0 }], { duration: MS.m, easing: EASE.out });
   whenDone(run, () => {
     light.remove();
     if (!host.querySelector('.fx-glint')) host.classList.remove('fx-glint-host');
@@ -48,20 +46,36 @@ function open(trigger: HTMLButtonElement, panel: HTMLElement): void {
   const grow = play(panel, [{ height: '0px' }, { height: `${panel.scrollHeight}px` }], { duration: MS.m, easing: EASE.out });
   whenDone(grow, () => panel.style.removeProperty('overflow'));
   stagger(panel);
-  glint(trigger, panel, true);
+  glint(trigger, panel);
 }
 
-/** Rows leave from the bottom up, the body folds upwards; the panel hides only at the end. */
+/** Room left above a title brought back on screen. */
+const TITLE_GAP = 8;
+
+/**
+ * The title stays where it is while the body folds under it; when it is above
+ * the screen (closed from the bottom, a level done after a long list), the
+ * page rides up to it with the fold. Without motion: a jump, no ride.
+ */
+function keepTitleInSight(trigger: HTMLElement): void {
+  const top = trigger.getBoundingClientRect().top;
+  if (top >= 0) return;
+  globalThis.scrollTo?.({ top: Math.max(0, scrollY + top - TITLE_GAP), behavior: moving() ? 'smooth' : 'auto' });
+}
+
+/**
+ * Closing, by Material 3 (Olesia, 2026-11-29): the rows fade out together
+ * (100 ms, standard accelerate), the body folds up under its title at once
+ * (300 ms, emphasized); the panel hides only at the end.
+ */
 function close(trigger: HTMLButtonElement, panel: HTMLElement): void {
+  keepTitleInSight(trigger);
   const rows = [...panel.children].slice(0, 12);
-  const leaving = rows.map((row, i) => play(row, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-6px)' }], {
-    duration: MS.xs, delay: (rows.length - 1 - i) * STAGGER_MS, easing: EASE.in, fill: 'forwards',
-  }));
+  const leaving = rows.map((row) => play(row, [{ opacity: 1 }, { opacity: 0 }], { duration: M3.fadeMs, easing: M3.accelerate, fill: 'forwards' }));
   panel.style.overflow = 'hidden';
   const fold = trigger.matches(SMALL)
-    ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.xs, easing: EASE.in, fill: 'forwards' })
-    : play(panel, [{ height: `${panel.scrollHeight}px` }, { height: '0px' }], { duration: MS.m, delay: MS.xs, easing: EASE.in, fill: 'forwards' });
-  if (!trigger.matches(SMALL)) glint(trigger, panel, false);
+    ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: M3.fadeMs, easing: M3.accelerate, fill: 'forwards' })
+    : play(panel, [{ height: `${panel.scrollHeight}px` }, { height: '0px' }], { duration: M3.resizeMs, easing: M3.emphasized, fill: 'forwards' });
   whenDone(fold, () => {
     panel.style.removeProperty('overflow');
     leaving.forEach((run) => run?.cancel());

@@ -126,18 +126,39 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     expect(frames).toEqual(['*', '=', '-', undefined]);
   });
 
-  it('closes: rows leave from the bottom up, the body folds, and only then it hides', () => {
+  it('closes by Material 3: rows fade together in 100 ms, the body folds in 300 ms (emphasized), and only then it hides', () => {
     trigger().click();
     fake.finishAll();
     fake.played.length = 0;
     trigger().click();
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
     expect(panel().hidden).toBe(false);
-    expect(rows().map((row) => fake.on(row)[0]!.options.delay)).toEqual([80, 40, 0]);
+    expect(rows().map((row) => fake.on(row)[0]!.options)).toEqual(rows().map(() => expect.objectContaining({ duration: 100, easing: 'cubic-bezier(.3,0,1,1)' })));
+    expect(rows().map((row) => fake.on(row)[0]!.options.delay ?? 0)).toEqual([0, 0, 0]);
     const fold = fake.on(panel())[0]!;
     expect(fold.keyframes.at(-1)).toEqual({ height: '0px' });
+    expect(fold.options).toEqual(expect.objectContaining({ duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }));
+    expect(fold.options.delay ?? 0).toBe(0);
     fold.finish();
     expect(panel().hidden).toBe(true);
+  });
+
+  it('rides the page up to a title above the screen when it closes, and leaves a title on screen alone', () => {
+    const scroll = vi.fn();
+    vi.stubGlobal('scrollTo', scroll);
+    trigger().click();
+    fake.finishAll();
+    const at = (top: number) => vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue({ top } as DOMRect);
+    at(40);
+    trigger().click();
+    expect(scroll).not.toHaveBeenCalled();
+    fake.finishAll();
+    trigger().click();
+    fake.finishAll();
+    at(-500);
+    trigger().click();
+    expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
+    vi.unstubAllGlobals();
   });
 
   it('stays open when tapped again while it folds', () => {

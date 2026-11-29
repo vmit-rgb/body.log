@@ -153,8 +153,8 @@ function wireCollapse(home: HTMLElement): void {
     const trigger = home.querySelector<HTMLButtonElement>(`#sec-${button.dataset.collapse}-title`);
     if (!trigger || trigger.getAttribute('aria-expanded') !== 'true') return;
     trigger.click();
+    // the accordion itself rides the page up to the title (FIXES-1.3 item 11)
     trigger.focus({ preventScroll: true });
-    trigger.scrollIntoView?.({ block: 'nearest' });
   });
 }
 
