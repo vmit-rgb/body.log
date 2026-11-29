@@ -557,6 +557,8 @@ input.field:not(:focus):not([aria-invalid='true']) {
   border-top: var(--stroke-4) solid var(--accent);
   background: var(--bg);
   box-shadow: 0 2px 12px var(--scrim-shadow);
+  /* swiped away left or right (FIXES-1.3 item 10): sideways is the toast's, up and down the page's */
+  touch-action: pan-y;
 }
 .toast[hidden] {
   display: none;
