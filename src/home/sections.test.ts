@@ -257,7 +257,7 @@ describe('daytime warm-up: stopwatch and timer (FIXES-1.3 item 2)', () => {
     // one row per exercise, even in two groups; no row for an exercise without seconds
     expect(texts(sub as HTMLElement, '.dw-timer > p')).toEqual(['планка | 30 с', 'вис | 20 с', 'стійка | 40 с']);
     expect(sub.querySelectorAll('.sw--timer')).toHaveLength(2);
-    expect(sub.querySelector('[data-sw="dw|b"]')!.getAttribute('aria-label')).toBe('запустити таймер, вис');
+    expect(sub.querySelector('[data-sw="dw|b|0"]')!.getAttribute('aria-label')).toBe('запустити таймер, 1');
   });
 
   it('one kind only: its name is the title, no dashes; no seconds at all, no subsection', () => {
@@ -270,12 +270,24 @@ describe('daytime warm-up: stopwatch and timer (FIXES-1.3 item 2)', () => {
     expect(render(daytimeBody(ctx({ daytimeWarmup: { enabled: true, groups: plain }, exercises }))).querySelector('.dw-timer')).toBeNull();
   });
 
-  it('a time from this run shows, the day keeps nothing', () => {
-    const context = ctx({ daytimeWarmup: { enabled: true, groups }, exercises });
-    context.session.laps.set(`${DATE}|dw|a`, 12);
-    const box = render(daytimeBody(context));
-    expect(box.querySelector('[data-sw="dw|a"]')!.getAttribute('aria-label')).toBe('готово. натисни, щоб почати знову, планка');
-    expect(box.querySelector('[data-sw-time$="dw|a"]')!.textContent).toBe('00.12.00');
-    expect(context.day.dw).toEqual([]);
+  it('times saved in the day show as rounds, × on each, «ще раз» under them (item 16, as the morning warm-up)', () => {
+    const day = readDay({ dt: { times: { a: [12, 40] } } }, DATE);
+    const box = render(daytimeBody(ctx({ daytimeWarmup: { enabled: true, groups }, exercises }, day)));
+    const plank = box.querySelector('.dw-timer')!;
+    expect(texts(plank as HTMLElement, '.set-row__n')).toEqual(['1', '2']);
+    expect(plank.querySelector('[data-sw="dw|a|0"]')!.getAttribute('aria-label')).toBe('збережено. натисни, щоб перезаписати, 1');
+    expect(plank.querySelector('[data-sw-time$="dw|a|1"]')!.textContent).toBe('00.40.00');
+    expect(plank.querySelector('[data-rm="dw|a|1"]')!.getAttribute('aria-label')).toBe('видалити таймер 2');
+    const more = plank.querySelector('[data-act="more-dw"]')!;
+    expect([more.textContent, more.getAttribute('data-ex')]).toEqual(['ще раз', 'a']);
+    // the morning «ще раз» tip stays in the morning warm-up
+    expect(box.querySelector('.tip')).toBeNull();
+  });
+
+  it('a row opened with «ще раз» and never run: two rows, the timer starts from its seconds', () => {
+    const day = readDay({ dt: { times: {}, rows: { b: 2 } } }, DATE);
+    const box = render(daytimeBody(ctx({ daytimeWarmup: { enabled: true, groups }, exercises }, day)));
+    expect(box.querySelectorAll('[data-sw^="dw|b|"]')).toHaveLength(2);
+    expect(box.querySelector('[data-sw-time$="dw|b|1"]')!.textContent).toBe('00.20.00');
   });
 });

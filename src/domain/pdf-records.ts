@@ -1,7 +1,7 @@
 import type { DayKey } from './dates';
 import { hasLap, hasSet, type Day, type SetLog } from './day';
 import { formatLaps } from './history';
-import { MOMENT_TITLES, answerRow, exerciseName, sessionName, warmupGroups, zoneNames } from './journal';
+import { MOMENT_TITLES, answerRow, daytimeTimes, exerciseName, sessionName, warmupGroups, zoneNames } from './journal';
 import { formatNumber } from './numbers';
 import { MOMENTS, type Moment, type Settings } from './settings';
 import { t } from '../i18n/lang';
@@ -81,9 +81,10 @@ function morning(day: Day, days: readonly Day[], settings: Settings): PdfBlock[]
     bullet(`${group.title} (${group.items.map((item) => (item.times ? `${item.name} ${item.times}` : item.name)).join(', ')})`))];
 }
 
-function daytime(day: Day, settings: Settings): PdfBlock[] {
-  const zones = zoneNames(day, settings);
-  return zones.length ? [...heading(t('денна розминка')), ...zones.map(bullet)] : [];
+/** The zones done, then each timed exercise with its saved times (FIXES-1.3 item 16). */
+function daytime(day: Day, days: readonly Day[], settings: Settings): PdfBlock[] {
+  const lines = [...zoneNames(day, settings), ...daytimeTimes(day, days, settings).map(({ name, times }) => `${name}: ${times}`)];
+  return lines.length ? [...heading(t('денна розминка')), ...lines.map(bullet)] : [];
 }
 
 /** One value per set, written once when every set has the same. */
@@ -143,7 +144,7 @@ export function dayPdf(day: Day, date: string, days: Readonly<Record<DayKey, Day
     pdfLine(date, 13, true),
     ...wellbeing(day, settings),
     ...morning(day, all, settings),
-    ...daytime(day, settings),
+    ...daytime(day, all, settings),
     ...workout(day, all, settings),
     ...movement(day, settings),
     ...note(day),

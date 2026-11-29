@@ -168,9 +168,22 @@ export function zoneNames(day: Day, settings: Settings): string[] {
   });
 }
 
-function daytimeWarmup(day: Day, settings: Settings): DayBlock[] {
-  if (day.dw.length === 0) return [];
-  return [{ kind: 'text', title: t('денна розминка'), text: zoneNames(day, settings).join(', ') }];
+/** The daytime warm-up's saved times, by exercise (FIXES-1.3 item 16): «планка», «30 с, 45 с». */
+export function daytimeTimes(day: Day, days: readonly Day[], settings: Settings): { readonly name: string; readonly times: string }[] {
+  return Object.entries(day.dt?.times ?? {}).map(([id, list]) => ({ name: exerciseName(settings, days, id), times: seconds(list) })).filter((x) => x.times);
+}
+
+/** The zones done as one line; with saved times, a row «для чого» and a row per timed exercise. */
+function daytimeWarmup(day: Day, days: readonly Day[], settings: Settings): DayBlock[] {
+  const title = t('денна розминка');
+  const zones = zoneNames(day, settings).join(', ');
+  const timed = daytimeTimes(day, days, settings);
+  if (timed.length === 0) return zones ? [{ kind: 'text', title, text: zones }] : [];
+  const rows: ValueRow[] = [
+    ...(zones ? [{ label: t('для чого'), value: zones, unit: '', text: true }] : []),
+    ...timed.map(({ name, times }) => ({ label: name, value: times, unit: '', text: false })),
+  ];
+  return [{ kind: 'values', title, rows }];
 }
 
 function workout(day: Day, days: readonly Day[], settings: Settings): DayBlock[] {
@@ -271,7 +284,7 @@ export function dayBlocks(day: Day, days: Readonly<Record<DayKey, Day>>, setting
     ...keep('morningWarmup', () => morningWarmup(day, all, settings)),
     ...at('afterMorningWarmup'),
     ...at('beforeDaytimeWarmup'),
-    ...keep('daytimeWarmup', () => daytimeWarmup(day, settings)),
+    ...keep('daytimeWarmup', () => daytimeWarmup(day, all, settings)),
     ...at('afterDaytimeWarmup'),
     ...at('beforeWorkout'),
     ...keep('workout', () => workout(day, all, settings)),

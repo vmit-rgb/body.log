@@ -113,6 +113,20 @@ describe('dayMeta (the line under the date, as «бета 0.81» wrote it)', () 
   });
 });
 
+describe('dayBlocks: the daytime warm-up times (FIXES-1.3 item 16)', () => {
+  it('with times: a row «для чого» and a row per timed exercise; times without zones, the exercise rows alone', () => {
+    const timed = day('2026-11-10', { dw: ['back'], dt: { times: { a: [30, null, 45], b: [null] } } });
+    expect(dayBlocks(timed, {}, settings).find((block) => block.title === 'денна розминка')).toEqual({ kind: 'values', title: 'денна розминка', rows: [
+      { label: 'для чого', value: 'для спини', unit: '', text: true },
+      { label: 'вправа а', value: '30 с, 45 с', unit: '', text: false },
+    ] });
+    const alone = day('2026-11-10', { dt: { times: { b: [20] } } });
+    expect(dayBlocks(alone, {}, settings)).toEqual([
+      { kind: 'values', title: 'денна розминка', rows: [{ label: 'вправа б', value: '20 с', unit: '', text: false }] },
+    ]);
+  });
+});
+
 describe('dayBlocks (Figma history/day-card, expanded)', () => {
   it('puts the blocks in the order of the day', () => {
     const full = day('2026-11-10', {

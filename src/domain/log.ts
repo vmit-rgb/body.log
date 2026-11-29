@@ -1,4 +1,4 @@
-import { hasSet, type AddedExercise, type Answer, type Day, type MovementLog, type SetLog } from './day';
+import { hasSet, type AddedExercise, type Answer, type Day, type MovementLog, type Rounds, type SetLog } from './day';
 import { sortMeals, type Meal } from '../food/food';
 import type { Level, Moment, Settings, WorkoutField } from './settings';
 
@@ -8,7 +8,7 @@ import type { Level, Moment, Settings, WorkoutField } from './settings';
  * touches the DOM or the storage. Rules follow «бета 0.81».
  *
  * Glossary
- * - row: a line shown for a set (workout) or a round (timed warm-up exercise).
+ * - row: a line shown for a set (workout) or a round (timed exercise of the morning or daytime warm-up).
  *   The plan says how many show; «додати підхід» / «ще раз» show one more,
  *   × shows one less. Shown rows live in `rows`, the logged values in `ex` / `times`.
  * - lap («коло»): one entry of a kind of movement; «додати коло» adds an empty one.
@@ -79,29 +79,35 @@ export const removeSet = (exercise: string, index: number, planned: number | nul
   rows: { ...wo.rows, [exercise]: Math.max(1, setRows(day, exercise, planned) - 1) },
 }))(day);
 
+/**
+ * Where a warm-up keeps its timed rounds: the morning one in `mw`, the daytime one in `dt`
+ * (FIXES-1.3 item 16, Olesia, 2026-11-29: «ще раз» and saved times as in the morning warm-up).
+ */
+export type RoundsPart = 'mw' | 'dt';
+
+const NO_ROUNDS: Rounds = { times: {}, rows: {} };
+const roundsOf = (day: Day, part: RoundsPart): Rounds => (part === 'mw' ? day.mw : day.dt ?? NO_ROUNDS);
+const withRounds = (day: Day, part: RoundsPart, change: (rounds: Rounds) => Rounds): Day =>
+  part === 'mw' ? { ...day, mw: { ...day.mw, ...change(day.mw) } } : { ...day, dt: change(roundsOf(day, 'dt')) };
+
 /** Rounds shown for a timed warm-up exercise: one until «ще раз». */
-export function roundRows(day: Day, exercise: string): number {
-  return Math.max(day.mw.rows[exercise] ?? 1, day.mw.times[exercise]?.length ?? 0);
+export function roundRows(day: Day, exercise: string, part: RoundsPart = 'mw'): number {
+  const { rows, times } = roundsOf(day, part);
+  return Math.max(rows[exercise] ?? 1, times[exercise]?.length ?? 0);
 }
 
 /** The seconds of one round; null clears it. */
-export const setRound = (exercise: string, index: number, seconds: number | null): Edit => (day) => ({
-  ...day, mw: { ...day.mw, times: { ...day.mw.times, [exercise]: replaceAt(day.mw.times[exercise] ?? [], index, seconds, null) } },
-});
+export const setRound = (exercise: string, index: number, seconds: number | null, part: RoundsPart = 'mw'): Edit => (day) =>
+  withRounds(day, part, (rounds) => ({ ...rounds, times: { ...rounds.times, [exercise]: replaceAt(rounds.times[exercise] ?? [], index, seconds, null) } }));
 
 /** «ще раз» */
-export const showMoreRounds = (exercise: string): Edit => (day) => ({
-  ...day, mw: { ...day.mw, rows: { ...day.mw.rows, [exercise]: roundRows(day, exercise) + 1 } },
-});
+export const showMoreRounds = (exercise: string, part: RoundsPart = 'mw'): Edit => (day) =>
+  withRounds(day, part, (rounds) => ({ ...rounds, rows: { ...rounds.rows, [exercise]: roundRows(day, exercise, part) + 1 } }));
 
-export const removeRound = (exercise: string, index: number): Edit => (day) => ({
-  ...day,
-  mw: {
-    ...day.mw,
-    times: { ...day.mw.times, [exercise]: without(day.mw.times[exercise] ?? [], index) },
-    rows: { ...day.mw.rows, [exercise]: Math.max(1, roundRows(day, exercise) - 1) },
-  },
-});
+export const removeRound = (exercise: string, index: number, part: RoundsPart = 'mw'): Edit => (day) => withRounds(day, part, (rounds) => ({
+  times: { ...rounds.times, [exercise]: without(rounds.times[exercise] ?? [], index) },
+  rows: { ...rounds.rows, [exercise]: Math.max(1, roundRows(day, exercise, part) - 1) },
+}));
 
 const EMPTY_LAP: MovementLog = { km: null, min: null, steps: null };
 

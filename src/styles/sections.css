@@ -336,6 +336,10 @@
   align-items: center;
   gap: var(--gap-items);
 }
+/* the rounds and «ще раз» on the right, as in the morning warm-up, also once they wrap under the name (FIXES-1.3 item 16) */
+.dw-timer > .sw-block {
+  margin-inline-start: auto;
+}
 .dw-rule {
   margin: 0;
   overflow: hidden;
