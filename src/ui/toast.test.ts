@@ -411,3 +411,105 @@ describe('toast in motion (MICROINTERACTIONS.md)', () => {
     expect(fake.on(box())).toHaveLength(1);
   });
 });
+
+describe('swiping a toast away (FIXES-1.3 item 10)', () => {
+  let fake: ReturnType<typeof fakeAnimate>;
+  let host: HTMLElement;
+  let toast: Toast;
+  const box = () => host.querySelector<HTMLElement>('.toast')!;
+  const action = () => host.querySelector<HTMLButtonElement>('.toast__action')!;
+  const pointer = (type: string, x: number, y = 0, on: Element = box()) =>
+    on.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 }), { pointerId: 1, pointerType: 'touch' }));
+  /** jsdom draws nothing: the toast is 300 px wide here. */
+  const swipe = (to: number, y = 0, on?: Element) => {
+    Object.defineProperty(box(), 'offsetWidth', { configurable: true, value: 300 });
+    pointer('pointerdown', 0, 0, on);
+    pointer('pointermove', to / 2, y / 2, on);
+    pointer('pointermove', to, y, on);
+    pointer('pointerup', to, y, on);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    fake = fakeAnimate();
+    host = document.createElement('div');
+    document.body.append(host);
+    toast = mountToast(host);
+  });
+  afterEach(() => {
+    fake.restore();
+    host.remove();
+    vi.useRealTimers();
+  });
+
+  it('follows the finger sideways and fades', () => {
+    toast.show({ message: 'збережено' });
+    fake.finishAll();
+    Object.defineProperty(box(), 'offsetWidth', { configurable: true, value: 300 });
+    pointer('pointerdown', 0);
+    pointer('pointermove', 150);
+    expect(box().style.transform).toBe('translateX(150px)');
+    expect(Number(box().style.opacity)).toBeCloseTo(0.7);
+  });
+
+  it('let go past a third of its width, flies off to that side in 240 ms and is gone', () => {
+    toast.show({ message: 'збережено' });
+    fake.finishAll();
+    swipe(-120);
+    const fly = fake.on(box()).at(-1)!;
+    expect(fly.keyframes.at(-1)).toEqual({ transform: 'translateX(-100%)', opacity: 0 });
+    expect(fly.options.duration).toBe(240);
+    fly.finish();
+    expect(box().hidden).toBe(true);
+    expect(box().style.transform).toBe('');
+  });
+
+  it('short of a third, comes back', () => {
+    toast.show({ message: 'збережено' });
+    fake.finishAll();
+    swipe(60);
+    expect(box().hidden).toBe(false);
+    expect(fake.on(box()).at(-1)!.keyframes.at(-1)).toEqual({ transform: 'none', opacity: 1 });
+    expect(box().style.transform).toBe('');
+  });
+
+  it('up and down stay the page\'s scroll', () => {
+    toast.show({ message: 'збережено' });
+    fake.finishAll();
+    swipe(30, 200);
+    expect(box().hidden).toBe(false);
+    expect(box().style.transform).toBe('');
+  });
+
+  it('«скасувати» swiped away closes without undoing, even when the swipe starts on the button', () => {
+    const onUndo = vi.fn();
+    toast.show({ message: 'підхід видалено', action: undo(onUndo) });
+    fake.finishAll();
+    swipe(200, 0, action());
+    action().click();
+    fake.finishAll();
+    expect(onUndo).not.toHaveBeenCalled();
+    expect(box().hidden).toBe(true);
+  });
+
+  it('without motion, does not follow the finger and just goes', () => {
+    document.documentElement.setAttribute('data-no-motion', '');
+    try {
+      toast.show({ message: 'збережено' });
+      swipe(200);
+      expect(box().style.transform).toBe('');
+      expect(box().hidden).toBe(true);
+    } finally {
+      document.documentElement.removeAttribute('data-no-motion');
+    }
+  });
+
+  it('a tap is still a tap', () => {
+    const onUndo = vi.fn();
+    toast.show({ message: 'підхід видалено', action: undo(onUndo) });
+    pointer('pointerdown', 0, 0, action());
+    pointer('pointerup', 3, 0, action());
+    action().click();
+    expect(onUndo).toHaveBeenCalledOnce();
+  });
+});

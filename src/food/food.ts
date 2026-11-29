@@ -72,6 +72,16 @@ export interface FoodSettings {
 }
 
 export const PORTIONS = [0.5, 1, 1.5, 2] as const;
+/** «своя порція» (the pen beside the chips, FIXES-1.3 item 9): from 0,1 to 99, one decimal place. */
+export const PORTION_MIN = 0.1;
+export const PORTION_MAX = 99;
+
+/** A portion that can be kept: a chip, or one of the person's own in its range; null otherwise. */
+export function ownPortion(value: number | null): number | null {
+  if (value === null || !Number.isFinite(value)) return null;
+  const kept = tenth(value);
+  return kept >= PORTION_MIN && kept <= PORTION_MAX ? kept : null;
+}
 export const NAME_MAX = 80;
 export const PORTION_NOTE_MAX = 60;
 
@@ -114,7 +124,7 @@ export const isTime = (value: unknown): value is string => typeof value === 'str
 function readItem(value: unknown): FoodItem | null {
   const item = raw(value);
   const name = text(item.name, NAME_MAX);
-  const portion = PORTIONS.find((x) => x === item.portion) ?? 1;
+  const portion = ownPortion(typeof item.portion === 'number' ? item.portion : null) ?? 1;
   const [p, f, c] = [num(item.p), num(item.f), num(item.c)];
   const manual = item.kcalManual === true && num(item.kcal) !== null;
   if (name === '' && p === null && f === null && c === null && !manual) return null;

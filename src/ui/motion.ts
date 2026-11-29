@@ -18,6 +18,22 @@ export const EASE = {
   spring: 'cubic-bezier(.34,1.56,.64,1)',
 } as const;
 
+/**
+ * Material 3 motion tokens (m3.material.io, «Easing and duration»), the one
+ * exception to the scale: closing an accordion follows Google's guideline
+ * (Olesia, 2026-11-29, FIXES-1.3 item 11).
+ */
+export const M3 = {
+  /** medium2: a container that changes size and stays on screen. */
+  resizeMs: 300,
+  /** short2: what leaves inside it fades first, so nothing is seen being cut. */
+  fadeMs: 100,
+  /** «emphasized» as one curve (the CSS form M3 gives for it). */
+  emphasized: 'cubic-bezier(.2,0,0,1)',
+  /** «standard accelerate»: leaving the screen. */
+  accelerate: 'cubic-bezier(.3,0,1,1)',
+} as const;
+
 /** Motion is allowed: neither «вимкнути всі анімації» nor the phone's «reduce motion». */
 export function moving(): boolean {
   if (document.documentElement.hasAttribute('data-no-motion')) return false;

@@ -4,7 +4,7 @@
  * sun and moon are text glyphs in Figma, exported with the text outlined.
  */
 export const ICON_NAMES = [
-  'chevron-right', 'chevron-left', 'menu', 'add', 'remove', 'close', 'circle', 'rectangle', 'sun', 'moon', 'play', 'check', 'restart', 'search', 'save', 'arrow-up', 'filter',
+  'chevron-right', 'chevron-left', 'menu', 'add', 'remove', 'close', 'circle', 'rectangle', 'sun', 'moon', 'play', 'check', 'restart', 'search', 'save', 'arrow-up', 'filter', 'pen',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -28,6 +28,8 @@ const PATHS: Record<IconName, string> = {
   'arrow-up': '<path d="M11.5567 6.98574C12.1436 6.50665 13.0098 6.54052 13.557 7.08795L21.5623 15.0973C22.1459 15.6812 22.1459 16.6284 21.5623 17.2123C20.9787 17.7962 20.032 17.7962 19.4484 17.2123L12.5 10.2604L5.5516 17.2123C4.96802 17.7962 4.02125 17.7962 3.43768 17.2123C2.85411 16.6284 2.85411 15.6812 3.43768 15.0973L11.443 7.08795L11.5567 6.98574Z" fill="currentColor"/>',
   // not in Figma yet: a funnel drawn in the same flat style for the history's filters (FIXES-1.3 item 15)
   'filter': '<path d="M3.5 4H21.5V7.2L14.6 13.9V21.5L10.4 19.1V13.9L3.5 7.2Z" fill="currentColor"/>',
+  // not in Figma yet: a pen, flat like the funnel, for «своє» beside «вставити від ШІ» and the portion chips (FIXES-1.3 items 8, 9)
+  'pen': '<path d="M3.5 21.5L4.6 16.4L13.2 7.8L17.2 11.8L8.6 20.4ZM14.6 6.4L16.9 4.1C17.4 3.6 18.2 3.6 18.7 4.1L20.9 6.3C21.4 6.8 21.4 7.6 20.9 8.1L18.6 10.4Z" fill="currentColor"/>',
 };
 
 /** SVG markup for an icon; decorative, so hidden from screen readers. */

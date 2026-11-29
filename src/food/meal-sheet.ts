@@ -7,7 +7,7 @@ import { announce } from '../ui/announce';
 import { undo, type ToastMessage } from '../ui/toast';
 import { t } from '../i18n/lang';
 import {
-  findDish, isTime, onlyNumber, itemFromDish, kcalOf, NAME_MAX, PORTION_NOTE_MAX, PORTIONS, portionLabel, searchDishes, tenth, totalsLine, mealTotals,
+  findDish, isTime, onlyNumber, itemFromDish, kcalOf, NAME_MAX, ownPortion, PORTION_NOTE_MAX, PORTIONS, portionLabel, searchDishes, tenth, totalsLine, mealTotals,
   type Dish, type FoodItem, type FoodSettings, type Meal,
 } from './food';
 import { mealPrompt, readFoodPaste } from './food-paste';
@@ -38,7 +38,16 @@ interface Row {
   search: boolean;
   /** Just picked from «мої страви»: the hint under the name waits for the next letter. */
   picked: boolean;
+  /** «своя порція» is open (the pen beside the chips), and what its field holds. */
+  own: boolean;
+  ownText: string;
 }
+
+const isChip = (portion: number) => (PORTIONS as readonly number[]).includes(portion);
+
+/** The round pen button (FIXES-1.3 items 8, 9): one look for both places. */
+const penButton = (label: string, data: string, pressed?: boolean) =>
+  `<button type="button" class="ctl icon-btn icon-btn--primary icon-btn--round" aria-label="${esc(label)}"${pressed === undefined ? '' : ` aria-pressed="${pressed}"`} ${data}>${iconSvg('pen')}</button>`;
 
 export interface MealSheetSpec {
   readonly settings: FoodSettings;
@@ -73,6 +82,8 @@ function rowOf(item: FoodItem | null, keep: boolean): Row {
     keep,
     search: false,
     picked: false,
+    own: item !== null && !isChip(item.portion),
+    ownText: item !== null && !isChip(item.portion) ? formatNumber(item.portion) : '',
   };
 }
 
@@ -86,6 +97,9 @@ const invalid = (typed: string) => {
   const kind = readNumber(typed).kind;
   return kind === 'negative' || kind === 'not-a-number';
 };
+
+/** «своя порція» typed, but not one that can be kept (0, or over 99). */
+const ownWrong = (typed: string) => typed.trim() !== '' && ownPortion(value(typed)) === null;
 
 const blank = (row: Row) => row.name.trim() === '' && row.p === '' && row.f === '' && row.c === '' && !(row.manual && row.kcal !== '');
 
@@ -164,7 +178,11 @@ function rowMarkup(spec: MealSheetSpec, row: Row, i: number, armed: number | nul
   const known = findDish(settings.dishes, row.name) !== undefined;
   const numbers = settings.macros ? `
       <div class="chips food-portions" role="group" aria-label="${t('порція')}"><span class="t-3rd-regular muted">${t('порція')}</span>${PORTIONS.map((p) => `
-        <button type="button" class="ctl chip" data-food="portion" data-row="${row.id}" data-portion="${p}" aria-pressed="${row.portion === p}">${portionLabel(p)}</button>`).join('')}</div>
+        <button type="button" class="ctl chip" data-food="portion" data-row="${row.id}" data-portion="${p}" aria-pressed="${!row.own && row.portion === p}">${portionLabel(p)}</button>`).join('')}
+        ${penButton(t('своя порція'), `data-food="portion-own" data-row="${row.id}" data-key="portion-own|${row.id}"`, row.own)}</div>
+      ${row.own ? `<div class="food-row__own-portion">${foodNumber({
+    key: `portion|${row.id}`, label: t('своя порція, від 0,1 до 99'), value: row.ownText, unit: t('порції'), data: `data-food="portion-text" data-row="${row.id}"`,
+  })}<p class="t-2nd-regular food-error" data-portion-note="${row.id}" aria-live="polite"${ownWrong(row.ownText) ? '' : ' hidden'}>${t('порція — від 0,1 до 99')}</p></div>` : ''}
       <div class="food-row__numbers">${macro('p', t('білки, г на порцію'), t('б'))}${macro('f', t('жири, г на порцію'), t('ж'))}${macro('c', t('вуглеводи, г на порцію'), t('в'))}
         <span class="food-row__kcal"><span class="food-row__arrow" aria-hidden="true">-></span>${kcalField(row)}</span></div>
       <p class="t-2nd-regular food-error" data-num-note="${row.id}" aria-live="polite" hidden>${NUMBER_ERRORS['not-a-number']}</p>
@@ -193,7 +211,9 @@ interface PasteState { open: boolean; text: string; lines: readonly string[]; co
  * tertiary button. When the copy fails, the section asks to copy as before.
  */
 function pasteMarkup(paste: PasteState): string {
-  if (!paste.open) return `<button type="button" class="ctl btn btn--secondary st-wide" data-food="paste-open">${t('вставити від ШІ')}</button>`;
+  // the pen opens the field without copying the request: it is already in the chat (FIXES-1.3 item 8)
+  if (!paste.open) return `<div class="food-paste-open"><button type="button" class="ctl btn btn--secondary st-wide" data-food="paste-open">${t('вставити від ШІ')}</button>${
+    penButton(t('вставити від ШІ без копіювання запиту'), 'data-food="paste-own"')}</div>`;
   const errors = paste.lines.length
     ? `<div class="food-errors" role="alert"><p class="t-2nd-bold">${t('не вдалося прочитати:')}</p><ul class="t-2nd-regular">${paste.lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>` : '';
   const how = paste.copied
@@ -379,6 +399,17 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       row[target.dataset.f as 'p' | 'f' | 'c'] = target.value;
       const kcal = panel.querySelector<HTMLInputElement>(`[data-food="kcal"][data-row="${row.id}"]`);
       if (kcal && !row.manual) kcal.placeholder = String(counted(row) ?? '');
+    } else if (what === 'portion-text') {
+      // a number that can't be kept leaves the portion as it was and says why under the field
+      row.ownText = target.value;
+      const kept = ownPortion(value(target.value));
+      if (kept !== null) row.portion = kept;
+      panel.querySelector<HTMLElement>(`[data-portion-note="${row.id}"]`)!.hidden = !ownWrong(target.value);
+      target.toggleAttribute('aria-invalid', ownWrong(target.value));
+      target.closest('.food-num')?.classList.toggle('food-num--wrong', ownWrong(target.value));
+      const sum = panel.querySelector<HTMLElement>('[data-sum]');
+      if (sum) sum.textContent = sumText();
+      return;
     } else if (what === 'kcal') {
       row.kcal = target.value;
       row.manual = target.value.trim() !== '';
@@ -409,8 +440,21 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         return panel.querySelector<HTMLElement>(`[data-row-id="${added.id}"]`)?.scrollIntoView?.({ block: 'nearest' });
       }
       case 'portion':
-        if (row) row.portion = Number(button.dataset.portion);
+        if (!row) return;
+        // a chip takes the place of «своя порція» (Olesia, 2026-11-29)
+        Object.assign(row, { portion: Number(button.dataset.portion), own: false, ownText: '' });
         return draw();
+      case 'portion-own':
+        if (!row) return;
+        row.own = !row.own;
+        if (row.own) {
+          row.ownText = isChip(row.portion) ? '' : formatNumber(row.portion);
+          return draw(`portion|${row.id}`);
+        }
+        // closed again: the portion goes back to the chip it was, or 1
+        if (!isChip(row.portion)) row.portion = 1;
+        row.ownText = '';
+        return draw(`portion-own|${row.id}`);
       case 'find':
         if (row) row.search = !row.search;
         return draw(row?.search ? `search|${row.id}` : undefined);
@@ -432,6 +476,12 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         // the field waits for a tap: no keyboard by itself (Olesia, 2026-11-23)
         panel.querySelector<HTMLElement>('[data-food="paste-copy"]')?.focus({ preventScroll: true });
         return copyPrompt();
+      case 'paste-own':
+        // nothing copied, so the section says «скопіюй запит…» and keeps its button for that
+        Object.assign(paste, { open: true, copied: false });
+        draw();
+        // still no keyboard by itself (Olesia, 2026-11-23): the field waits for a tap
+        return panel.querySelector<HTMLElement>('[data-food="paste-copy"]')?.focus({ preventScroll: true });
       case 'paste-copy': return copyPrompt();
       case 'paste-apply': return applyPaste();
       default:

@@ -2,7 +2,7 @@ import { announce } from './announce';
 import { emoticonsHtml, withoutEmoticons } from './emoticons';
 import { esc } from './html';
 import { iconSvg } from './icons';
-import { EASE, glyphs, MS, play, typeIn, whenDone } from './motion';
+import { EASE, glyphs, moving, MS, play, typeIn, whenDone } from './motion';
 import { t } from '../i18n/lang';
 
 export interface ToastMessage {
@@ -66,28 +66,115 @@ function spoken(next: ToastMessage): string {
 /** A focus that comes this soon after a finger or the mouse went down on the toast is the tap's own. */
 const TAP_FOCUS_MS = 1000;
 
-/** The toast comes out from under the bar (360 ms) and hides faster (240 ms); a new message stops the hiding. */
-function slideUnderBar(box: HTMLElement): { rise(): void; hide(): void } {
+/** What a finger left on the toast while it was carried sideways. */
+function unCarry(box: HTMLElement): void {
+  box.style.removeProperty('transform');
+  box.style.removeProperty('opacity');
+}
+
+/**
+ * The toast comes out from under the bar (360 ms) and hides faster (240 ms);
+ * swiped away, it flies off to that side (240 ms). A new message stops the hiding.
+ */
+function slideUnderBar(box: HTMLElement): { rise(): void; hide(): void; flyOff(dx: number): void } {
   let leaving = false;
+  function leave(keyframes: Keyframe[]): void {
+    leaving = true;
+    const run = play(box, keyframes, { duration: MS.s, easing: EASE.in, fill: 'forwards' });
+    whenDone(run, () => {
+      if (!leaving) return;
+      leaving = false;
+      box.hidden = true;
+      unCarry(box);
+      run?.cancel();
+    });
+  }
   return {
     rise() {
       const coming = box.hidden || leaving;
       box.getAnimations?.().forEach((run) => run.cancel());
+      unCarry(box);
       leaving = false;
       box.hidden = false;
       if (coming) play(box, [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: MS.m, easing: EASE.out });
     },
     hide() {
-      leaving = true;
-      const fall = play(box, [{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: 0 }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
-      whenDone(fall, () => {
-        if (!leaving) return;
-        leaving = false;
-        box.hidden = true;
-        fall?.cancel();
-      });
+      leave([{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: 0 }]);
+    },
+    flyOff(dx) {
+      leave([{ transform: `translateX(${dx}px)`, opacity: box.style.opacity || 1 }, { transform: `translateX(${dx < 0 ? -100 : 100}%)`, opacity: 0 }]);
     },
   };
+}
+
+/** Movement before a press counts as a swipe and not a tap. */
+const SWIPE_SLOP = 10;
+/** How far the toast must be carried sideways to go: a third of its width. */
+const SWIPE_SHARE = 1 / 3;
+
+/**
+ * A toast is swiped away left or right (Olesia, 2026-11-29, FIXES-1.3 item 10):
+ * it follows the finger and fades; let go past a third of its width, it goes;
+ * short of that, it comes back. Up and down stay the page's scroll. × stays,
+ * so a swipe is never the only way. Without motion it doesn't follow the
+ * finger, it just goes.
+ */
+function wireSwipe(box: HTMLElement, gone: (dx: number) => void): void {
+  let start: { x: number; y: number; id: number } | null = null;
+  let dx = 0;
+  let carrying = false;
+  /** The click that ends a swipe is not a tap on the button under the finger. */
+  let swallowClick = false;
+
+  box.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    dx = 0;
+    carrying = false;
+    swallowClick = false;
+  });
+  box.addEventListener('pointermove', (event) => {
+    if (!start || event.pointerId !== start.id) return;
+    const x = event.clientX - start.x;
+    const y = event.clientY - start.y;
+    if (!carrying) {
+      if (Math.abs(x) < SWIPE_SLOP && Math.abs(y) < SWIPE_SLOP) return;
+      // up or down: the page scrolls, not the toast
+      if (Math.abs(y) >= Math.abs(x)) {
+        start = null;
+        return;
+      }
+      carrying = true;
+      box.setPointerCapture?.(event.pointerId);
+    }
+    dx = x;
+    if (!moving()) return;
+    const width = box.offsetWidth || innerWidth;
+    box.style.transform = `translateX(${dx}px)`;
+    box.style.opacity = String(1 - 0.6 * Math.min(1, Math.abs(dx) / width));
+  });
+  const end = (event: PointerEvent) => {
+    if (!start || event.pointerId !== start.id) return;
+    start = null;
+    if (!carrying) return;
+    carrying = false;
+    swallowClick = true;
+    const width = box.offsetWidth || innerWidth;
+    if (event.type === 'pointerup' && Math.abs(dx) >= width * SWIPE_SHARE) {
+      gone(dx);
+      return;
+    }
+    play(box, [{ transform: `translateX(${dx}px)`, opacity: box.style.opacity || 1 }, { transform: 'none', opacity: 1 }], { duration: MS.s, easing: EASE.out });
+    unCarry(box);
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  box.addEventListener('click', (event) => {
+    if (!swallowClick) return;
+    swallowClick = false;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
 }
 
 /**
@@ -117,7 +204,7 @@ export function mountToast(host: HTMLElement): Toast {
   const text = box.querySelector<HTMLElement>('.toast__message')!;
   const button = box.querySelector<HTMLButtonElement>('.toast__action')!;
   const closeButton = box.querySelector<HTMLButtonElement>('.toast__close')!;
-  const { rise, hide } = slideUnderBar(box);
+  const { rise, hide, flyOff } = slideUnderBar(box);
   let life = box.querySelector<HTMLElement>('.toast__life')!;
   let current: ToastMessage | null = null;
   let keepAll = false;
@@ -161,14 +248,15 @@ export function mountToast(host: HTMLElement): Toast {
     count();
   }
 
-  function close(): void {
+  /** Closes without running the action: ×, the 4 s, a swipe. */
+  function close(leave: () => void = hide): void {
     current = null;
     clearTimeout(timer);
     timer = undefined;
     // a hidden toast is left without «pointerleave» or «focusout»
     held.focus = false;
     held.pointer = false;
-    hide();
+    leave();
   }
 
   function show(next: ToastMessage): void {
@@ -202,7 +290,9 @@ export function mountToast(host: HTMLElement): Toast {
     if (after) show(after);
     else close();
   });
-  closeButton.addEventListener('click', close);
+  closeButton.addEventListener('click', () => close());
+  // swiped away, even «скасувати» closes without undoing (Olesia, 2026-11-29)
+  wireSwipe(box, (dx) => close(() => flyOff(dx)));
 
   // a tap on a button focuses it too; only a focus brought another way (keyboard, switch) holds the toast
   let tappedAt = -TAP_FOCUS_MS;
