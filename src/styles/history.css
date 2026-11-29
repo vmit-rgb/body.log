@@ -74,8 +74,28 @@
   gap: var(--gap-items);
   min-width: 0;
 }
+/* FIXES-1.3 item 20: the block's title is an accordion, a step under the date (h6 size), the gist under it */
+.day-block__heading {
+  margin: 0;
+  font: inherit;
+}
+.day-block__trigger {
+  --ring-w-0: 0px;
+  width: 100%;
+  padding-left: 0;
+  font-size: calc(20px * var(--text-scale));
+  text-align: left;
+}
 .day-block__title {
   color: var(--accent);
+}
+.day-block__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+}
+.day-block__body[hidden] {
+  display: none;
 }
 .day-block ul {
   display: flex;

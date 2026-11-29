@@ -6,7 +6,7 @@ import { kindDone, levelDone, levelsOf } from './progress';
 import { MOMENTS, type ActivityKind, type Moment, type Settings, type Tracker } from './settings';
 import { monthName, monthOf, type MonthKey } from './stats';
 import { t } from '../i18n/lang';
-import { daySummary, hasNumbers, mealLine } from '../food/food';
+import { daySummary, hasNumbers, mealLine, mealsCount } from '../food/food';
 import { formatHealth, hasHealth, HEALTH_NAME } from '../health/health';
 
 /*
@@ -104,10 +104,52 @@ export interface CheckGroup {
   readonly items: readonly { readonly name: string; readonly times: string }[];
 }
 
+/**
+ * `meta` is the block's gist in small text under its title, as the day card
+ * has one under the date (FIXES-1.3 item 20, Olesia 2026-11-29).
+ */
 export type DayBlock =
-  | { readonly kind: 'values'; readonly title: string; readonly rows: readonly ValueRow[] }
-  | { readonly kind: 'checklist'; readonly title: string; readonly groups: readonly CheckGroup[] }
-  | { readonly kind: 'text'; readonly title: string; readonly text: string };
+  | { readonly kind: 'values'; readonly title: string; readonly meta: string; readonly rows: readonly ValueRow[] }
+  | { readonly kind: 'checklist'; readonly title: string; readonly meta: string; readonly groups: readonly CheckGroup[] }
+  | { readonly kind: 'text'; readonly title: string; readonly meta: string; readonly text: string };
+
+/* ---- the gist of each block (FIXES-1.3 item 20) ---- */
+
+const NOTES = ['нотатка', 'нотатки', 'нотаток'] as const;
+const EXERCISES = ['вправа', 'вправи', 'вправ'] as const;
+/** How much of a note the gist shows. */
+const GIST_CHARS = 40;
+
+const rowGist = ({ label, value, unit }: ValueRow) => [label, value, unit].filter(Boolean).join(' ');
+
+/** «біль 3 | пульс 72 уд/хв | ще 1»: the first two numbers, then how many more; words only: «нотатка». */
+export function checkInGist(rows: readonly ValueRow[]): string {
+  const shown = rows.filter((row) => !row.text).slice(0, 2);
+  if (shown.length === 0) return rows.length === 1 ? t('нотатка') : `${rows.length} ${plural(rows.length, NOTES)}`;
+  const more = rows.length - shown.length;
+  return [...shown.map(rowGist), ...(more ? [t('ще {n}').replace('{n}', String(more))] : [])].join(' | ');
+}
+
+/** The note's first line, cut with «…». */
+export function noteGist(text: string): string {
+  const line = text.trim().split('\n')[0]!.trim();
+  return line.length > GIST_CHARS ? `${line.slice(0, GIST_CHARS).trimEnd()}…` : line;
+}
+
+/** «рівень 1 | готово | рівень 2 | 3 з 5», as the levels on home; then «інші вправи | 1». */
+function warmupGist(day: Day, settings: Settings): string {
+  const ticked = (id: string) => day.mw.ticks.includes(id);
+  const levels = levelsOf(day, settings);
+  const parts = levels.flatMap((level, i) => {
+    const done = level.items.filter((x) => ticked(x.exercise)).length;
+    if (!done) return [];
+    const name = level.name || `${t('рівень')} ${i + 1}`;
+    return [`${name} | ${levelDone(day, level) ? t('готово') : `${done} ${t('з')} ${level.items.length}`}`];
+  });
+  const inLevels = new Set(levels.flatMap((level) => level.items.map((x) => x.exercise)));
+  const other = day.mw.ticks.filter((id) => !inLevels.has(id)).length;
+  return [...parts, ...(other ? [`${t('інші вправи')} | ${other}`] : [])].join(' | ');
+}
 
 const GONE_QUESTION = t('питання, якого вже немає');
 
@@ -133,7 +175,7 @@ function checkIn(day: Day, settings: Settings, moment: Moment, filter?: HistoryF
   const answers = Object.entries(day.t[moment] ?? {}).filter(([id]) => !filter || filter.has(questionKey(id)));
   if (answers.length === 0) return [];
   const rows = answers.map(([id, answer]) => answerRow(settings.trackers.find((t) => t.id === id), answer));
-  return [{ kind: 'values', title: MOMENT_TITLES[moment], rows }];
+  return [{ kind: 'values', title: MOMENT_TITLES[moment], meta: checkInGist(rows), rows }];
 }
 
 const seconds = (times: readonly (number | null)[] = []) =>
@@ -157,7 +199,7 @@ export function warmupGroups(day: Day, days: readonly Day[], settings: Settings)
 
 function morningWarmup(day: Day, days: readonly Day[], settings: Settings): DayBlock[] {
   const groups = warmupGroups(day, days, settings);
-  return groups.length ? [{ kind: 'checklist', title: t('ранкова розминка'), groups }] : [];
+  return groups.length ? [{ kind: 'checklist', title: t('ранкова розминка'), meta: warmupGist(day, settings), groups }] : [];
 }
 
 /** The daytime warm-up zones done, by name. */
@@ -178,12 +220,12 @@ function daytimeWarmup(day: Day, days: readonly Day[], settings: Settings): DayB
   const title = t('денна розминка');
   const zones = zoneNames(day, settings).join(', ');
   const timed = daytimeTimes(day, days, settings);
-  if (timed.length === 0) return zones ? [{ kind: 'text', title, text: zones }] : [];
+  if (timed.length === 0) return zones ? [{ kind: 'text', title, meta: zones, text: zones }] : [];
   const rows: ValueRow[] = [
     ...(zones ? [{ label: t('для чого'), value: zones, unit: '', text: true }] : []),
     ...timed.map(({ name, times }) => ({ label: name, value: times, unit: '', text: false })),
   ];
-  return [{ kind: 'values', title, rows }];
+  return [{ kind: 'values', title, meta: zones || timed.map((x) => x.name).join(', '), rows }];
 }
 
 function workout(day: Day, days: readonly Day[], settings: Settings): DayBlock[] {
@@ -194,7 +236,8 @@ function workout(day: Day, days: readonly Day[], settings: Settings): DayBlock[]
   });
   if (rows.length === 0) return [];
   const session = settings.workout.sessions.find((s) => s.id === day.wo!.session);
-  return [{ kind: 'values', title: session ? sessionName(session.name) : t('тренування'), rows }];
+  const meta = `${rows.length} ${plural(rows.length, EXERCISES)}`;
+  return [{ kind: 'values', title: session ? sessionName(session.name) : t('тренування'), meta, rows }];
 }
 
 function movement(day: Day, settings: Settings): DayBlock[] {
@@ -206,7 +249,8 @@ function movement(day: Day, settings: Settings): DayBlock[] {
   });
   // beta 1.1.1: «Здоровʼя» first, as on home
   const health = hasHealth(day.hl) ? [{ label: HEALTH_NAME, value: formatHealth(day.hl), unit: '', text: false }] : [];
-  return rows.length || health.length ? [{ kind: 'values', title: t('рух'), rows: [...health, ...rows] }] : [];
+  const all = [...health, ...rows];
+  return all.length ? [{ kind: 'values', title: t('рух'), meta: all.map((row) => row.label).join(', '), rows: all }] : [];
 }
 
 /** «їжа»: a row per meal, its time and what was in it; the day's sum last (FOOD-SECTION.md). */
@@ -216,7 +260,11 @@ function food(day: Day, settings: Settings): DayBlock[] {
   const rows: ValueRow[] = meals.map((meal) => ({ label: meal.t, value: mealLine(meal, settings.food) || '—', unit: '', text: false }));
   const sum = settings.food.macros && meals.length > 1 && meals.some(hasNumbers)
     ? [{ label: t('за день'), value: daySummary(meals, settings.food), unit: '', text: false }] : [];
-  return [{ kind: 'values', title: t('їжа'), rows: [...rows, ...sum] }];
+  // «3 прийоми», with the macros on «3 прийоми | ж 33 / 60 …»
+  const count = mealsCount(meals.length);
+  const totals = daySummary(meals, settings.food);
+  const meta = totals === count ? count : `${count} | ${totals}`;
+  return [{ kind: 'values', title: t('їжа'), meta, rows: [...rows, ...sum] }];
 }
 
 /* ---- filters in the history (FIXES-1.3 item 15, Olesia 2026-11-27) ---- */
@@ -294,7 +342,7 @@ export function dayBlocks(day: Day, days: Readonly<Record<DayKey, Day>>, setting
     ...at('afterMovement'),
     ...keep('food', () => food(day, settings)),
     ...at('evening'),
-    ...keep('note', () => (day.note ? [{ kind: 'text' as const, title: t('нотатка'), text: day.note }] : [])),
+    ...keep('note', () => (day.note ? [{ kind: 'text' as const, title: t('нотатка'), meta: noteGist(day.note), text: day.note }] : [])),
   ];
 }
 

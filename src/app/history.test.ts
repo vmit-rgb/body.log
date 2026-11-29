@@ -131,6 +131,28 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
     expect(first.textContent).toContain('коліно трохи болить');
   });
 
+  it('closes every block of a card, its gist under the title; a tap opens one (FIXES-1.3 item 20)', () => {
+    const first = cards()[0]!;
+    const triggers = () => [...cards()[0]!.querySelectorAll<HTMLButtonElement>('.day-block__trigger')];
+    expect(triggers().map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'false']);
+    expect(first.querySelectorAll('.day-block__body:not([hidden])')).toHaveLength(0);
+    expect(texts('.day-block .accordion__meta', first)[1]).toBe('рівень 1 | готово');
+    expect(texts('.day-block .accordion__meta', first).at(-1)).toBe('коліно трохи болить');
+    triggers()[1]!.click();
+    expect(triggers()[1]!.getAttribute('aria-expanded')).toBe('true');
+    expect(cards()[0]!.querySelector(`#${triggers()[1]!.getAttribute('aria-controls')}`)!.hasAttribute('hidden')).toBe(false);
+    // the gist stays when the block opens, as under the date
+    expect(triggers()[1]!.querySelector('.accordion__meta')).toBeTruthy();
+    expect(isOpen(cards()[0]!)).toBe(true);
+  });
+
+  it('keeps a block open through a day opened over the history and «назад»', () => {
+    cards()[0]!.querySelectorAll<HTMLButtonElement>('.day-block__trigger')[3]!.click();
+    tap('редагувати цей день');
+    device.pressBack();
+    expect([...cards()[0]!.querySelectorAll('.day-block__trigger')].map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false', 'true']);
+  });
+
   it('opens and closes a card', () => {
     const second = cards()[1]!;
     second.querySelector<HTMLButtonElement>('button.accordion')!.click();
@@ -516,6 +538,8 @@ describe('filters (FIXES-1.3 item 15, Olesia 2026-11-27)', () => {
     expect(cards().map(cardTitle)).toEqual(['неділя, 08.11.2026', 'четвер, 05.11.2026', 'вівторок, 03.11.2026']);
     expect(cards().map(isOpen)).toEqual([true, true, true]);
     expect(cards().map(blockTitles)).toEqual([['нотатка'], ['нотатка'], ['самопочуття ввечері']]);
+    // FIXES-1.3 item 20: with a filter the blocks are open too
+    expect(texts('.day-block__trigger[aria-expanded="false"]')).toEqual([]);
     expect(button('фільтри, вибрано 2')).toBe(document.activeElement);
     expect(host.querySelector('.filter-btn__count')!.textContent).toBe('2');
   });

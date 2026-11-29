@@ -284,6 +284,7 @@ export const EN: Readonly<Record<string, string>> = {
   "видалити таймер": "delete the timer",
   "скинути таймер до нуля": "reset the timer to zero",
   "ще раз": "once more",
+  "ще {n}": "{n} more",
   "як робити:": "how to do it:",
   "зняти позначку з рівня": "unmark the level",
   "позначити весь рівень": "mark the whole level",
@@ -945,4 +946,5 @@ export const EN_PLURALS: Readonly<Record<string, readonly [string, string]>> = {
   фраза: ['phrase', 'phrases'],
   проліт: ['flight', 'flights'],
   прийом: ['meal', 'meals'],
+  нотатка: ['note', 'notes'],
 };
