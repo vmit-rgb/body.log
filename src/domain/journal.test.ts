@@ -56,17 +56,17 @@ describe('sessionName', () => {
   });
 });
 
-describe('formatSetRuns («3 × 12 повт. · 10 кг», COPY.md History)', () => {
+describe('formatSetRuns («3 × 12 повт. | 10 кг», COPY.md History)', () => {
   it('counts the same sets in a row once', () => {
     const set = { w: 10, r: 12, s: null };
-    expect(formatSetRuns([set, set, set])).toBe('3 × 12 повт. · 10 кг');
+    expect(formatSetRuns([set, set, set])).toBe('3 × 12 повт. | 10 кг');
     expect(formatSetRuns([{ w: null, r: null, s: 45 }, { w: null, r: null, s: 45 }])).toBe('2 × 45 с');
   });
 
   it('lists different sets one by one, a single set without «1 ×»', () => {
     expect(formatSetRuns([{ w: 10, r: 12, s: null }, { w: 10, r: 12, s: null }, { w: 12.5, r: 8, s: null }]))
-      .toBe('2 × 12 повт. · 10 кг, 8 повт. · 12,5 кг');
-    expect(formatSetRuns([{ w: null, r: 5, s: 30 }])).toBe('5 повт. · 30 с');
+      .toBe('2 × 12 повт. | 10 кг, 8 повт. | 12,5 кг');
+    expect(formatSetRuns([{ w: null, r: 5, s: 30 }])).toBe('5 повт. | 30 с');
   });
 
   it('counts each run after the first on its own', () => {
@@ -83,7 +83,7 @@ describe('dayMeta (the line under the date, as «бета 0.81» wrote it)', () 
       mw: { ticks: ['a', 'b'] }, dw: ['back'], wo: { session: 'A', ex: { x: [{ w: 5, r: 10 }] } },
       mv: { walk: { min: 20 } }, note: 'текст',
     });
-    expect(dayMeta(full, settings)).toBe('ранкова розминка: рівень 2 · денна розминка · тренування · рух · нотатка');
+    expect(dayMeta(full, settings)).toBe('ранкова розминка: рівень 2 | денна розминка | тренування | рух | нотатка');
   });
 
   it('says «частково» for ticks without a whole level', () => {
@@ -135,18 +135,18 @@ describe('dayBlocks (Figma history/day-card, expanded)', () => {
         { label: 'тиск', value: '118/76', unit: 'мм рт. ст.', text: false },
       ] },
       { kind: 'checklist', title: 'ранкова розминка', groups: [
-        { title: 'легкий · готово', items: [{ name: 'вправа а', times: '45 с, 40 с' }] },
-        { title: 'рівень 2 · готово', items: [{ name: 'вправа а', times: '45 с, 40 с' }, { name: 'вправа б', times: '' }] },
+        { title: 'легкий | готово', items: [{ name: 'вправа а', times: '45 с, 40 с' }] },
+        { title: 'рівень 2 | готово', items: [{ name: 'вправа а', times: '45 с, 40 с' }, { name: 'вправа б', times: '' }] },
         { title: 'інші вправи', items: [{ name: 'стара вправа', times: '' }] },
       ] },
       { kind: 'text', title: 'денна розминка', text: 'для спини, без назви, зона, якої вже немає' },
-      { kind: 'values', title: 'тренування А', rows: [{ label: 'присід', value: '2 × 12 повт. · 10 кг', unit: '', text: false }] },
+      { kind: 'values', title: 'тренування А', rows: [{ label: 'присід', value: '2 × 12 повт. | 10 кг', unit: '', text: false }] },
       { kind: 'values', title: 'самопочуття після тренування', rows: [
         { label: 'паморочилось?', value: 'ні', unit: '', text: false },
         { label: 'як пройшло', value: 'нормально', unit: '', text: true },
       ] },
       { kind: 'values', title: 'рух', rows: [
-        { label: 'прогулянка', value: '3 км · 40 хв', unit: '', text: false },
+        { label: 'прогулянка', value: '3 км | 40 хв', unit: '', text: false },
         { label: 'рух, якого вже немає', value: '5 хв', unit: '', text: false },
       ] },
       { kind: 'values', title: 'самопочуття ввечері', rows: [

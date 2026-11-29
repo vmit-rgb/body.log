@@ -96,7 +96,7 @@ function column(sets: readonly SetLog[], key: keyof SetLog): string {
 
 const SET_COLUMNS: readonly [string, keyof SetLog][] = [[t('повт.'), 'r'], [t('кг'), 'w'], [t('с'), 's']];
 
-/** «вправа · підходи · повт. · кг · с»; a column nobody filled is left out. */
+/** «вправа | підходи | повт. | кг | с»; a column nobody filled is left out. */
 function workoutTable(day: Day, days: readonly Day[], settings: Settings): PdfTable | null {
   const done = Object.entries(day.wo!.ex).map(([id, sets]) => [id, sets.filter(hasSet)] as const).filter(([, sets]) => sets.length > 0);
   if (done.length === 0) return null;

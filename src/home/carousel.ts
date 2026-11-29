@@ -2,7 +2,7 @@ import type { DayKey } from '../domain/dates';
 import type { Chart, TrackerCard, YesNoOf } from '../domain/cards';
 import { formatNumber, plural } from '../domain/numbers';
 import { pickFromList } from '../ui/dialog';
-import { esc } from '../ui/html';
+import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { t } from '../i18n/lang';
 import { foodCardBody, type FoodCard } from '../food/food-cards';
@@ -67,7 +67,7 @@ function chartData(chart: Chart): ChartData {
   const n = chart.starts.length;
   const ends = n > 7;
   const x = ends
-    ? [dayMonth(chart.starts[0]!), `${chart.weekly ? t('по тижнях · ') : ''}${dayMonth(chart.end)}`]
+    ? [dayMonth(chart.starts[0]!), `${chart.weekly ? t('по тижнях | ') : ''}${dayMonth(chart.end)}`]
     : chart.starts.map(weekday);
   return { min: chart.min, max: chart.max, lines: chart.lines.map((line) => line.points), x, ends };
 }
@@ -141,10 +141,10 @@ function body(card: TrackerCard): string {
         <li class="avg"><span class="avg__label t-3rd-semibold">${esc(row.label)}:</span> <b class="t-2nd-bold">${t('так у')} ${row.yes} ${t('з')} ${row.total}</b> <span class="avg__label t-3rd-regular">${outOf(row.total, row.of)}</span></li>`).join('')}</ul>`;
     case 'pairs':
       return `<div class="avg-card__fill"><ul class="avg-card__list t-2nd-regular" role="list" tabindex="0" aria-label="${t('записи:')} ${esc(card.name)}">${card.entries.map((entry) => `
-        <li><span class="muted">${weekday(entry.date)} ${dayMonth(entry.date)} · ${esc(entry.label)}</span> <b class="t-2nd-bold">${formatNumber(entry.a) || '—'}/${formatNumber(entry.b) || '—'}</b></li>`).join('')}</ul></div>`;
+        <li><span class="muted">${weekday(entry.date)} ${dayMonth(entry.date)} ${SEP_HTML} ${esc(entry.label)}</span> <b class="t-2nd-bold">${formatNumber(entry.a) || '—'}/${formatNumber(entry.b) || '—'}</b></li>`).join('')}</ul></div>`;
     case 'averages':
       return `<ul class="avgs" role="list">${card.rows.map((row) => `
-        <li class="avg"><span class="avg__label t-3rd-semibold">${esc(row.label)}</span> <b class="avg__value t-1st-bold">${row.value === null ? '—' : formatNumber(row.value)}</b></li>`).join('')}</ul>${
+        <li class="avg"><span class="avg__label t-3rd-semibold">${pipes(esc(row.label))}</span> <b class="avg__value t-1st-bold">${row.value === null ? '—' : formatNumber(row.value)}</b></li>`).join('')}</ul>${
   card.chart ? chartMarkup(card.chart) : ''}`;
   }
 }

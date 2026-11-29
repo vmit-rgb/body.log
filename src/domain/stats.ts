@@ -62,14 +62,14 @@ export const MOMENT_SHORT: Record<Moment, string> = {
 
 export interface Average { readonly label: string; readonly value: number }
 
-/** «біль · зранку 2,7»: every slider at every moment it is asked; none without answers. */
+/** «біль | зранку 2,7»: every slider at every moment it is asked; none without answers. */
 export function averages(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: Settings): Average[] {
   const sliders = settings.trackers.filter((tracker) => tracker.kind === 'scale');
   return sliders.flatMap((tracker) => MOMENTS.filter((moment) => tracker.ask.includes(moment)).flatMap((moment) => {
     const values = keys.map((key) => dayAt(key).t[moment]?.[tracker.id]).filter((value) => typeof value === 'number');
     if (values.length === 0) return [];
     const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
-    return [{ label: `${tracker.name || t('без назви')} · ${MOMENT_SHORT[moment]}`, value: Math.round(mean * 10) / 10 }];
+    return [{ label: `${tracker.name || t('без назви')} | ${MOMENT_SHORT[moment]}`, value: Math.round(mean * 10) / 10 }];
   }));
 }
 

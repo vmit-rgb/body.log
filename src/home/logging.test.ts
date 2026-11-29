@@ -105,14 +105,14 @@ describe('morning warm-up', () => {
   it('ticks an exercise, counts it in the level and keeps it', () => {
     check($<HTMLInputElement>('[data-input="tick"][data-ex="a"]'));
     expect(saved().mw.ticks).toEqual(['a']);
-    expect($('.sub .accordion__meta').textContent).toBe('5 хв · 1 з 2');
+    expect($('.sub .accordion__meta').textContent).toBe('5 хв | 1 з 2');
   });
 
   it('marks the whole level: done, crossed out, closed, with a way back', () => {
     byText('позначити весь рівень').click();
     expect(saved().mw.ticks).toEqual(['a', 't']);
     expect($('.sub').classList.contains('sub--done')).toBe(true);
-    expect($('.sub .accordion__meta').textContent).toBe('5 хв · готово');
+    expect($('.sub .accordion__meta').textContent).toBe('5 хв | готово');
     expect($('.sub .accordion').getAttribute('aria-expanded')).toBe('false');
     byText('зняти позначку з рівня').click();
     expect(saved().mw.ticks).toEqual([]);
@@ -127,7 +127,7 @@ describe('morning warm-up', () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
     byLabel('запустити секундомір, 1').click();
     now.mockReturnValue(35_400);
-    // F-05: «3 · 2 · 1» first; the count starts 3 s after ▶
+    // F-05: «3 | 2 | 1» first; the count starts 3 s after ▶
     vi.advanceTimersByTime(3_000);
     byLabel('зупинити й зберегти, 1').click();
     expect(saved().mw.times.t).toEqual([31]);
@@ -234,7 +234,7 @@ describe('workout', () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(0);
     $('.wo-group [aria-label="запустити секундомір, 1"]').click();
     vi.advanceTimersByTime(100);
-    // F-05: «3 · 2 · 1» first, then the count from zero
+    // F-05: «3 | 2 | 1» first, then the count from zero
     expect($('.wo-group [data-sw-time]').textContent).toBe('3');
     now.mockReturnValue(48_000);
     vi.advanceTimersByTime(3_000);
@@ -382,7 +382,7 @@ describe('wellbeing questions', () => {
 describe('movement', () => {
   it('keeps laps and shows the last time', () => {
     start({ [EARLIER]: readDay({ mv: { walk: { km: 2, min: 30 } } }, EARLIER) });
-    expect($('.mv-kind').textContent).toContain('минулого разу: 2 км · 30 хв');
+    expect($('.mv-kind').textContent).toContain('минулого разу: 2 км | 30 хв');
     type(byLabel<HTMLInputElement>('ходьба, км'), '1,5');
     byText('додати коло').click();
     type(byLabel<HTMLInputElement>('ходьба, коло 2, хв'), '10');

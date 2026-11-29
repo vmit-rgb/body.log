@@ -37,11 +37,11 @@ export function formatSets(sets: readonly SetLog[]): string {
 
 const STEPS = ['крок', 'кроки', 'кроків'] as const;
 
-/** «3 км · 40 хв, 1 км» */
+/** «3 км | 40 хв, 1 км» */
 export function formatLaps(laps: readonly MovementLog[]): string {
   return laps.map((lap) => [
     ...part(lap.km, t(' км')),
     ...part(lap.min, t(' хв')),
     ...(lap.steps === null ? [] : [`${formatNumber(lap.steps)} ${plural(lap.steps, STEPS)}`]),
-  ].join(' · ')).join(', ');
+  ].join(' | ')).join(', ');
 }

@@ -10,7 +10,7 @@ import { formatNumber, plural } from '../domain/numbers';
  * Glossary
  * - meal («прийом»): a time and any number of dishes.
  * - item: one dish in a meal; its numbers are per one portion, `portion`
- *   multiplies them (½ · 1 · 1½ · 2). It keeps its own copy of the numbers,
+ *   multiplies them (½ | 1 | 1½ | 2). It keeps its own copy of the numbers,
  *   so a change of «мої страви» never changes what was eaten before.
  * - dish («моя страва»): a saved dish with its numbers per portion, kept in
  *   the settings (`food.dishes`), edited only there.
@@ -218,22 +218,33 @@ export const LETTERS: Record<FoodNumber, string> = { kcal: t('ккал'), p: t('
 
 /**
  * Beta 1.2.3 (Olesia, 2026-11-23): a field («ж 33 / 60») wraps whole, never in pieces.
- * Inside a field the spaces don't break; the «·» keeps to the field before it,
- * so a line breaks only after «· ».
+ * Inside a field the spaces don't break; the «|» keeps to the field before it,
+ * so a line breaks only after «| » (the separator is «|» since 2026-11-29, FIXES-1.3 item 14).
  */
 const KEEP = ' ';
-const SEP = `${KEEP}· `;
+const SEP = `${KEEP}| `;
+
+/** One field of a sum: «б» and «45 / 60», or «ккал» and «765 / 1980» (the number goes before that word). */
+export interface TotalsField {
+  readonly key: FoodNumber;
+  readonly label: string;
+  readonly value: string;
+}
+
+/** The fields of a sum in their order: kcal, then protein, fat, carbs; with a guide line, «48 / 90». */
+export function totalsFields(totals: Totals, ref: FoodSettings['ref'] = {}): TotalsField[] {
+  const guide = (key: FoodNumber) => (ref[key] === undefined ? '' : `${KEEP}/${KEEP}${whole(ref[key]!)}`);
+  return (['kcal', 'p', 'f', 'c'] as const).map((key) => ({ key, label: LETTERS[key], value: `${whole(totals[key])}${guide(key)}` }));
+}
 
 /**
- * «1 240 ккал · б 48 · ж 40 · в 150»; with a guide line, «б 48 / 90»:
+ * «1 240 ккал | б 48 | ж 40 | в 150»; with a guide line, «б 48 / 90»:
  * the same colour, no word about more or less.
  */
 export function totalsLine(totals: Totals, ref: FoodSettings['ref'] = {}): string {
-  const guide = (key: FoodNumber) => (ref[key] === undefined ? '' : `${KEEP}/${KEEP}${whole(ref[key]!)}`);
-  return [
-    `${whole(totals.kcal)}${guide('kcal')}${KEEP}${LETTERS.kcal}`,
-    ...(['p', 'f', 'c'] as const).map((key) => `${LETTERS[key]}${KEEP}${whole(totals[key])}${guide(key)}`),
-  ].join(SEP);
+  return totalsFields(totals, ref)
+    .map(({ key, label, value }) => (key === 'kcal' ? `${value}${KEEP}${label}` : `${label}${KEEP}${value}`))
+    .join(SEP);
 }
 
 const MEALS = ['прийом', 'прийоми', 'прийомів'] as const;
@@ -242,10 +253,12 @@ export const mealsCount = (n: number) => `${n} ${plural(n, MEALS)}`;
 const PORTION_WORDS: Record<number, string> = { 0.5: '½', 1: '1', 1.5: '1½', 2: '2' };
 export const portionLabel = (portion: number) => PORTION_WORDS[portion] ?? formatNumber(portion);
 
+/** «вівсянка ×1½», «банан» — each dish of a meal with its portion. */
+export const dishNames = (meal: Meal): string[] =>
+  meal.items.map((item) => `${item.name || t('без назви')}${item.portion === 1 ? '' : ` ×${portionLabel(item.portion)}`}`);
+
 /** «вівсянка ×1½, банан» — the names of a meal. */
-export function mealNames(meal: Meal): string {
-  return meal.items.map((item) => `${item.name || t('без назви')}${item.portion === 1 ? '' : ` ×${portionLabel(item.portion)}`}`).join(', ');
-}
+export const mealNames = (meal: Meal): string => dishNames(meal).join(', ');
 
 /** The line of a meal on home and in the history: its names and, when there are numbers, its sum. */
 export function mealLine(meal: Meal, settings: FoodSettings): string {

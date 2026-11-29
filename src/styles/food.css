@@ -16,20 +16,58 @@
   padding: 0;
   list-style: none;
 }
+/*
+ * FIXES-1.3 item 14 (Figma «правки по хавці» 544:1580, Olesia 2026-11-29): the time
+ * centred on the row; the names (semibold) and the sum on their own lines, 8 apart;
+ * in a sum the words «ккал / б / ж / в» semibold, the numbers regular, «|» bold accent.
+ * The closed header keeps all of it regular (only the «|» in the accent).
+ */
 .food-meal {
   --fg-0: var(--ink);
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: flex-start;
   gap: var(--gap-group);
   width: 100%;
   min-height: var(--tap);
   padding: 8px;
-  background: var(--surface);
+  background: var(--sunk);
   text-align: left;
 }
 .food-meal__what {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--gap-items);
+  min-width: 0;
+}
+/* a dish that doesn't fit moves to the next line whole; one longer than the line breaks inside */
+.food-meal__dish {
+  display: inline-block;
+  max-width: 100%;
   overflow-wrap: anywhere;
+}
+.kbju__f {
+  white-space: nowrap;
+}
+.kbju__line {
+  display: block;
+}
+.food-day .kbju__l,
+.food-meal .kbju__l {
+  font-weight: 600;
+}
+.food-day .sep,
+.food-meal .sep {
+  font-weight: 720;
+}
+/* «+ прийом» on the right; on the left with the mirrored bar («доступність») */
+.food-add {
+  display: flex;
+  justify-content: flex-end;
+}
+:root[data-mirrored] .food-add {
+  justify-content: flex-start;
 }
 
 /* ---- the sheets ---- */

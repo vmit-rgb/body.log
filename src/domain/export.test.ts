@@ -46,7 +46,7 @@ describe('exercisesText', () => {
   it('lists every section that is on with its exercises', () => {
     const text = exercisesText(SETTINGS, TODAY);
     expect(text).toContain('Мої вправи (з body.log, 09.11.2026):');
-    expect(text).toContain('ранкова розминка\n  рівень 1 · 5 хв\n    • вправа 1 — 10\n      тут буде коротко, як її робити.');
+    expect(text).toContain('ранкова розминка\n  рівень 1 | 5 хв\n    • вправа 1 — 10\n      тут буде коротко, як її робити.');
     expect(text).toContain('    • вправа 2 — 30 с');
     expect(text).toContain('денна розминка — коли довго сидиш\n  для спини');
     expect(text).toContain('тренування — через день\n  тренування А\n    розімнися перед початком.\n    • вправа 6 — 3 × 10, 5 кг');
@@ -100,7 +100,7 @@ describe('exportFile', () => {
 });
 
 describe('pdfDocument', () => {
-  const FOOT = 'body.log · бета 1.0';
+  const FOOT = 'body.log | бета 1.0';
   const texts = (lines: readonly PdfBlock[]) => lines.map((line) => ('text' in line ? line.text : 'table'));
 
   it('lays out the records: title, each day under its date, each block under its heading, the app at the bottom', () => {
@@ -108,7 +108,7 @@ describe('pdfDocument', () => {
     expect(pdf.name).toBe('trekr-zapysy-2026-11-09.pdf');
     expect(pdf.lines.slice(0, 6)).toEqual([
       { text: 'щоденник руху й самопочуття', size: 16, bold: true, indent: 0 },
-      { text: 'експорт пн, 09.11.2026 · це щоденник, а не медичний документ', size: 9, bold: false, indent: 0 },
+      { text: 'експорт пн, 09.11.2026 | це щоденник, а не медичний документ', size: 9, bold: false, indent: 0 },
       { text: '', size: 6, bold: false, indent: 0 },
       { text: 'нд, 08.11.2026', size: 13, bold: true, indent: 0 },
       { text: '', size: 4, bold: false, indent: 0 },
@@ -116,10 +116,10 @@ describe('pdfDocument', () => {
     ]);
     expect(pdf.lines[6]).toEqual({ text: '• рівень 1 (вправа 1)', size: 9.5, bold: false, indent: 8, hang: 11.4 });
     expect(texts(pdf.lines)).toEqual([
-      'щоденник руху й самопочуття', 'експорт пн, 09.11.2026 · це щоденник, а не медичний документ', '',
+      'щоденник руху й самопочуття', 'експорт пн, 09.11.2026 | це щоденник, а не медичний документ', '',
       'нд, 08.11.2026', '', 'ранкова розминка', '• рівень 1 (вправа 1)', '', 'нотатка', 'перший рядок', 'другий', '',
       'сб, 07.11.2026', '', 'самопочуття зранку', '• енергія: 4', '', 'денна розминка', '• для спини', '',
-      '', 'body.log · бета 1.0',
+      '', 'body.log | бета 1.0',
     ]);
     expect(pdf.lines.at(-1)).toEqual({ text: FOOT, size: 8, bold: false, indent: 0 });
   });
@@ -132,7 +132,7 @@ describe('pdfDocument', () => {
       { text: 'експорт пн, 09.11.2026', size: 9, bold: false, indent: 0 },
       { text: '', size: 6, bold: false, indent: 0 },
       { text: 'ранкова розминка', size: 13, bold: true, indent: 0 },
-      { text: 'рівень 1 · 5 хв', size: 9.5, bold: true, indent: 6 },
+      { text: 'рівень 1 | 5 хв', size: 9.5, bold: true, indent: 6 },
       { text: '• вправа 1 — 10', size: 9.5, bold: false, indent: 12 },
       { text: 'тут буде коротко, як її робити.', size: 9.5, bold: false, indent: 18 },
     ]);

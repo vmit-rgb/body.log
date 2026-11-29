@@ -427,6 +427,11 @@ input.field:not(:focus):not([aria-invalid='true']) {
   cursor: default;
 }
 
+/* «|» between the parts of a line, in the accent (ui/html SEP_HTML; Olesia, 2026-11-29, FIXES-1.3 item 14) */
+.sep {
+  color: var(--accent);
+}
+
 /* a unit after a number in a sum, small and muted (ui/units) */
 .unit {
   color: var(--muted);

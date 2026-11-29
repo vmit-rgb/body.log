@@ -69,14 +69,14 @@ describe('lastSevenDays', () => {
 describe('averages', () => {
   it('averages every slider at every moment it is asked, one decimal', () => {
     expect(averages(lastSevenDays(TODAY, TODAY), dayAt, settings)).toEqual([
-      { label: 'біль · зранку', value: 3.5 },
-      { label: 'біль · ввечері', value: 1 },
+      { label: 'біль | зранку', value: 3.5 },
+      { label: 'біль | ввечері', value: 1 },
     ]);
   });
 
   it('rounds to one decimal', () => {
     const three: Record<string, Day> = { ...days, '2026-11-11':readDay({ t: { morning: { pain: 4 } } }, key('2026-11-11')) };
-    expect(averages(lastSevenDays(TODAY, TODAY), (at) => three[at] ?? emptyDay(at), settings)[0]).toEqual({ label: 'біль · зранку', value: 3.7 });
+    expect(averages(lastSevenDays(TODAY, TODAY), (at) => three[at] ?? emptyDay(at), settings)[0]).toEqual({ label: 'біль | зранку', value: 3.7 });
   });
 
   it('leaves out a slider with no answers', () => {
@@ -85,7 +85,7 @@ describe('averages', () => {
 
   it('names a slider without a name', () => {
     const nameless = readSettings({ trackers: [{ id: 'pain', kind: 'scale', ask: ['morning'] }] });
-    expect(averages([key('2026-11-09')], dayAt, nameless)).toEqual([{ label: 'без назви · зранку', value: 3 }]);
+    expect(averages([key('2026-11-09')], dayAt, nameless)).toEqual([{ label: 'без назви | зранку', value: 3 }]);
   });
 });
 

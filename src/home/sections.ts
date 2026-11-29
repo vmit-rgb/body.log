@@ -8,7 +8,7 @@ import { levelDone } from '../domain/progress';
 import type {
   DaytimeGroup, Exercise, Level, Moment, MovementField, MovementKind, Settings, Source, Tracker, WarmupItem, WorkoutEntry, WorkoutField, WorkoutItem,
 } from '../domain/settings';
-import { esc } from '../ui/html';
+import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { smallUnits } from '../ui/units';
 import { withGrip } from '../ui/grip';
@@ -17,7 +17,8 @@ import {
 } from './session';
 import { t } from '../i18n/lang';
 import { formatHealth, hasHealth, HEALTH_NAME, SHORTCUT_LINK, SHORTCUT_RUN } from '../health/health';
-import { daySummary, mealLine } from '../food/food';
+import { hasNumbers, mealLine, mealTotals } from '../food/food';
+import { daySummaryHtml, dishNamesHtml, totalsHtml } from '../food/food-markup';
 
 /*
  * The inside of the home sections (Figma `activity/section` 112:4468 and its
@@ -461,7 +462,7 @@ function warmupItem(ctx: SectionContext, item: WarmupItem): string {
 function levelMarkup(ctx: SectionContext, level: Level, index: number): string {
   const done = levelDone(ctx.day, level);
   const ticked = level.items.filter((item) => ctx.day.mw.ticks.includes(item.exercise)).length;
-  const meta = [level.duration, done ? t('готово') : `${ticked} ${t('з')} ${level.items.length}`].filter(Boolean).map(esc).join(' · ');
+  const meta = [level.duration, done ? t('готово') : `${ticked} ${t('з')} ${level.items.length}`].filter(Boolean).map(esc).join(` ${SEP_HTML} `);
   const markAll = `<button type="button" class="ctl btn btn--tertiary" data-act="level" data-level="${esc(level.id)}" data-done="${!done}">${
     done ? t('зняти позначку з рівня') : t('позначити весь рівень')}</button>`;
   // accordion/subsection: the button under the «5 хв · 1 з 2» line, on the left
@@ -486,7 +487,7 @@ export function morningBody(ctx: SectionContext): string {
 function zone(ctx: SectionContext, group: DaytimeGroup): string {
   const items = group.items.map((item) => {
     const reps = repsLabel(item);
-    return `<div class="zone__item"><p class="t-2nd-semibold">${esc(exerciseName(ctx, item.exercise))}${reps ? ` · <span class="muted">${esc(reps)}</span>` : ''}</p>${
+    return `<div class="zone__item"><p class="t-2nd-semibold">${esc(exerciseName(ctx, item.exercise))}${reps ? ` ${SEP_HTML} <span class="muted">${esc(reps)}</span>` : ''}</p>${
       howTo(exerciseById(ctx, item.exercise))}</div>`;
   });
   return `<div class="zone"><p class="t-1st-semibold">${esc(group.name)}</p>${items.join('')}</div>`;
@@ -502,7 +503,7 @@ export function daytimeCountdown(settings: Settings, exercise: string): number |
 function daytimeTimer(ctx: SectionContext, item: WarmupItem): string {
   const name = exerciseName(ctx, item.exercise);
   const target = `dw|${item.exercise}`;
-  return `<div class="dw-timer"><p class="t-2nd-semibold">${esc(name)} · <span class="muted">${esc(repsLabel(item))}</span></p>${
+  return `<div class="dw-timer"><p class="t-2nd-semibold">${esc(name)} ${SEP_HTML} <span class="muted">${esc(repsLabel(item))}</span></p>${
     stopwatch(ctx, target, ctx.session.laps.get(dayKey(ctx, target)) ?? null, name, daytimeCountdown(ctx.settings, item.exercise))}</div>`;
 }
 
@@ -761,7 +762,7 @@ function movementKind(ctx: SectionContext, kind: MovementKind): string {
   return `
     <div class="mv-kind">
       <p class="t-1st-semibold">${esc(kind.name || t('без назви'))}</p>
-      ${last ? `<div class="wo-ex__sub"><p class="t-2nd-regular"><b>${t('минулого разу:')}</b> ${esc(formatLaps(last))}</p></div>` : ''}
+      ${last ? `<div class="wo-ex__sub"><p class="t-2nd-regular"><b>${t('минулого разу:')}</b> ${pipes(esc(formatLaps(last)))}</p></div>` : ''}
       <div class="sets">${Array.from({ length: n }, (_, i) => lapRow(ctx, kind, i, n)).join('')}</div>
       <div class="wo-ex__actions">${howAccordion(ctx, `how|mv|${kind.id}`, link(kind.source)) || '<span></span>'}
         <button type="button" class="ctl btn btn--tertiary" data-act="add-lap" data-kind="${esc(kind.id)}">${t('додати коло')}</button></div>
@@ -827,7 +828,7 @@ function healthRecord(ctx: SectionContext): string {
   return `
     <div class="mv-kind mv-kind--health">
       <p class="t-1st-semibold">${esc(HEALTH_NAME)}</p>
-      <p class="t-2nd-regular">${esc(formatHealth(log))}</p>
+      <p class="t-2nd-regular">${pipes(esc(formatHealth(log)))}</p>
     </div>`;
 }
 
@@ -855,14 +856,18 @@ export const KCAL_HINT = t('калорії рахуються самі з біл
 export function foodBody(ctx: SectionContext): string {
   const settings = ctx.settings.food;
   const meals = ctx.day.food ?? [];
-  const summary = daySummary(meals, settings);
+  const summary = daySummaryHtml(meals, settings, true);
+  const counted = settings.macros && meals.some(hasNumbers);
+  // FIXES-1.3 item 14 (Figma 544:1580): the names and the sum on their own lines, the time centred on the row
   const list = meals.map((meal, i) => {
     const what = mealLine(meal, settings);
+    const names = settings.macros || settings.names ? `<span class="food-meal__names t-2nd-semibold">${dishNamesHtml(meal)}</span>` : '';
+    const sum = settings.macros && hasNumbers(meal) ? `<span class="food-meal__sum kbju t-2nd-regular">${totalsHtml(mealTotals(meal))}</span>` : '';
     return `<li><button type="button" class="ctl food-meal" data-act="meal" data-i="${i}" aria-label="${t('змінити прийом')} ${esc(meal.t)}${what ? `: ${esc(what)}` : ''}">
-      <span class="food-meal__time t-1st-bold">${esc(meal.t)}</span>${what ? `<span class="food-meal__what t-2nd-regular">${esc(what)}</span>` : ''}</button></li>`;
+      <span class="food-meal__time t-1st-bold">${esc(meal.t)}</span>${names || sum ? `<span class="food-meal__what">${names}${sum}</span>` : ''}</button></li>`;
   }).join('');
   return `${settings.macros ? `<p class="t-3rd-regular muted">${KCAL_HINT}</p>` : ''}${
-    summary ? `<p class="food-day t-1st-semibold">${esc(summary)}</p>` : ''}${
+    summary ? `<p class="food-day kbju ${counted ? 't-1st-regular' : 't-1st-semibold'}">${summary}</p>` : ''}${
     list ? `<ul class="food-meals" role="list">${list}</ul>` : ''}
-    <div><button type="button" class="ctl btn btn--secondary" data-act="meal-add">${t('+ прийом')}</button></div>`;
+    <div class="food-add"><button type="button" class="ctl btn btn--secondary" data-act="meal-add">${t('+ прийом')}</button></div>`;
 }

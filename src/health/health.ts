@@ -130,8 +130,8 @@ export function healthParts(log: HealthLog): string[] {
   ];
 }
 
-/** «2841 крок · 2,16 км» */
-export const formatHealth = (log: HealthLog) => healthParts(log).join(' · ');
+/** «2841 крок | 2,16 км» */
+export const formatHealth = (log: HealthLog) => healthParts(log).join(' | ');
 
 /** Days of the 7 shown on home that have steps or km, for «середнє за 7 днів». */
 export function healthAverages(keys: readonly DayKey[], dayAt: (key: DayKey) => Day): { readonly steps: number | null; readonly km: number | null } {

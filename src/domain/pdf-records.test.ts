@@ -35,7 +35,7 @@ describe('dayPdf', () => {
 
   it('gives each warm-up level and each zone a bullet', () => {
     expect(texts(blocks({ mw: { ticks: ['exercise-1', 'exercise-2', 'exercise-3'], times: { 'exercise-2': [30] } }, dw: ['back', 'gone'] })))
-      .toEqual(['ср, 18.11.2026', 'ранкова розминка', '• рівень 1 · готово (вправа 1, вправа 2 30 с)', '• рівень 2 (вправа 3)',
+      .toEqual(['ср, 18.11.2026', 'ранкова розминка', '• рівень 1 | готово (вправа 1, вправа 2 30 с)', '• рівень 2 (вправа 3)',
         'денна розминка', '• для спини', '• зона, якої вже немає']);
   });
 
@@ -67,7 +67,7 @@ describe('dayPdf', () => {
 
   it('writes one lap on the line of its movement, several laps one level down', () => {
     expect(texts(blocks({ mv: { 'movement-1': { km: 3, min: 40, more: [{ km: 1.5 }] }, gone: { min: 10 } } })))
-      .toEqual(['ср, 18.11.2026', 'рух', '• рух 1', '– коло 1: 3 км · 40 хв', '– коло 2: 1,5 км', '• рух, якого вже немає: 10 хв']);
+      .toEqual(['ср, 18.11.2026', 'рух', '• рух 1', '– коло 1: 3 км | 40 хв', '– коло 2: 1,5 км', '• рух, якого вже немає: 10 хв']);
   });
 
   it('names an unnamed movement «без назви»', () => {

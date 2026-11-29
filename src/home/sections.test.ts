@@ -255,7 +255,7 @@ describe('daytime warm-up: stopwatch and timer (FIXES-1.3 item 2)', () => {
     expect(sub.querySelector('.dw-timers + .dw-rule + .dw-timers')).not.toBeNull();
     expect(sub.querySelector('.dw-rule')!.textContent).toMatch(/^-+$/);
     // one row per exercise, even in two groups; no row for an exercise without seconds
-    expect(texts(sub as HTMLElement, '.dw-timer > p')).toEqual(['планка · 30 с', 'вис · 20 с', 'стійка · 40 с']);
+    expect(texts(sub as HTMLElement, '.dw-timer > p')).toEqual(['планка | 30 с', 'вис | 20 с', 'стійка | 40 с']);
     expect(sub.querySelectorAll('.sw--timer')).toHaveLength(2);
     expect(sub.querySelector('[data-sw="dw|b"]')!.getAttribute('aria-label')).toBe('запустити таймер, вис');
   });

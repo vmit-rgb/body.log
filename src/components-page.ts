@@ -35,7 +35,7 @@ const icons = ICON_NAMES.map((name) => `<span class="sheet__icon" title="${name}
 const typography = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   '1st-regular', '1st-semibold', '1st-bold', '2nd-regular', '2nd-semibold', '2nd-bold',
   '3rd-regular', '3rd-semibold', '3rd-bold']
-  .map((s) => `<p class="t-${s}">${s} · як минув день?</p>`).join('');
+  .map((s) => `<p class="t-${s}">${s} | як минув день?</p>`).join('');
 
 const tabs = `
   <div role="tablist" class="sheet__row">
@@ -66,7 +66,7 @@ const fields = `
 const accordions = `
   <button type="button" class="ctl accordion accordion--section" aria-expanded="false" aria-controls="p1"><span class="accordion__title">тренування</span></button>
   <div id="p1" hidden><p class="t-2nd-regular">зміст секції</p></div>
-  <button type="button" class="ctl accordion accordion--group" aria-expanded="false" aria-controls="p2"><span class="accordion__title">силові</span><span class="accordion__meta">25 хв · 4 вправи</span></button>
+  <button type="button" class="ctl accordion accordion--group" aria-expanded="false" aria-controls="p2"><span class="accordion__title">силові</span><span class="accordion__meta">25 хв | 4 вправи</span></button>
   <div id="p2" hidden><p class="t-2nd-regular">зміст групи</p></div>
   <button type="button" class="ctl accordion accordion--paragraph" aria-expanded="false" aria-controls="p3"><span class="accordion__title">як це працює</span></button>
   <div id="p3" hidden><p class="t-2nd-regular">зміст абзацу</p></div>
@@ -88,7 +88,7 @@ const controls = `
 
 const sheet = document.querySelector<HTMLElement>('#sheet')!;
 sheet.innerHTML = `
-  <header class="sheet__block"><h1 class="t-h4">компоненти · бета 1.0</h1><div class="sheet__row">${controls}</div></header>
+  <header class="sheet__block"><h1 class="t-h4">компоненти | бета 1.0</h1><div class="sheet__row">${controls}</div></header>
   ${block('typography', `<div>${typography}</div>`)}
   ${block('icon', icons)}
   ${block('button', buttons)}

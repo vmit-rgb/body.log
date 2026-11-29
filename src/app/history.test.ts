@@ -115,7 +115,7 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
   it('lists the days with records, newest first, the first one open', () => {
     expect(cards().map(cardTitle)).toEqual(['неділя, 08.11.2026', 'четвер, 05.11.2026', 'вівторок, 03.11.2026']);
     expect(cards().map(isOpen)).toEqual([true, false, false]);
-    expect(cards()[0]!.querySelector('.accordion__meta')!.textContent).toBe('ранкова розминка: рівень 1 · нотатка');
+    expect(cards()[0]!.querySelector('.accordion__meta')!.textContent).toBe('ранкова розминка: рівень 1 | нотатка');
   });
 
   it('shows what was logged inside an open card', () => {
@@ -123,11 +123,11 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
     const titles = [...first.querySelectorAll('.day-block__title')].map((t) => t.textContent);
     expect(titles).toEqual(['самопочуття зранку', 'ранкова розминка', 'самопочуття ввечері', 'нотатка']);
     expect(first.querySelector('.day-check')!.textContent).toContain('вправа 1');
-    expect([...first.querySelectorAll('.day-check')][1]!.textContent).toContain('вправа 2 · 30 с, 25 с');
-    expect(first.querySelector('.value-row--text')!.textContent).toContain('питання, якого вже немає·так собі');
+    expect([...first.querySelectorAll('.day-check')][1]!.textContent).toContain('вправа 2 | 30 с, 25 с');
+    expect(first.querySelector('.value-row--text')!.textContent).toContain('питання, якого вже немає|так собі');
     // F-07: level 2 of the example has its own exercises now, so the ticks of level 1 show under level 1 only
     expect(first.querySelectorAll('.day-block .checkbox__box')).toHaveLength(2);
-    expect([...first.querySelectorAll('.day-block__group')].map((g) => g.textContent)).toEqual(['рівень 1 · готово']);
+    expect([...first.querySelectorAll('.day-block__group')].map((g) => g.textContent)).toEqual(['рівень 1 | готово']);
     expect(first.textContent).toContain('коліно трохи болить');
   });
 
@@ -135,9 +135,9 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
     const second = cards()[1]!;
     second.querySelector<HTMLButtonElement>('button.accordion')!.click();
     expect(isOpen(cards()[1]!)).toBe(true);
-    expect(cards()[1]!.textContent).toContain('2 × 10 повт. · 5 кг');
+    expect(cards()[1]!.textContent).toContain('2 × 10 повт. | 5 кг');
     // units small and muted, the row one flowing line (history/day-block, п. 25, Н10)
-    expect([...cards()[1]!.querySelectorAll('.value-row__value')].find((v) => v.textContent!.includes('повт'))!.innerHTML).toBe('2 × 10 <span class="unit">повт.</span> · 5 <span class="unit">кг</span>');
+    expect([...cards()[1]!.querySelectorAll('.value-row__value')].find((v) => v.textContent!.includes('повт'))!.innerHTML).toBe('2 × 10 <span class="unit">повт.</span> <span class="sep" aria-hidden="true">|</span> 5 <span class="unit">кг</span>');
     cards()[1]!.querySelector<HTMLButtonElement>('button.accordion')!.click();
     expect(isOpen(cards()[1]!)).toBe(false);
   });
