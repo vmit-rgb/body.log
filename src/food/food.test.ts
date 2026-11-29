@@ -69,11 +69,16 @@ describe('what is stored', () => {
   });
 
   it('drops what can not be read, never guesses', () => {
-    expect(readMeals([{ t: '25:00', items: [] }, { t: '7:00' }, { t: '07:00', items: [{ name: '', p: -1 }, { name: 'яблуко', portion: 3, p: 0.3 }] }])).toEqual([
+    expect(readMeals([{ t: '25:00', items: [] }, { t: '7:00' }, { t: '07:00', items: [{ name: '', p: -1 }, { name: 'яблуко', portion: 300, p: 0.3 }] }])).toEqual([
       { t: '07:00', items: [{ name: 'яблуко', portion: 1, p: 0.3, f: null, c: null, kcal: 1 }] },
     ]);
     expect(readMeals('ні')).toBeNull();
     expect(readDay({ food: [] }, DAY)).not.toHaveProperty('food');
+  });
+
+  it('keeps a portion of the person\'s own from 0,1 to 99, one decimal place (FIXES-1.3 item 9)', () => {
+    const portions = (values: unknown[]) => readMeals([{ t: '07:00', items: values.map((portion) => ({ name: 'яблуко', portion })) }])![0]!.items.map((item) => item.portion);
+    expect(portions([0.7, 3, 2.25, 99, 0.04, 0, 99.5, '2'])).toEqual([0.7, 3, 2.3, 99, 1, 1, 1, 1]);
   });
 
   it('a copy without `food` reads as before', () => {

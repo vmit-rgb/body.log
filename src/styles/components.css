@@ -164,6 +164,10 @@
   stroke: currentColor;
   stroke-width: calc((var(--weight) - 600) / 120 * 1.2px);
 }
+/* a round icon button beside a wide one or a row of chips («своє», the pen: FIXES-1.3 items 8, 9); the history's filter button is the same shape */
+.icon-btn--round {
+  border-radius: var(--radius-pill);
+}
 .icon-btn--small .icon {
   width: 16px;
   height: 16px;

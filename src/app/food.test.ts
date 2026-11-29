@@ -214,6 +214,54 @@ describe('the section «їжа»', () => {
     expect(stored().days[TODAY]!.food![0]!.items.every((item) => item.ai)).toBe(true);
   });
 
+  it('the round pen beside «вставити від ШІ» opens the field without copying (FIXES-1.3 item 8)', async () => {
+    start(withFoodOn());
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    const pen = inSheet('[data-food="paste-own"]');
+    expect(pen.getAttribute('aria-label')).toBe('вставити від ШІ без копіювання запиту');
+    expect(pen.classList.contains('icon-btn--round')).toBe(true);
+    pen.click();
+    await settle();
+    expect(copied).toHaveLength(0);
+    expect(document.querySelector('.toast:not([hidden])')).toBeNull();
+    expect(sheet()!.textContent).toContain('скопіюй запит, встав його');
+    expect(sheetButton('скопіювати запит')).toBeDefined();
+    expect(document.activeElement).not.toBe(inSheet('[data-food="paste-text"]'));
+  });
+
+  it('«своя порція»: the pen beside the chips takes any portion from 0,1 to 99 in place of a chip (FIXES-1.3 item 9)', async () => {
+    start(withFoodOn());
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    type(inSheet('[data-food="name"]'), 'сирник');
+    type(inSheet('[data-f="p"]'), '10');
+    inSheet('[data-food="portion-own"]').click();
+    expect(inSheet('[data-food="portion-own"]').getAttribute('aria-pressed')).toBe('true');
+    expect(sheet()!.querySelectorAll('[data-portion][aria-pressed="true"]')).toHaveLength(0);
+    expect(document.activeElement).toBe(inSheet('[data-food="portion-text"]'));
+    type(inSheet('[data-food="portion-text"]'), '0.75');
+    expect(inSheet<HTMLInputElement>('[data-food="portion-text"]').value).toBe('0.7');
+    expect(plain(inSheet('[data-sum]').textContent)).toContain('б 7');
+    type(inSheet('[data-food="portion-text"]'), '120');
+    expect(inSheet('[data-portion-note]').hidden).toBe(false);
+    expect(inSheet('[data-food="portion-text"]').hasAttribute('aria-invalid')).toBe(true);
+    expect(plain(inSheet('[data-sum]').textContent)).toContain('б 7');
+    type(inSheet('[data-food="portion-text"]'), '2,5');
+    expect(inSheet('[data-portion-note]').hidden).toBe(true);
+    sheetButton('зберегти').click();
+    await settle();
+    expect(section()!.querySelector('.food-meal')!.textContent).toContain('сирник ×2,5');
+    section()!.querySelector<HTMLElement>('.food-meal')!.click();
+    await settle();
+    expect(inSheet<HTMLInputElement>('[data-food="portion-text"]').value).toBe('2,5');
+    inSheet('[data-portion="1"]').click();
+    expect(sheet()!.querySelector('[data-food="portion-text"]')).toBeNull();
+    expect(inSheet('[data-portion="1"]').getAttribute('aria-pressed')).toBe('true');
+    await save();
+    expect(stored().days[TODAY]!.food![0]!.items[0]!.portion).toBe(1);
+  });
+
   it('only numbers get into the numbers; the full name of a dish still offers it', async () => {
     start(withFoodOn({ dishes: [{ name: 'гречка', p: 6, f: 2, c: 30, kcal: 162, portion: 'тарілка' }] }));
     section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
