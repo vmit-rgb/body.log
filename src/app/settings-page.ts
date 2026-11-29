@@ -94,7 +94,7 @@ const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося збе
 const NOT_A_COPY: ToastMessage = { message: `${t('цей файл не схожий на копію з body.log')} >_<`, error: true };
 const RESTORED: ToastMessage = { message: t('відновлено з файлу :)'), showIcon: true };
 const PDF_NOT_MADE: ToastMessage = { message: `${t('не вдалося зібрати PDF')} >_<`, error: true }; // «бета 0.81»
-const PDF_FOOTER = `body.log · ${VERSION_LABEL}`; // Olesia, 2026-11-10; the name body.log since 2026-11-17
+const PDF_FOOTER = `body.log | ${VERSION_LABEL}`; // Olesia, 2026-11-10; the name body.log since 2026-11-17
 const PHRASE_MAX = 80;
 const DAYS = ['день', 'дні', 'днів'] as const;
 

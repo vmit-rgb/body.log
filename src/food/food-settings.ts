@@ -1,5 +1,5 @@
 import { formatNumber, NUMBER_ERRORS } from '../domain/numbers';
-import { esc } from '../ui/html';
+import { esc, pipes } from '../ui/html';
 import { t } from '../i18n/lang';
 import { act, checkbox, secondary, tertiary } from '../screens/settings-bits';
 import { withGrip } from '../ui/grip';
@@ -71,14 +71,14 @@ function refFields(food: FoodSettings): string {
 function dishLine(dish: Dish): string {
   const numbers = dish.p !== null || dish.f !== null || dish.c !== null || dish.kcal !== null
     ? totalsLine({ kcal: dish.kcal ?? 0, p: dish.p ?? 0, f: dish.f ?? 0, c: dish.c ?? 0 }) : '';
-  return [dish.portion, numbers].filter(Boolean).join(' · ');
+  return [dish.portion, numbers].filter(Boolean).join(' | ');
 }
 
 function dishesBlock(food: FoodSettings): string {
   const items = food.dishes.map((dish, i) => {
     const line = food.macros ? dishLine(dish) : dish.portion;
     return `<li data-dish-name="${esc(key(dish.name))}"><button type="button" class="ctl food-dish" ${act('food-dish', `data-index="${i}"`)}>
-      <span class="t-1st-semibold">${esc(dish.name)}</span>${line ? `<span class="t-3rd-regular muted">${esc(line)}</span>` : ''}</button></li>`;
+      <span class="t-1st-semibold">${esc(dish.name)}</span>${line ? `<span class="t-3rd-regular muted">${pipes(esc(line))}</span>` : ''}</button></li>`;
   }).join('');
   const search = food.dishes.length > 5
     ? `<input class="field" type="search" autocomplete="off" placeholder="${t('пошук у моїх стравах')}" aria-label="${t('пошук у моїх стравах')}" data-input="food-find" />` : '';

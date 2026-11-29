@@ -14,7 +14,7 @@ import { SAVE_DELAY_MS, startApp } from './app';
 import { fakeDevice, openSections } from './test-env';
 
 /*
- * Wave 6 (ux-audit/FIXES-PLAN.md): F-05 «3 · 2 · 1» before a stopwatch,
+ * Wave 6 (ux-audit/FIXES-PLAN.md): F-05 «3 | 2 | 1» before a stopwatch,
  * then the count up as before; F-06 the start with vibration, sound and the
  * flash; F-07 one exercise id in one morning level only. The pulse timer's
  * new row is in home/calendar.test.ts. Invented data only.
@@ -80,7 +80,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('F-05: a stopwatch starts with «3 · 2 · 1», then counts up as before', () => {
+describe('F-05: a stopwatch starts with «3 | 2 | 1», then counts up as before', () => {
   it('shows 3, 2, 1, then counts up from zero; ■ saves whole seconds', () => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(1_000);
     button().click();
@@ -103,7 +103,7 @@ describe('F-05: a stopwatch starts with «3 · 2 · 1», then counts up as befor
     expect(stored()!.mw.times.t).toEqual([12]);
   });
 
-  it('■ during «3 · 2 · 1» calls the start off: nothing saved, no start signal, back to ▶', () => {
+  it('■ during «3 | 2 | 1» calls the start off: nothing saved, no start signal, back to ▶', () => {
     button().click();
     vi.advanceTimersByTime(1_500);
     button().click();

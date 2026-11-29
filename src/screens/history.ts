@@ -13,7 +13,7 @@ import type { TipMemory } from '../storage/store';
 import { announce } from '../ui/announce';
 import { goalLine } from '../home/home-view';
 import { wireAccordions } from '../ui/accordion';
-import { esc } from '../ui/html';
+import { esc, pipes, SEP_HTML } from '../ui/html';
 import { emoticonsHtml } from '../ui/emoticons';
 import { iconSvg } from '../ui/icons';
 import { smallUnits } from '../ui/units';
@@ -61,8 +61,8 @@ const FILTERED_OUT: ToastMessage = { message: t('у цей день під фі�
 
 function valueRow({ label, value, unit, text }: ValueRow): string {
   return `
-      <li class="value-row${text ? ' value-row--text' : ''}"><span class="value-row__label t-2nd-regular">${esc(label)}</span><span class="muted" aria-hidden="true">·</span>${
-  text ? `<span class="value-row__text t-2nd-regular">${esc(value)}</span>` : `<b class="value-row__value t-1st-bold">${smallUnits(esc(value))}</b>`
+      <li class="value-row${text ? ' value-row--text' : ''}"><span class="value-row__label t-2nd-regular">${esc(label)}</span>${SEP_HTML}${
+  text ? `<span class="value-row__text t-2nd-regular">${esc(value)}</span>` : `<b class="value-row__value t-1st-bold">${pipes(smallUnits(esc(value)))}</b>`
 }${unit ? `<span class="value-row__unit t-3rd-regular muted">${esc(unit)}</span>` : ''}</li>`;
 }
 
@@ -70,15 +70,15 @@ function blockBody(block: DayBlock): string {
   if (block.kind === 'text') return `<p class="day-block__text t-2nd-regular">${esc(block.text)}</p>`;
   if (block.kind === 'values') return `<ul class="day-block__rows" role="list">${block.rows.map(valueRow).join('')}</ul>`;
   return block.groups.map((group) => `
-      <p class="day-block__group t-2nd-bold">${esc(group.title)}</p>
+      <p class="day-block__group t-2nd-bold">${pipes(esc(group.title))}</p>
       <ul class="day-block__checks" role="list">${group.items.map(({ name, times }) => `
         <li class="day-check t-1st-semibold"><span class="checkbox__box day-check__box" aria-hidden="true"></span><span>${esc(name)}${
-  times ? ` <span class="t-3rd-regular muted">· ${esc(times)}</span>` : ''}</span></li>`).join('')}</ul>`).join('');
+  times ? ` ${SEP_HTML} <span class="t-3rd-regular muted">${esc(times)}</span>` : ''}</span></li>`).join('')}</ul>`).join('');
 }
 
 const block = (item: DayBlock) => `
     <section class="day-block">
-      <h3 class="day-block__title t-h6">${esc(item.title)}</h3>
+      <h3 class="day-block__title t-h6">${pipes(esc(item.title))}</h3>
       ${blockBody(item)}
     </section>`;
 
@@ -89,7 +89,7 @@ function card(day: Day, open: boolean, state: HistoryState, filter: HistoryFilte
     <h2 class="day-card__heading">
       <button type="button" class="ctl accordion accordion--group day-card__trigger" data-card="${day.date}" aria-expanded="${open}" aria-controls="${id}-body">
         <span class="accordion__title">${formatLong(day.date)}</span><span class="accordion__icon">${iconSvg(open ? 'remove' : 'add')}</span>
-        <span class="accordion__meta">${esc(dayMeta(day, state.settings))}</span>
+        <span class="accordion__meta">${pipes(esc(dayMeta(day, state.settings)))}</span>
       </button>
     </h2>
     <div class="day-card__body" id="${id}-body"${open ? '' : ' hidden'}>

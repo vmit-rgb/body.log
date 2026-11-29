@@ -93,7 +93,7 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* data/value-row: label · value unit as one flowing line, so «вправа 6 · 3 × 12 повт. · 10 кг» doesn't break after «·» (Н10) */
+/* data/value-row: label | value unit as one flowing line, so «вправа 6 | 3 × 12 повт. | 10 кг» doesn't break after «·» (Н10) */
 .value-row {
   display: block;
   min-width: 0;

@@ -43,13 +43,13 @@ export function sessionName(name: string): string {
   return /^тренування/i.test(name) ? name : `${t('тренування')} ${name.toUpperCase()}`;
 }
 
-/* ---- sets: «3 × 12 повт. · 10 кг» (COPY.md History) ---- */
+/* ---- sets: «3 × 12 повт. | 10 кг» (COPY.md History) ---- */
 
 const setText = (set: SetLog) => [
   ...(set.r === null ? [] : [`${formatNumber(set.r)} ${t('повт.')}`]),
   ...(set.w === null ? [] : [`${formatNumber(set.w)} ${t('кг')}`]),
   ...(set.s === null ? [] : [`${formatNumber(set.s)} ${t('с')}`]),
-].join(' · ');
+].join(' | ');
 
 /** The same set done several times in a row is written once, with «n ×». */
 export function formatSetRuns(sets: readonly SetLog[]): string {
@@ -75,7 +75,7 @@ function warmupMeta(day: Day, settings: Settings): string[] {
   return day.mw.ticks.length ? [`${name}${t(': частково')}`] : [];
 }
 
-/** «розминка: рівень 2 · тренування · нотатка» */
+/** «розминка: рівень 2 | тренування | нотатка» */
 export function dayMeta(day: Day, settings: Settings): string {
   const parts = [
     ...warmupMeta(day, settings),
@@ -85,7 +85,7 @@ export function dayMeta(day: Day, settings: Settings): string {
     ...(day.note ? [t('нотатка')] : []),
   ];
   if (parts.length === 0 && Object.keys(day.t).length > 0) parts.push(t('самопочуття'));
-  return parts.join(' · ');
+  return parts.join(' | ');
 }
 
 /* ---- the blocks of an open card ---- */
@@ -146,7 +146,7 @@ export function warmupGroups(day: Day, days: readonly Day[], settings: Settings)
   const levels = levelsOf(day, settings);
   const groups: CheckGroup[] = levels.flatMap((level, i) => {
     const items = level.items.filter((x) => ticked(x.exercise)).map((x) => item(x.exercise));
-    const title = `${level.name || `${t('рівень')} ${i + 1}`}${levelDone(day, level) ? t(' · готово') : ''}`;
+    const title = `${level.name || `${t('рівень')} ${i + 1}`}${levelDone(day, level) ? t(' | готово') : ''}`;
     return items.length ? [{ title, items }] : [];
   });
   const inLevels = new Set(levels.flatMap((level) => level.items.map((x) => x.exercise)));

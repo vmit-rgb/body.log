@@ -182,29 +182,29 @@ describe('B-05: the page’s title', () => {
     start();
     expect(document.title).toBe('body.log');
     button('меню').click();
-    expect(document.title).toBe('меню · body.log');
+    expect(document.title).toBe('меню | body.log');
     button('історія').click();
-    expect(document.title).toBe('історія · body.log');
+    expect(document.title).toBe('історія | body.log');
     device.pressBack();
     button('налаштування').click();
-    expect(document.title).toBe('налаштування · body.log');
+    expect(document.title).toBe('налаштування | body.log');
   });
 
   it('names the help pages', () => {
     start();
     button('меню').click();
     button('що нового в застосунку').click();
-    expect(document.title).toBe('що нового · body.log');
+    expect(document.title).toBe('що нового | body.log');
     button('меню').click();
     button('як користуватись').click();
-    expect(document.title).toBe('як користуватись · body.log');
+    expect(document.title).toBe('як користуватись | body.log');
     button('закрити').click();
     expect(document.title).toBe('body.log');
   });
 
-  it('is «початок · body.log» before there are settings', () => {
+  it('is «початок | body.log» before there are settings', () => {
     start(null);
-    expect(document.title).toBe('початок · body.log');
+    expect(document.title).toBe('початок | body.log');
   });
 });
 

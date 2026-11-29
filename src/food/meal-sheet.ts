@@ -1,6 +1,6 @@
 import { formatNumber, NUMBER_ERRORS, readNumber } from '../domain/numbers';
 import { confirmDialog, keepAboveKeyboard, layer } from '../ui/dialog';
-import { esc } from '../ui/html';
+import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { EASE, MS, play } from '../ui/motion';
 import { announce } from '../ui/announce';
@@ -136,7 +136,7 @@ function suggestions(settings: FoodSettings, row: Row): string {
   if (query === '' || row.search || row.picked) return '';
   const found = searchDishes(settings.dishes, query, 5);
   return found.map((dish) => `<li><button type="button" class="ctl food-pick t-2nd-regular" data-food="pick" data-row="${row.id}" data-dish="${esc(dish.name)}">${esc(dish.name)}${
-    dish.portion ? ` <span class="muted">· ${esc(dish.portion)}</span>` : ''}</button></li>`).join('');
+    dish.portion ? ` ${SEP_HTML} <span class="muted">${esc(dish.portion)}</span>` : ''}</button></li>`).join('');
 }
 
 function searchPanel(settings: FoodSettings, row: Row): string {
@@ -152,7 +152,7 @@ function searchPanel(settings: FoodSettings, row: Row): string {
 
 function dishItems(dishes: readonly Dish[], row: number): string {
   return dishes.map((dish) => `<li><button type="button" class="ctl food-pick t-2nd-regular" data-food="pick" data-row="${row}" data-dish="${esc(dish.name)}">${esc(dish.name)}${
-    dish.portion ? ` <span class="muted">· ${esc(dish.portion)}</span>` : ''}</button></li>`).join('');
+    dish.portion ? ` ${SEP_HTML} <span class="muted">${esc(dish.portion)}</span>` : ''}</button></li>`).join('');
 }
 
 function kcalField(row: Row): string {
@@ -256,6 +256,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
     const meal = { t: time, items: rows.filter((row) => !blank(row)).map((row) => itemOf(row, true)) };
     return `${t('разом:')} ${totalsLine(mealTotals(meal))}`;
   };
+  const sumHtml = () => pipes(esc(sumText()));
 
   function draw(focus?: string): void {
     const keyNow = focus ?? (document.activeElement as HTMLElement | null)?.dataset?.key;
@@ -265,7 +266,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         <input class="field food-time__field" type="time" value="${esc(time)}" data-food="time" data-key="time" /></label>
       ${withRows ? `<ol class="food-rows" role="list">${rows.map((row, i) => rowMarkup(spec, row, i, armed, rows.length === 1)).join('')}</ol>
       <div><button type="button" class="ctl btn btn--tertiary" data-food="more" data-key="more">${t('+ ще страва')}</button></div>` : ''}
-      ${settings.macros ? `${pasteMarkup(paste)}<p class="food-sum t-1st-semibold" data-sum aria-live="polite">${esc(sumText())}</p>` : ''}
+      ${settings.macros ? `${pasteMarkup(paste)}<p class="food-sum t-1st-semibold" data-sum aria-live="polite">${sumHtml()}</p>` : ''}
       ${editing ? `<div><button type="button" class="ctl btn btn--destructive" data-food="delete">${t('видалити прийом')}</button></div>` : ''}
       <div class="food-sheet__actions">
         <button type="button" class="ctl btn btn--destructive" data-food="cancel">${t('скасувати')}</button>
@@ -408,7 +409,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       target.toggleAttribute('aria-invalid', ownWrong(target.value));
       target.closest('.food-num')?.classList.toggle('food-num--wrong', ownWrong(target.value));
       const sum = panel.querySelector<HTMLElement>('[data-sum]');
-      if (sum) sum.textContent = sumText();
+      if (sum) sum.innerHTML = sumHtml();
       return;
     } else if (what === 'kcal') {
       row.kcal = target.value;
@@ -420,7 +421,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
     target.toggleAttribute('aria-invalid', invalid(target.value));
     target.closest('.food-num')?.classList.toggle('food-num--wrong', invalid(target.value));
     const sum = panel.querySelector<HTMLElement>('[data-sum]');
-    if (sum) sum.textContent = sumText();
+    if (sum) sum.innerHTML = sumHtml();
   }
 
   function tapped(button: HTMLElement): void {

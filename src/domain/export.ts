@@ -72,7 +72,7 @@ const oneLine = (text: string) => text.replace(/\n+/g, ' ');
 
 function morningText(settings: Settings): string[] {
   return [t('ранкова розминка'), ...settings.morningWarmup.levels.flatMap((level, i) => [
-    `  ${level.name || `${t('рівень')} ${i + 1}`}${level.duration ? ` · ${level.duration}` : ''}`,
+    `  ${level.name || `${t('рівень')} ${i + 1}`}${level.duration ? ` | ${level.duration}` : ''}`,
     ...level.items.flatMap((item) => exerciseLine(settings, item, '    ')),
   ])];
 }
@@ -144,7 +144,7 @@ export function pdfDocument(tab: ExportTab, days: Diary['days'], settings: Setti
     name: `${records ? 'trekr-zapysy' : 'trekr-vpravy'}-${today}.pdf`,
     lines: [
       pdfLine(records ? t('щоденник руху й самопочуття') : t('мої вправи'), 16, true),
-      pdfLine(`${t('експорт')} ${formatShort(today)}${records ? t(' · це щоденник, а не медичний документ') : ''}`, 9),
+      pdfLine(`${t('експорт')} ${formatShort(today)}${records ? t(' | це щоденник, а не медичний документ') : ''}`, 9),
       gap(6),
       ...(records ? recordLines(days, settings) : exerciseLines(settings)),
       gap(8),

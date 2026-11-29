@@ -495,7 +495,7 @@ describe('the stopwatch', () => {
     vi.advanceTimersByTime(240);
     expect(time().dataset.busy).toBeUndefined();
     vi.advanceTimersByTime(50);
-    // F-05: «3 · 2 · 1» comes first, then the count from zero
+    // F-05: «3 | 2 | 1» comes first, then the count from zero
     expect(time().textContent).toBe('3');
     now.mockRestore();
   });

@@ -138,9 +138,9 @@ describe('«Здоровʼя» on the screens (A3, A5)', () => {
   const week = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22'].map(day);
 
   it('says what came, in a line', () => {
-    expect(formatHealth(at['2026-11-20']!.hl!)).toBe('8000 кроків · 6 км');
-    expect(formatHealth(at['2026-11-21']!.hl!)).toBe('2001 крок · Біг 32 хв 5,1 км');
-    expect(formatHealth(log({ exmin: 34, kcal: 412, floors: 3 }))).toBe('34 хв активності · 412 ккал · 3 прольоти');
+    expect(formatHealth(at['2026-11-20']!.hl!)).toBe('8000 кроків | 6 км');
+    expect(formatHealth(at['2026-11-21']!.hl!)).toBe('2001 крок | Біг 32 хв 5,1 км');
+    expect(formatHealth(log({ exmin: 34, kcal: 412, floors: 3 }))).toBe('34 хв активності | 412 ккал | 3 прольоти');
   });
 
   it('averages steps and km over the days that have them; a card only then', () => {
@@ -152,9 +152,9 @@ describe('«Здоровʼя» on the screens (A3, A5)', () => {
 
   it('is in the history and the PDF under «рух»', () => {
     const blocks = dayBlocks(at['2026-11-20']!, at, settings);
-    expect(blocks).toEqual([{ kind: 'values', title: 'рух', rows: [{ label: 'зі Здоровʼя', value: '8000 кроків · 6 км', unit: '', text: false }] }]);
+    expect(blocks).toEqual([{ kind: 'values', title: 'рух', rows: [{ label: 'зі Здоровʼя', value: '8000 кроків | 6 км', unit: '', text: false }] }]);
     const pdf = dayPdf(at['2026-11-20']!, '20.11', at, settings).map((line) => ('text' in line ? line.text : ''));
     expect(pdf).toContain('рух');
-    expect(pdf).toContain('• зі Здоровʼя: 8000 кроків · 6 км');
+    expect(pdf).toContain('• зі Здоровʼя: 8000 кроків | 6 км');
   });
 });

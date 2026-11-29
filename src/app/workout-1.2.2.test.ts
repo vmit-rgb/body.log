@@ -92,7 +92,7 @@ describe('the workout timer (beta 1.2.2)', () => {
     expect(items[0]).not.toHaveProperty('timer');
   });
 
-  it('counts down from its seconds after «3 · 2 · 1»', () => {
+  it('counts down from its seconds after «3 | 2 | 1»', () => {
     expect(countdownTime(1000, 0, 30)).toBe('1');
     expect(countdownTime(1000, 1000, 30)).toBe('00.30.00');
     expect(countdownTime(1000, 11_000, 30)).toBe('00.20.00');

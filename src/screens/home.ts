@@ -29,7 +29,7 @@ import { barMarkup, fillBar, goalText, TO_TOP, wireDateNav, wireScroll } from '.
 import { FOOTER, part, tabNote } from './parts';
 import { wireTabNote } from './install-how';
 import { t } from '../i18n/lang';
-import { daySummary } from '../food/food';
+import { daySummaryHtml } from '../food/food-markup';
 import type { FoodControls } from '../food/food-controls';
 
 /*
@@ -105,12 +105,14 @@ const leadOf = (description: string, done: boolean) => emoticonsHtml(done ? GOOD
 /* Olesia, 2026-11-17: a done section has a tick at the start of its header; said as «зроблено» before the title. */
 const TICK = `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${t('зроблено:')} </span></span>`;
 
-/** «їжа»: the day's sum stands in the header while the section is closed (FOOD-SECTION.md, «Головна»). */
+/** «їжа»: the day's sum stands in the header while the section is closed (FOOD-SECTION.md, «Головна»); one line, as markup. */
 function headerLine(id: SectionId, ctx: SectionContext): string | null {
   if (id !== 'food') return null;
-  const summary = daySummary(ctx.day.food ?? [], ctx.settings.food);
-  return summary ? esc(summary) : null;
+  return daySummaryHtml(ctx.day.food ?? [], ctx.settings.food, false) || null;
 }
+
+/* FIXES-1.3 item 14 (Figma 544:1580): the warning of «їжа» is a second-order text, 14 px. */
+const leadClass = (id: SectionId) => (id === 'food' ? 't-2nd-regular' : 't-1st-regular');
 
 function sectionMarkup({ id, title, description }: SectionSpec, open: boolean, ctx: SectionContext): string {
   const done = sectionDone(id, ctx.day, ctx.settings);
@@ -125,7 +127,7 @@ function sectionMarkup({ id, title, description }: SectionSpec, open: boolean, c
     ? `<p class="home-section__hint t-3rd-regular" aria-hidden="true" data-lead>${leadOf(description, done)}</p>`
     : `<p class="home-section__hint t-3rd-regular">${header}</p>`}
       <div class="home-section__body" id="sec-${id}"${open ? '' : ' hidden'}>
-        ${sectionTop(id, ctx)}<p class="t-1st-regular" data-lead>${leadOf(description, done)}</p>
+        ${sectionTop(id, ctx)}<p class="${leadClass(id)}" data-lead>${leadOf(description, done)}</p>
         ${BODIES[id](ctx)}
         <div class="home-section__end"${done ? '' : ' hidden'}><button type="button" class="ctl btn btn--tertiary" data-collapse="${id}" aria-label="${t('згорнути секцію:')} ${title}">${t('згорнути секцію')}</button></div>
       </div>

@@ -237,7 +237,7 @@ describe('«що нового» and «як користуватись»', () => 
     tap('що нового в застосунку');
     expect(heading()).toBe('що нового');
     expect(host.querySelectorAll('.news__entry')).toHaveLength(7);
-    expect(host.querySelector('.news__entry h2')!.textContent).toContain('бета 1.2.4 · 23.11.2026');
+    expect(host.querySelector('.news__entry h2')!.textContent).toContain('бета 1.2.4 | 23.11.2026');
     // the name in bold and the accent, the emoticon in the accent and bold (copy fix A9, A10; bold: beta 1.2.4)
     expect(host.querySelector('.news__changes .brand')!.textContent).toBe('body.log');
     expect(host.querySelector('.news__changes .emoticon')!.textContent).toBe(':)');

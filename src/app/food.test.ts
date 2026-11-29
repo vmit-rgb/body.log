@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DayKey } from '../domain/dates';
+import { emptyDay, writeDay } from '../domain/day';
 import { parseDiary, type Diary } from '../domain/diary';
 import { EXAMPLE_DIARY } from '../domain/examples';
 import { readFoodSettings } from '../food/food';
@@ -90,6 +91,33 @@ describe('the section «їжа»', () => {
     expect(section()!.textContent).toContain('калорії рахуються самі з білків, жирів і вуглеводів');
   });
 
+  it('looks as Figma «правки по хавці» (FIXES-1.3 item 14): sums in markup, names and sum on their own lines', () => {
+    const meal = {
+      t: '08:40',
+      items: [
+        { name: 'вівсянка з бананом', portion: 1, p: 20, f: 10, c: 40, kcal: 330 },
+        { name: 'грецький йогурт', portion: 1.5, p: 7, f: 4, c: 20, kcal: 140 },
+      ],
+    };
+    const diary = withFoodOn({ ref: { kcal: 1980, p: 60 }, refKcalAuto: false });
+    start({ ...diary, days: { ...diary.days, [TODAY]: writeDay({ ...emptyDay(TODAY), food: [meal] })! } });
+    // the warning is a second-order text
+    expect(section()!.querySelector('[data-lead]')!.className).toBe('t-2nd-regular');
+    // the closed header: one line, only what was eaten, «|» in the accent
+    expect(hint()!.querySelector('.kbju__line')).toBeNull();
+    expect(plain(hint()!.textContent)).toBe('546 ккал | б 31 | ж 16 | в 70');
+    expect(hint()!.querySelectorAll('.sep')).toHaveLength(3);
+    // the open section: kcal alone on the first line, with the guide lines
+    const lines = [...section()!.querySelectorAll('.food-day .kbju__line')].map((line) => plain(line.textContent));
+    expect(lines).toEqual(['546 / 1 980 ккал', 'б 31 / 60 | ж 16 | в 70']);
+    // a meal: each dish whole, then the sum with its words marked
+    const row = section()!.querySelector('.food-meal')!;
+    expect([...row.querySelectorAll('.food-meal__dish')].map((d) => d.textContent)).toEqual(['вівсянка з бананом,', 'грецький йогурт ×1½']);
+    expect([...row.querySelectorAll('.food-meal__sum .kbju__l')].map((l) => l.textContent)).toEqual(['ккал', 'б', 'ж', 'в']);
+    expect(row.querySelector('.food-meal__names + .food-meal__sum')).not.toBeNull();
+    expect(section()!.querySelector('.food-add [data-act="meal-add"]')).not.toBeNull();
+  });
+
   it('«+ прийом»: a dish typed by hand, kcal counted live, kept in the day and in «мої страви»', async () => {
     start(withFoodOn());
     [...section()!.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === '+ прийом')!.click();
@@ -116,10 +144,10 @@ describe('the section «їжа»', () => {
     inSheet('[data-portion="2"]').click();
     type(inSheet('[data-food="kcal"]'), '250');
     expect(inSheet('[data-own]').hidden).toBe(false);
-    expect(plain(inSheet('[data-sum]').textContent)).toContain('500 ккал · б 20');
+    expect(plain(inSheet('[data-sum]').textContent)).toContain('500 ккал | б 20');
     sheetButton('зберегти').click();
     await settle();
-    expect(plain(hint()!.textContent)).toContain('500 ккал · б 20 · ж 0 · в 0');
+    expect(plain(hint()!.textContent)).toContain('500 ккал | б 20 | ж 0 | в 0');
     expect(section()!.querySelector('.food-meal')!.textContent).toContain('сирник ×2');
   });
 

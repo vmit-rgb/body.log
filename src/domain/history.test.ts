@@ -47,9 +47,9 @@ describe('formatSets («минулого разу: 5 кг × 10, 8»)', () => {
   });
 });
 
-describe('formatLaps («минулого разу: 3 км · 40 хв»)', () => {
+describe('formatLaps («минулого разу: 3 км | 40 хв»)', () => {
   it('writes each lap with its units, laps after a comma', () => {
-    expect(formatLaps([{ km: 3, min: 40, steps: null }, { km: 1.5, min: null, steps: 2000 }])).toBe('3 км · 40 хв, 1,5 км · 2000 кроків');
+    expect(formatLaps([{ km: 3, min: 40, steps: null }, { km: 1.5, min: null, steps: 2000 }])).toBe('3 км | 40 хв, 1,5 км | 2000 кроків');
   });
 
   it('uses the right word for steps', () => {
