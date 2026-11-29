@@ -1,72 +1,85 @@
 /*
  * The month's ASCII scene in the header of home (Olesia, 2026-11-17: «задній
  * фон постійно один, в залежності від місяця змінюється тільки шапка»;
- * 2026-11-18: a scene for every month, header-animations/ in the workspace).
+ * 2026-11-29: the series v15, header-animations/v15/ in the workspace).
  * The scene is the month the calendar on home shows: the day shown, or the
  * month the calendar was turned to (wave 7a, Olesia 2026-11-18: «сцена в шапці
- * має відповідати обраному місяцю»; before, it was today's month).
+ * має відповідати обраному місяцю»).
+ *
+ * v15 (Олеся + Нитка / AI): every scene is a 430 × 460 frame on a 6 × 10 grid
+ * that dissolves into the plate from y = 336 to 446 by itself; the header is
+ * that frame scaled to its width (Olesia, 2026-11-29: «шапка = кадр»), the
+ * phrase stands on the calm bottom part. The engine and the scenes
+ * (./hero/engine.js, ./hero/scenes/*.js) are generated from the previews and
+ * draw pixel for pixel what they draw; here only the frames are run, as the
+ * previews run them: 30 frames a second, one second played ahead at the
+ * start; one still frame (three seconds in) with the phone's «reduce motion»,
+ * «вимкнути всі анімації» or «вимкнути фонові анімації (ASCII)».
  *
  * Home is drawn anew on every change, so the scene lives here, outside the
- * screen: a new canvas takes over the running scene and its leaves don't
- * start again. Moves only while the header is on screen and the app is shown,
- * at most 30 frames a second; one still frame with the phone's «reduce
- * motion», «вимкнути всі анімації» or «вимкнути фонові анімації (ASCII)».
+ * screen: its canvas moves into the new header and nothing starts again.
+ * It moves only while the header is on screen and the app is shown.
  * Decor: hidden from screen readers.
  */
 
 import type { DayKey } from '../domain/dates';
 import { flightMoves } from './flight';
-import { heroScene, type HeroScene, type SceneMaker } from './hero/engine';
-import { scene as sichen } from './hero/scenes/01-sichen.js';
-import { scene as lyutyi } from './hero/scenes/02-lyutyi.js';
-import { scene as berezen } from './hero/scenes/03-berezen.js';
-import { scene as kviten } from './hero/scenes/04-kviten.js';
-import { scene as traven } from './hero/scenes/05-traven.js';
-import { scene as cherven } from './hero/scenes/06-cherven.js';
-import { scene as lypen } from './hero/scenes/07-lypen.js';
-import { scene as serpen } from './hero/scenes/08-serpen.js';
-import { scene as veresen } from './hero/scenes/09-veresen.js';
-import { scene as zhovten } from './hero/scenes/10-zhovten.js';
-import { scene as lystopad } from './hero/scenes/11-lystopad.js';
-import { scene as hruden } from './hero/scenes/12-hruden.js';
+import { createEngine, FRAME_W } from './hero/engine.js';
+import * as sichen from './hero/scenes/01-sichen.js';
+import * as lyutyi from './hero/scenes/02-lyutyi.js';
+import * as berezen from './hero/scenes/03-berezen.js';
+import * as kviten from './hero/scenes/04-kviten.js';
+import * as traven from './hero/scenes/05-traven.js';
+import * as cherven from './hero/scenes/06-cherven.js';
+import * as lypen from './hero/scenes/07-lypen.js';
+import * as serpen from './hero/scenes/08-serpen.js';
+import * as veresen from './hero/scenes/09-veresen.js';
+import * as zhovten from './hero/scenes/10-zhovten.js';
+import * as lystopad from './hero/scenes/11-lystopad.js';
+import * as hruden from './hero/scenes/12-hruden.js';
+
+type Engine = ReturnType<typeof createEngine>;
 
 interface Month {
-  readonly make: SceneMaker;
-  /** 40 when the scene fills the top band too (branches, icicles, the rainbow) */
-  readonly band: number;
+  readonly SEED: number;
+  readonly scene: Parameters<typeof createEngine>[0]['scene'];
 }
 
 /** Scenes by month number (1–12). */
 export const SCENES: Readonly<Record<number, Month>> = {
-  1: { make: sichen, band: 40 },
-  2: { make: lyutyi, band: 40 },
-  3: { make: berezen, band: 40 },
-  4: { make: kviten, band: 0 },
-  5: { make: traven, band: 0 },
-  6: { make: cherven, band: 40 },
-  7: { make: lypen, band: 0 },
-  8: { make: serpen, band: 0 },
-  9: { make: veresen, band: 0 },
-  10: { make: zhovten, band: 0 },
-  11: { make: lystopad, band: 0 },
-  12: { make: hruden, band: 0 },
+  1: sichen, 2: lyutyi, 3: berezen, 4: kviten, 5: traven, 6: cherven,
+  7: lypen, 8: serpen, 9: veresen, 10: zhovten, 11: lystopad, 12: hruden,
 };
 
 const monthOf = (day: DayKey) => Number(day.slice(5, 7));
 
-/** The scene of the month of `day`, drawn in `family` on `bg`. */
-export function sceneFor(day: DayKey, family: string, bg: string): HeroScene {
-  const month = SCENES[monthOf(day)] ?? SCENES[1]!;
-  return heroScene(month.make, month.band, family, bg);
+/** The scene of `month` on `canvas`, in `family` on `bg`. `makeCanvas` makes its blurred layers (tests pass a fake). */
+export function sceneFor(month: number, canvas: HTMLCanvasElement, family: string, bg: string, makeCanvas?: () => HTMLCanvasElement): Engine {
+  const m = SCENES[month] ?? SCENES[1]!;
+  return createEngine({ canvas, seed: m.SEED, scene: m.scene, font: family, bg, ...(makeCanvas ? { makeCanvas } : {}) });
 }
 
-/** At most 30 frames a second: the scene is calm, the battery is not. */
-const FRAME = 1 / 30;
+/** The previews step when 1/31 s has gathered: 30 frames a second on a 60 Hz screen. */
+const FRAME = 1 / 31;
+/** The longest step after a stall, s (as in the previews). */
+const MAX_DT = 0.1;
 
-let running: { month: number; scene: HeroScene; w: number; h: number; dpr: number; t: number } | null = null;
+interface Running {
+  month: number;
+  canvas: HTMLCanvasElement;
+  engine: Engine;
+  /** scene time, s; 0 = not drawn yet */
+  t: number;
+  w: number;
+  h: number;
+  dpr: number;
+}
+
+let running: Running | null = null;
 
 export interface SceneHost {
   readonly root: HTMLElement;
+  /** the empty canvas in the new header; a running scene's canvas takes its place */
   readonly canvas: HTMLCanvasElement;
   /** A day of the month to show. */
   readonly day: DayKey;
@@ -79,89 +92,147 @@ export interface HeroSceneRun {
   stop(): void;
 }
 
-/** Starts the scene of `day`'s month on `canvas`. */
+/** Frame times in a dev build: what a phone spends on one frame, ms (task 2026-11-29, item 10). */
+function devMeter(): ((ms: number) => void) | null {
+  if (!import.meta.env.DEV) return null;
+  let n = 0;
+  let sum = 0;
+  let max = 0;
+  return (ms) => {
+    n++;
+    sum += ms;
+    max = Math.max(max, ms);
+    if (n < 90) return;
+    const text = `hero ${(sum / n).toFixed(1)} ms avg · ${max.toFixed(1)} max`;
+    console.info(text);
+    let badge = document.querySelector<HTMLElement>('.hero__ms');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'hero__ms';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.style.cssText = 'position:absolute;top:calc(env(safe-area-inset-top,0px) + 4px);left:4px;z-index:2;font:10px/1 monospace;color:#9f9;background:#000a;padding:2px 4px;pointer-events:none';
+      document.querySelector('.hero')?.append(badge);
+    }
+    badge.textContent = text;
+    n = 0;
+    sum = 0;
+    max = 0;
+  };
+}
+
+/** Starts the scene of `day`'s month in the header that holds `canvas`. */
 export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost): HeroSceneRun {
-  const ctx = canvas.getContext('2d', { alpha: false });
-  if (!ctx) return { show: () => {}, stop: () => {} };
+  if (!canvas.getContext('2d')) return { show: () => {}, stop: () => {} };
   const style = getComputedStyle(root);
   const family = style.getPropertyValue('--font').trim() || 'monospace';
   // the dark theme's page colour, in both themes (Olesia, 2026-11-18)
   const bg = style.getPropertyValue('--scene-bg').trim() || '#161616';
-  const take = (next: DayKey) => {
+  let shown = canvas;
+  const take = (next: DayKey): Running => {
     const month = monthOf(next);
-    if (running?.month !== month) running = { month, scene: sceneFor(next, family, bg), w: 0, h: 0, dpr: 0, t: 0 };
+    if (running?.month !== month) {
+      // a new scene draws on the header's own canvas, or on a new one once that is taken
+      const el = shown === canvas ? canvas : document.createElement('canvas');
+      running = { month, canvas: el, engine: sceneFor(month, el, family, bg), t: 0, w: 0, h: 0, dpr: 0 };
+    }
+    if (shown !== running.canvas) {
+      shown.replaceWith(running.canvas);
+      shown = running.canvas;
+    }
     return running;
   };
   let scene = take(day);
   const stop = new AbortController();
+  const meter = devMeter();
   let frame = 0;
   let last = 0;
+  let gathered = 0;
   let onScreen = true;
 
+  const moves = () => onScreen && flightMoves(root, reducedMotion.matches) && document.visibilityState !== 'hidden';
+  const step = (dt: number) => {
+    scene.t += dt;
+    const from = meter ? performance.now() : 0;
+    scene.engine.step(scene.t, dt);
+    meter?.(performance.now() - from);
+  };
+  /** The canvas takes the size of its header; a new size clears it, so the frame is drawn again. */
   const fit = () => {
-    const { width, height } = canvas.getBoundingClientRect();
-    if (!width || !height) return;
+    const { width, height } = scene.canvas.getBoundingClientRect();
+    if (!width || !height) return false;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
     if (scene.w !== width || scene.h !== height || scene.dpr !== dpr) {
       scene.w = width;
       scene.h = height;
       scene.dpr = dpr;
-      scene.scene.resize(ctx, width, height, dpr);
+      scene.canvas.width = Math.round(width * dpr);
+      scene.canvas.height = Math.round(height * dpr);
+      scene.engine.setScale((dpr * width) / FRAME_W);
+      if (scene.t) scene.engine.step(scene.t, 0);
     }
+    return true;
   };
-  const moves = () => onScreen && flightMoves(root, reducedMotion.matches) && document.visibilityState !== 'hidden';
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    if (dt >= FRAME - 0.002) {
-      last = now;
-      scene.t += dt;
-      scene.scene.render(ctx, scene.t, dt);
+    const dt = Math.min(MAX_DT, (now - last) / 1000);
+    last = now;
+    gathered += dt;
+    if (gathered >= FRAME) {
+      step(gathered);
+      gathered = 0;
     }
     frame = requestAnimationFrame(tick);
   };
   const run = () => {
     cancelAnimationFrame(frame);
     frame = 0;
-    if (!scene.w) return;
-    scene.scene.render(ctx, scene.t, 0);
-    if (moves()) {
+    if (stop.signal.aborted || !fit()) return;
+    const moving = moves();
+    if (!scene.t) {
+      // as the previews: a second played ahead, or the still frame three seconds in
+      scene.engine.sim(0, moving ? 1 : 3);
+      scene.t = moving ? 1 : 3;
+    }
+    if (moving) {
       frame = requestAnimationFrame((now) => {
         last = now;
+        gathered = 0;
         frame = requestAnimationFrame(tick);
       });
     }
-  };
-  const refit = () => {
-    fit();
-    run();
   };
 
   const watch = new MutationObserver(run);
   watch.observe(root, { attributes: true, attributeFilter: ['data-no-motion', 'data-no-background-motion'] });
   reducedMotion.addEventListener('change', run, { signal: stop.signal });
   document.addEventListener('visibilitychange', run, { signal: stop.signal });
-  addEventListener('resize', refit, { signal: stop.signal });
+  addEventListener('resize', run, { signal: stop.signal });
   const seen = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver(([entry]) => {
       onScreen = entry?.isIntersecting ?? true;
       run();
     })
     : null;
-  seen?.observe(canvas);
 
-  // a running scene goes on at once on the new canvas; a new one waits for the font
+  // a running scene goes on at once in the new header; a new one waits for the font
   const fonts = document.fonts;
-  if (scene.w) refit();
-  else if (fonts) void fonts.load(`9px ${family}`).catch(() => undefined).finally(() => !stop.signal.aborted && refit());
-  else refit();
+  const begin = () => {
+    if (stop.signal.aborted) return;
+    seen?.disconnect();
+    seen?.observe(scene.canvas);
+    run();
+  };
+  const start = () => {
+    if (scene.t || !fonts) begin();
+    else void fonts.load(`10px ${family}`).catch(() => undefined).finally(begin);
+  };
+  start();
 
   return {
     show(next) {
       if (stop.signal.aborted || monthOf(next) === scene.month) return;
+      cancelAnimationFrame(frame);
       scene = take(next);
-      refit();
+      start();
     },
     stop() {
       stop.abort();

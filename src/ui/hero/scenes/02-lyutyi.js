@@ -1,57 +1,50 @@
-// «Шапка · лютий v3» (Олеся + Нитка / AI), the лютий header scene.
-// Copied unchanged from header-animations/02-lyutyi.html in the workspace (2026-11-18);
-// only «function SCENE» became this export. The engine is ../engine.ts.
-/* Лютий: голі дерева обліплені снігом, вітер, завірюха ще сильніша */
-export function scene(A){
-  const {S,rnd,reseed,pick,clamp,mix,rgba,tree,snap,draw,glyph,ground,seg,ell}=A;
-  const SNOW=[226,234,255], BLUE=[150,172,225], BARK=[128,120,146], DIM=[80,84,110];
-  let trees=[], gnd=[], gy, flakes=[], streaks=[], gust=0, gT=0, nextG=1, gTarget=0;
-  function build(){
-    reseed(57); trees=[]; gnd=[];
-    gy=x=>S.H-S.ch*3.4 - Math.sin(x/S.W*Math.PI*1.4+0.3)*S.ch*1.4 - (x>S.W*0.7? (x-S.W*0.7)/S.W*S.ch*8:0);
-    const t1=[]; tree(t1,S.W*0.27,gy(S.W*0.27)+S.ch*0.5,-Math.PI/2+0.05,S.H*0.33,S.cw*3,5,{col:BARK,a:1,spread:0.42,jitter:0.3});
-    // roots
-    [[-0.9,1.3],[-0.4,1.6],[0.5,1.4],[1.0,1.1]].forEach(([dx,l])=>seg(t1,S.W*0.27,gy(S.W*0.27),S.W*0.27+dx*S.cw*4,gy(S.W*0.27)+S.ch*l,BARK,0.6,{s:0,z:1}));
-    const t2=[]; tree(t2,S.W*0.80,gy(S.W*0.80)+S.ch*0.3,-Math.PI/2-0.04,S.H*0.22,S.cw*2.2,4,{col:BARK,a:0.85,spread:0.48,jitter:0.4});
-    trees=snap(t1.concat(t2));
-    // snow lies on top of thicker branches
-    const caps=[];
-    for(const c of trees){ if(c.ang===undefined) continue;
-      const hor=Math.abs(Math.cos(c.ang));
-      if(hor>0.3&&rnd()<0.2+hor*0.75) caps.push({x:c.x,y:c.y-S.ch,c:hor>0.6?pick(['~','=','~']):pick(['.','-',',']),col:SNOW,a:0.9,s:c.s,z:2}); }
-    // clumps stuck on the windward (left) side of trunks
-    for(const c of trees){ if(c.c==='('&&rnd()<0.35) caps.push({x:c.x-S.cw,y:c.y,c:'.',col:SNOW,a:0.7,s:c.s,z:2}); }
-    trees=snap(trees.concat(caps)); trees.forEach(c=>{if(c.col===BARK) c.a*=0.75;});
-    ground(gnd,gy,SNOW,0.85,['_','~','-','_']);
-    for(let x=0;x<S.W;x+=S.cw) for(let y=gy(x)+S.ch;y<S.H;y+=S.ch) if(rnd()<0.22) gnd.push({x,y,c:pick(['.','\'',',','·','-']),col:BLUE,a:0.25+rnd()*0.25,sp:rnd()<0.2,ph:rnd()*6.28});
-    for(let k=0;k<5;k++){ const cx=S.W*(0.1+k*0.2)+(rnd()-0.5)*S.cw*8, w=S.W*(0.09+rnd()*0.07), h=S.ch*(1.2+rnd()*1.3);
-      ell(gnd,cx,gy(cx)+S.ch*2.6,w,h,SNOW,0.55,{z:1},Math.PI*1.08,Math.PI*1.92); }
-    gnd=snap(gnd);
-    flakes=[]; for(let i=0;i<Math.round(S.W*S.H/380);i++) flakes.push(nf(true));
-    streaks=[]; for(let i=0;i<30;i++) streaks.push(ns(true));
-  }
-  function nf(any){const z=rnd(); return {x:any?rnd()*S.W:-S.cw*2-rnd()*S.W*0.2,y:rnd()*(S.H+S.PT)-S.PT,z,c:z>0.75?pick(['*','+','-']):pick(['.','·','-',',']),ph:rnd()*6.28};}
-  function ns(any){const len=3+((rnd()*9)|0); return {x:any?rnd()*S.W:-len*S.cw-rnd()*S.W*0.5,y:rnd()*(S.H*0.85+S.PT)-S.PT,len,sp:0.8+rnd()*0.6,a:0.3+rnd()*0.35};}
-  function render(t,dt){
-    nextG-=dt; if(nextG<=0){gTarget=0.7+rnd()*0.8;gT=0;nextG=1.5+rnd()*2.5;}
-    gT+=dt; const env=gTarget*(gT<0.5?gT/0.5:Math.exp(-(gT-0.5)/1.4)); gust+=(env-gust)*Math.min(1,dt*3);
-    const wind=230+gust*300;
-    // streaks of wind
-    for(const s of streaks){
-      s.x+=wind*s.sp*1.3*dt; if(s.x>S.W+S.cw) Object.assign(s,ns(false));
-      const wob=Math.sin(t*2+s.y*0.05)*S.ch*0.3;
-      for(let i=0;i<s.len;i++){ const k=1-Math.abs(i-s.len/2)/(s.len/2); glyph(i===s.len-1?'~':'-',s.x+i*S.cw,s.y+wob,BLUE,s.a*k*(0.6+gust*0.6)); }
-    }
-    // trees bend away from the wind
-    const bend=4+gust*7;
-    draw(trees,c=>({dx:c.s*(bend+Math.sin(t*9+c.y*0.2)*gust*1.5)}));
-    draw(gnd,c=>c.sp?{a:c.a+0.4*Math.max(0,Math.sin(t*1.3+c.ph))**10}:null);
-    // driven snow
-    for(const f of flakes){
-      f.x+=wind*(0.45+f.z*0.8)*dt; f.y+=(14+f.z*18+Math.sin(t*3+f.ph)*30*gust)*dt;
-      if(f.x>S.W+S.cw||f.y>S.H){Object.assign(f,nf(false)); f.y=rnd()*(S.H*0.95+S.PT)-S.PT;}
-      glyph(f.c,f.x,f.y,mix(BLUE,SNOW,f.z),(0.25+f.z*0.7)*(f.z<0.3?0.5+gust*0.8:1));
-    }
-  }
-  return {build,render};
+/*
+ * body.log · шапка головної, серія ASCII v15: сильна завірюха, обліплені снігом дерева, міст над замерзлою рікою, потяг (Олеся + Нитка / AI).
+ * Згенеровано з header-animations/v15/02-lyutyi.html (2026-11-29); сцена дослівно, рушій — ../engine.js.
+ */
+
+export const SEED = 202;
+
+/** @param {Record<string, any>} E the engine (../engine.js) */
+export function scene(E) {
+  const { W, HH, CW, CH, X, R, mix, rgba, fbm, WIND, WAVE, HASH, cellAt, put, line, band, M, PS, FS, rawLayer, blob, makeTree, drawTree, snowOnTree, makeSnow } = E;
+
+  // ===== лютий: сильна завірюха, обліплені снігом дерева, міст над замерзлою рікою, потяг =====
+  const HZ=240,SNOW=[230,238,250],ICE=[150,175,210],WARM=[255,200,120],HOT=[255,236,196];
+  const deckY=x=>98+x*.17;
+  const PIERS=[18,98,178,258,338,418];
+  const RAW=rawLayer(g=>{const gr=g.createLinearGradient(0,0,0,HZ);gr.addColorStop(0,'#2a3350');gr.addColorStop(1,'#56637e');g.fillStyle=gr;g.fillRect(0,0,W,HZ);
+    const gi=g.createLinearGradient(0,HZ,0,FS);gi.addColorStop(0,'#4a5874');gi.addColorStop(1,'rgba(20,24,38,0)');g.fillStyle=gi;g.fillRect(0,HZ,W,FS-HZ);
+    for(const x of [60,160,260,360])blob(g,x,deckY(x)-22,46,WARM,.3)});
+  const TREES=[makeTree(112,338,{len:70,w:18,depth:4,n0:3,spread0:.7,spread:.5,ang:-.08}),makeTree(338,330,{len:84,w:20,depth:4,n0:3,spread0:.6,spread:.46,ang:.06,k0:.7})];
+  const BUSH=[];for(const [x,b] of [[24,298],[200,300],[236,296],[296,302],[404,298]])BUSH.push(makeTree(x,b,{len:12,w:4,depth:3,n0:4,spread0:1.1,spread:.6}));
+  const REEDS=[];for(let x=-4;x<W+4;x+=3+R()*6){if(R()<.25)continue;REEDS.push({x,base:HZ+52+R()*10,h:14+R()*20,lean:(R()-.5)*.3,st:.5+R()*.6})}
+  const snow=makeSnow(330,{vx:[260,760],vy:[40,110],streak:true});PS.push(...snow);
+  let trainX=-200;
+  const SCENE={
+  raw(t){X.drawImage(RAW,0,0,W,HH)},
+  cells(t,dt){const wd=WIND(t);trainX+=24*dt;if(trainX>W+60)trainX=-260;
+    // замерзла ріка: лід, тріщини, позмітаний сніг
+    band(HZ,HZ+50,(i,x,y)=>{const v=fbm((x-t*60*wd)*.025,y*.18),c=fbm(x*.06+3,y*.06);if(c>.7){put(i,M.GLYPH,0,0,[190,205,230],.45,(x+y)%2?'/':'\\');return}if(v<.4)return;put(i,M.GLYPH,0,0,mix(ICE,SNOW,v),.18+(v-.4)*.8,v>.6?'~':v>.5?'-':'_')});
+    // міст: опори, арки (символи за дотичною дуги), настил
+    for(let k=0;k<PIERS.length-1;k++){const a=PIERS[k]+7,b=PIERS[k+1]-7,mid=(a+b)/2,half=(b-a)/2;
+      for(let x=a;x<=b;x+=2){const f=(x-mid)/half,top=deckY(x)+12,sp=deckY(mid)+(HZ-deckY(mid))*.62,y=sp-(sp-top)*Math.sqrt(Math.max(0,1-f*f));
+        put(cellAt(x,y),M.BOW,1,Math.atan2((sp-top)*f/Math.sqrt(Math.max(.02,1-f*f))/half,1),[160,175,205],.72)}}
+    for(const px of PIERS)for(let y=deckY(px)+10;y<HZ+2;y+=CH*.5){put(cellAt(px-6,y),M.GLYPH,0,0,[170,182,210],.75,'|');put(cellAt(px+6,y),M.GLYPH,0,0,[110,122,150],.6,'|');if(HASH[cellAt(px,y)]<.35)put(cellAt(px,y),M.GLYPH,0,0,[100,112,140],.35,'#')}
+    for(let x=0;x<W;x+=2){put(cellAt(x,deckY(x)),M.GLYPH,0,0,[200,210,232],.85,'=');put(cellAt(x,deckY(x)+9),M.GLYPH,0,0,[120,132,160],.6,'_')}
+    for(const x of [60,160,260,360]){for(let y=deckY(x)-22;y<deckY(x);y+=CH*.5)put(cellAt(x,y),M.METAL,1,Math.PI/2,[170,180,205],.8);put(cellAt(x,deckY(x)-26),M.LIGHT,1,0,HOT,.95,'@')}
+    // потяг повільно їде по мосту, вікна теплі
+    for(let k=0;k<4;k++){const x0=trainX+k*62;for(let x=x0;x<x0+56;x+=CW){if(x<-6||x>W+6)continue;const y=deckY(x)-CH*.9,f=(x-x0)/56,i=cellAt(x,y),it=cellAt(x,y-CH);
+      put(i,M.GLYPH,0,0,f<.06||f>.9?[180,190,215]:mix(WARM,HOT,HASH[i]),.9,f<.06?'[':f>.9?']':HASH[i]<.6?'#':'=');put(it,M.GLYPH,0,0,SNOW,.7,'_')}}
+    // берег: сухий очерет у снігу і кущі
+    band(HZ+50,FS+40,(i,x,y)=>{const v=fbm((x-t*90*wd)*.03,y*.12);if(v<.45)return;put(i,M.GLYPH,0,0,mix(ICE,SNOW,v),.2+(v-.45)*.9,v>.62?'~':v>.54?'-':'.')});
+    for(const r of REEDS){const l=r.lean+(.22*wd+.15*WAVE(r.x,r.base,t))*r.st,tx=r.x+Math.sin(l)*r.h,ty=r.base-Math.cos(l)*r.h;line(r.x,r.base,tx,ty,M.STEM,[196,176,126],.62);put(cellAt(tx,ty-3),M.GLYPH,0,0,SNOW,.75,HASH[cellAt(tx,ty)]<.5?'.':"'")}
+    const sw=(b,h)=>y=>(wd*3.4+Math.sin(t*1.5)*.7)*Math.pow(Math.max(0,b-y)/h,2);
+    for(const S of BUSH){const s=sw(S[0].y,30);drawTree(S,s,()=>[[214,222,240],.6]);snowOnTree(S,s,SNOW,.6)}
+    // великі дерева, гілки обліплені снігом
+    TREES.forEach(S=>{const b=S[0].y,s=sw(b,230);drawTree(S,s,(x,y,e,side,d)=>[e?(d>2?[226,232,246]:side===1?[220,228,244]:[120,134,164]):[70,80,108],e?.88:.4]);snowOnTree(S,s,SNOW,.9)})
+  },
+  parts(t,dt){snow.step(t,dt)}};
+
+  return SCENE;
 }

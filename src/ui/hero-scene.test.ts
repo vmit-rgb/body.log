@@ -1,83 +1,86 @@
 import { describe, expect, it } from 'vitest';
 import css from '../styles/home.css?raw';
 import tokens from '../styles/tokens.css?raw';
-import type { DayKey } from '../domain/dates';
 import { SCENES, sceneFor } from './hero-scene';
 
-/** A canvas context that only records what is drawn and where it is clipped. */
-function fakeCtx() {
+const sources = import.meta.glob<string>(['./hero/engine.js', './hero/scenes/*.js'], { query: '?raw', import: 'default', eager: true });
+
+/**
+ * A canvas that only records what is drawn. Any method the scenes call that
+ * is not listed here does nothing and returns a gradient that takes stops.
+ */
+function fakeCanvas() {
   const drawn: { text: string; x: number; y: number }[] = [];
   const fills: string[] = [];
-  let clips = 0;
-  const ctx = {
-    font: '', textBaseline: '', fillStyle: '',
-    measureText: () => ({ width: 5.4 }),
-    setTransform: () => {}, save: () => {}, restore: () => {}, translate: () => {}, rotate: () => {},
-    beginPath: () => {}, rect: () => {}, clip: () => { clips++; },
-    fillRect(this: { fillStyle: string }) { fills.push(this.fillStyle); },
+  const base: Record<string, unknown> = {
+    fillStyle: '', font: '',
+    measureText: () => ({ width: 6 }),
+    fillRect(this: { fillStyle: string }) { fills.push(String(this.fillStyle)); },
     fillText: (text: string, x: number, y: number) => drawn.push({ text, x, y }),
   };
-  return { ctx: ctx as unknown as CanvasRenderingContext2D, drawn, fills, clips: () => clips };
+  const ctx = new Proxy(base, {
+    get: (target, key: string) => (key in target ? target[key] : () => ({ addColorStop: () => {} })),
+  });
+  const canvas = { width: 0, height: 0, getContext: () => ctx } as unknown as HTMLCanvasElement;
+  return { canvas, drawn, fills };
 }
 
-const day = (month: number) => `2026-${String(month).padStart(2, '0')}-15` as DayKey;
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-/** `seconds` of a scene at 30 fps on a `w` px wide header, then one more frame. */
-function play(month: number, w: number, seconds = 8) {
-  const scale = Math.max(1, w / 430);
-  const scene = sceneFor(day(month), 'monospace', '#161616');
-  const { ctx, drawn, fills, clips } = fakeCtx();
-  scene.resize(ctx, w, 310 * scale, 2);
-  for (let i = 0; i < seconds * 30; i++) scene.render(ctx, i / 30, 1 / 30);
+/** A scene played as the app starts it (a second ahead), then `frames` frames at 30 fps; what the last frame drew. */
+function play(month: number, bg = '#161616', frames = 30) {
+  const { canvas, drawn, fills } = fakeCanvas();
+  const engine = sceneFor(month, canvas, 'monospace', bg, () => fakeCanvas().canvas);
+  engine.setScale(2);
+  engine.sim(0, 1);
+  let t = 1;
+  for (let i = 0; i < frames; i++) engine.step((t += 1 / 30), 1 / 30);
   drawn.length = 0;
   fills.length = 0;
-  scene.render(ctx, seconds, 0);
-  return { drawn, fills, clips };
+  engine.step((t += 1 / 30), 1 / 30);
+  return { drawn, fills };
 }
 
-describe('the month\'s scene in the header', () => {
+describe('the month\'s scene in the header (v15)', () => {
   it('every month has its own scene', () => {
     expect(Object.keys(SCENES).map(Number)).toEqual(MONTHS);
-    expect(new Set(MONTHS.map((m) => SCENES[m]!.make)).size).toBe(12);
+    expect(new Set(MONTHS.map((m) => SCENES[m]!.scene)).size).toBe(12);
   });
 
-  it.each(MONTHS)('month %i draws a full scene of characters on the plate and keeps drawing', (month) => {
-    const { drawn, fills } = play(month, 360);
+  it.each(MONTHS)('month %i renders frames without errors: characters on the plate, inside the 430 × 460 frame', (month) => {
+    const { drawn, fills } = play(month);
     expect(drawn.length).toBeGreaterThan(300);
     expect(fills[0]).toBe('#161616');
-    // the scene stays inside the header: 360 px wide, the band (-40) to the bottom of the scene
-    // (snow and leaves just off the edge are drawn too and cut by the canvas, as in the previews)
-    const inside = drawn.filter((d) => d.x > -20 && d.x < 380 && d.y > -60 && d.y < 290);
+    const inside = drawn.filter((d) => d.x > -20 && d.x < 450 && d.y > -20 && d.y < 460);
     expect(inside.length / drawn.length).toBeGreaterThan(0.9);
   });
 
-  it('January, February, March and June draw into the top band; the others are clipped under it', () => {
-    const band = MONTHS.filter((m) => SCENES[m]!.band === 40);
-    expect(band).toEqual([1, 2, 3, 6]);
-    expect(play(4, 360, 1).clips()).toBeGreaterThan(0);
-    expect(play(1, 360, 1).clips()).toBe(0);
-  });
-
   it('is the same scene every time (seeded)', () => {
-    expect(play(11, 412, 2).drawn).toEqual(play(11, 412, 2).drawn);
-    expect(play(3, 412, 2).drawn).toEqual(play(3, 412, 2).drawn);
+    expect(play(11, '#161616', 10).drawn).toEqual(play(11, '#161616', 10).drawn);
+    expect(play(4, '#161616', 10).drawn).toEqual(play(4, '#161616', 10).drawn);
   });
 
-  it('wider than 430 px it draws the 430 px picture, scaled', () => {
-    const narrow = play(9, 430, 0);
-    const wide = play(9, 560, 0);
-    const round = (all: typeof wide.drawn) => all.map((d) => `${d.text} ${d.x.toFixed(6)} ${d.y.toFixed(6)}`);
-    expect(round(wide.drawn)).toEqual(round(narrow.drawn));
+  it('draws on the plate it is given, not on the previews\' #0c0c14', () => {
+    const { fills } = play(12, '#161616', 2);
+    expect(fills).toContain('#161616');
+    expect(fills.join(' ')).not.toMatch(/#0c0c14|rgba\(12,12,20/);
+  });
+
+  it('keeps no debug hooks and no regex lookbehind (iOS 16.3.1, PR #86)', () => {
+    expect(Object.keys(sources)).toHaveLength(13);
+    for (const [file, code] of Object.entries(sources)) {
+      expect(code, file).not.toMatch(/window\.|__sim|__ms|matchMedia/);
+      expect(code, file).not.toMatch(/\(\?<[=!]/);
+    }
   });
 });
 
 describe('the header block', () => {
-  it('is 400 px: the scene in the top 310, 90 px for the phrase; it scales above 430 px', () => {
-    expect(css).toMatch(/\.home \{[^}]*--hero-h: 400px;/);
-    expect(css).toMatch(/--hero-h: max\(400px, 100cqw \* 400 \/ 430\)/);
-    expect(css).toMatch(/\.hero__scene \{[^}]*height: calc\(var\(--hero-h\) \* 310 \/ 400\)/);
-    expect(css).toMatch(/\.hero__words \{[^}]*height: calc\(var\(--hero-h\) \* 90 \/ 400\)/);
+  it('is the scene\'s 430 × 460 frame at the width of home; the phrase on its calm bottom (from 336)', () => {
+    expect(css).toMatch(/\.home \{[^}]*--hero-h: calc\(min\(100vw, var\(--content-max\)\) \* 460 \/ 430\);/);
+    expect(css).toMatch(/--hero-h: calc\(100cqw \* 460 \/ 430\)/);
+    expect(css).toMatch(/\.hero__scene \{[^}]*height: var\(--hero-h\);/);
+    expect(css).toMatch(/\.hero__words \{[^}]*height: calc\(var\(--hero-h\) \* 124 \/ 460\)/);
   });
 
   it('sits on the dark page colour in both themes, fades out below, and nothing veils the scene', () => {

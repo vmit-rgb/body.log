@@ -14,23 +14,24 @@
 
 /*
  * The header (Olesia, 2026-11-18; the brief «Шапка головної — сезонні
- * ASCII-анімації»): a 400 px block, the month's scene in it with nothing over
- * it (no veil, mask or tint). 40 px band on top (four months draw into it),
- * the 270 px scene, then 90 px left empty for the phrase. The plate is the
- * dark page colour in both themes; under the block it fades to nothing over
- * «Політ символів». Wider than 430 px the whole block scales up (cqw: the
- * width of .home), so the scene keeps its picture instead of standing in
- * the middle; without cqw it stays 400 px.
+ * ASCII-анімації»): the month's scene with nothing over it (no veil, mask or
+ * tint). Since v15 (Olesia, 2026-11-29: «шапка = кадр») the block is the
+ * scene's whole 430 × 460 frame scaled to the width of .home, top included
+ * (branches and the rainbow reach the top edge): 385 px tall at 360, 441 at
+ * 412, 460 at 430. The scene dissolves into the plate by itself from 336 to
+ * 446 of its 460; the phrase stands on that calm bottom part. The plate is
+ * the dark page colour in both themes; under the block it fades to nothing
+ * over «Політ символів». Without cqw the width is taken from the viewport.
  */
 .home {
-  --hero-h: 400px;
+  --hero-h: calc(min(100vw, var(--content-max)) * 460 / 430);
   --hero-fade: 112px;
   position: relative;
   container-type: inline-size;
 }
 @supports (width: 1cqw) {
   .home {
-    --hero-h: max(400px, 100cqw * 400 / 430);
+    --hero-h: calc(100cqw * 460 / 430);
   }
 }
 .hero {
@@ -53,8 +54,8 @@
   top: env(safe-area-inset-top, 0px);
   right: 0;
   left: 0;
-  /* the band and the scene: 310 of the 400 px */
-  height: calc(var(--hero-h) * 310 / 400);
+  /* the whole frame */
+  height: var(--hero-h);
   overflow: hidden;
   pointer-events: none;
 }
@@ -63,7 +64,7 @@
   width: 100%;
   height: 100%;
 }
-/* the empty 90 px at the bottom; a phrase too long for it grows up over the scene */
+/* the calm bottom of the frame (from 336 of 460); a phrase too long for it grows up over the scene */
 .hero__words {
   position: absolute;
   right: var(--pad-screen-x);
@@ -71,7 +72,7 @@
   left: var(--pad-screen-x);
   display: flex;
   align-items: flex-end;
-  height: calc(var(--hero-h) * 90 / 400);
+  height: calc(var(--hero-h) * 124 / 460);
   padding-bottom: 12px;
 }
 .home__fade {

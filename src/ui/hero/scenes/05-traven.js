@@ -1,64 +1,37 @@
-// «Шапка · травень v2» (Олеся + Нитка / AI), the травень header scene.
-// Copied unchanged from header-animations/05-traven.html in the workspace (2026-11-18);
-// only «function SCENE» became this export. The engine is ../engine.ts.
-/* Травень: поле трави, на фоні гора. Трава розвивається на вітру, деякі з трав вже мають квіти */
-export function scene(A){
-  const {S,rnd,reseed,pick,clamp,mix,snap,draw,glyph,dirChar}=A;
-  const G1=[90,170,100], G2=[130,200,110], GD=[60,110,80], MNT=[120,135,170], SNOW=[220,228,245];
-  const FLW=[[255,214,90],[200,150,255],[245,245,255],[255,150,190]];
-  let mtn=[], blades=[], back=[], gust=0,gT=0,nextG=1.5,gTarget=0;
-  function build(){
-    reseed(505); mtn=[]; blades=[]; back=[];
-    const W=S.W,H=S.H;
-    // mountain ridge: from the middle up to a peak on the right
-    const ridge=[[W*0.30,H*0.60],[W*0.45,H*0.47],[W*0.55,H*0.40],[W*0.62,H*0.33],[W*0.70,H*0.24],[W*0.76,H*0.14],[W*0.80,H*0.12],[W*0.86,H*0.18],[W*0.93,H*0.24],[W*1.02,H*0.32]];
-    A.poly(mtn,ridge,MNT,0.8,{z:2});
-    // snow on the peak + hatching down the slope
-    for(let i=0;i<40;i++){const u=rnd(); const x=W*(0.70+u*0.22); const yr=H*0.12+Math.abs(x-W*0.80)*0.9; const y=yr+S.ch*(1+rnd()*2.5); mtn.push({x,y,c:pick(['.','\'',':','-']),col:SNOW,a:0.6,z:1});}
-    for(let i=0;i<55;i++){const x=W*(0.45+rnd()*0.57); const yr=x<W*0.8?H*0.12+(W*0.8-x)*0.62:H*0.12+(x-W*0.8)*0.9; const y=yr+S.ch*(3+rnd()*8); if(y<H*0.62) mtn.push({x,y,c:pick(['/','.','\\',',']),col:MNT,a:0.22,z:0});}
-    mtn=snap(mtn);
-    // back row of short grass at the foot
-    for(let x=0;x<W;x+=S.cw*(2+rnd()*2)) back.push({x,y:H*0.60+rnd()*S.ch,h:S.ch*(1+rnd()*2),ph:rnd()*6.28});
-    // front blades with gaps; taller on the left like the sketch
-    let x=-S.cw;
-    while(x<W+S.cw){
-      const left=1-x/W;
-      const h=H*(0.30+rnd()*0.30+left*0.25);
-      const fl=rnd()<0.4;
-      blades.push({x,h,lean:(rnd()-0.5)*0.3,stiff:0.6+rnd()*0.6,ph:rnd()*6.28,col:mix(G1,G2,rnd()),fl:fl?pick(FLW):null,ear:!fl&&rnd()<0.2,depth:rnd()});
-      x+=S.cw*(3.5+rnd()*4);
-    }
-    blades.sort((a,b)=>a.depth-b.depth);
-  }
-  function wind(x,t){return Math.sin(x*0.018-t*1.6)*0.6+Math.sin(x*0.007-t*0.7)*0.4+gust*1.6+0.3;}
-  function render(t,dt){
-    nextG-=dt; if(nextG<=0){gTarget=0.3+rnd()*0.6;gT=0;nextG=3+rnd()*4;}
-    gT+=dt; const env=gTarget*(gT<1?gT:Math.exp(-(gT-1)/1.6)); gust+=(env-gust)*Math.min(1,dt*2);
-    draw(mtn);
-    for(const b of back){ const w=wind(b.x,t)*S.cw*0.6; glyph('/',b.x+w*0.5,b.y-b.h,GD,0.45); glyph('|',b.x,b.y,GD,0.4); }
-    // blades: bend more toward the tip
-    for(const b of blades){
-      const w=wind(b.x,t)/b.stiff;
-      const n=Math.max(3,Math.round(b.h/(S.ch*0.9)));
-      let px=b.x, py=S.H+S.ch*0.3; const pts=[[px,py]];
-      const a0=b.depth<0.4?0.5:0.9;
-      for(let i=1;i<=n;i++){
-        const u=i/n; const bend=b.lean*u + w*0.16*u*u;
-        const nx=b.x+Math.sin(bend)*b.h*u*0.8, ny=S.H+S.ch*0.3-Math.cos(bend*0.5)*b.h*u;
-        pts.push([nx,ny]); px=nx; py=ny;
-      }
-      const wide=b.depth>0.45?S.cw*0.9:0;
-      for(let side of (wide?[-1,1]:[0])){
-        for(let i=1;i<pts.length;i++){
-          const u=i/n, off=side*wide*(1-u);
-          const [x1,y1]=pts[i-1],[x2,y2]=pts[i]; const ang=Math.atan2(y2-y1,x2-x1);
-          let c=dirChar(ang); if(c==='_') c='-';
-          glyph(c,x2+off,y2,mix(GD,b.col,0.5+u*0.5),a0*(0.6+u*0.4)*(side>0?0.75:1));
-        }
-      }
-      if(b.fl){ glyph('@',px,py-S.ch*0.7,b.fl,0.95); glyph('\'',px-S.cw*0.8,py-S.ch*0.5,b.fl,0.6); glyph('\'',px+S.cw*0.8,py-S.ch*0.5,b.fl,0.6); }
-      else if(b.ear){ glyph('8',px,py-S.ch*0.5,[200,200,130],0.8); glyph('8',px,py+S.ch*0.4,[200,200,130],0.6); }
-    }
-  }
-  return {build,render};
+/*
+ * body.log · шапка головної, серія ASCII v15: луг на вітрі під горою, трави цвітуть, тіні хмар (Олеся + Нитка / AI).
+ * Згенеровано з header-animations/v15/05-traven.html (2026-11-29); сцена дослівно, рушій — ../engine.js.
+ */
+
+export const SEED = 505;
+
+/** @param {Record<string, any>} E the engine (../engine.js) */
+export function scene(E) {
+  const { W, HH, CH, X, R, mix, sm, rgba, fbm, WIND, WAVE, DRIFT, cellAt, put, band, M, PS, pDraw, pSet, FS, rawLayer, blob, grassF, bumpy } = E;
+
+  // ===== травень: одна широка гора зі снігом і ялиновим лісом, три шари передгір'їв, луг із хвилями вітру, тіні хмар =====
+  const HZ=176,LIT=[255,220,170],SNOW=[236,240,246];
+  const RAW=rawLayer(g=>{const gr=g.createLinearGradient(0,0,0,HZ);gr.addColorStop(0,'#34445a');gr.addColorStop(1,'#8a9a8a');g.fillStyle=gr;g.fillRect(0,0,W,HZ);
+    blob(g,80,60,160,[240,210,170],.22);blob(g,330,40,140,[200,210,220],.18);const gg=g.createLinearGradient(0,HZ,0,FS);gg.addColorStop(0,'#3c5040');gg.addColorStop(1,'rgba(20,24,24,0)');g.fillStyle=gg;g.fillRect(0,HZ,W,FS-HZ)});
+  const mt=x=>{const p=Math.max(0,1-Math.abs(x-300)/(x<300?230:170));return HZ-14-140*Math.pow(p,1.4)-6*Math.sin(x*.11)*p-3*Math.abs(Math.sin(x*.27))};
+  const hills=[x=>-bumpy(x,9)*.7+HZ-40+8*Math.sin(x*.02+1)+5*Math.sin(x*.06),x=>-bumpy(x,10)*.6+HZ-24+7*Math.sin(x*.025+3)+4*Math.sin(x*.07+1),x=>-bumpy(x,11)*.5+HZ-8+5*Math.sin(x*.03+2)+3*Math.sin(x*.09)];
+  const birds=[{t0:1,y:80,dir:1,ch:'v',k:0,col:[40,44,50]},{t0:6,y:60,dir:1,ch:'v',k:0,col:[40,44,50]}];PS.push(...birds);
+  const FL=[];for(let k=0;k<50;k++){const x=R()*W,y=HZ+20+Math.pow(R(),.8)*(FS-HZ-10);FL.push({x,y,c:[[250,240,150],[240,170,220],[200,200,255],[255,255,255]][(R()*4)|0],ch:R()<.5?'*':','})}
+  const SCENE={
+  raw(t){X.drawImage(RAW,0,0,W,HH);{const mg=X.createLinearGradient(0,0,0,HZ+30);mg.addColorStop(0,'rgba(40,64,70,.55)');mg.addColorStop((HZ-30)/(HZ+30),'rgba(40,64,70,.5)');mg.addColorStop(1,'rgba(40,64,70,0)');X.fillStyle=mg}X.beginPath();X.moveTo(0,HZ+30);for(let x=0;x<=W;x+=4)X.lineTo(x,mt(x));X.lineTo(W,HZ+30);X.closePath();X.fill()},
+  cells(t,dt){const wd=WIND(t),dr=DRIFT(t);const shade=(x,y)=>sm(.45,.7,fbm((x-t*dr*1.5)*.006,y*.01));
+    // гора: гребінь, сніг угорі, ялиновий ліс нижче; тіні хмар пливуть схилами
+    band(0,HZ,(i,x,y)=>{const tp=mt(x);if(y<tp-CH*.5)return;const ridge=y<tp+CH*.5,sl=mt(x+3)-mt(x-3),lt=sl>0?.45:1,hgt=(HZ-y)/150,sh=1-shade(x,y)*.55,v=fbm(x*.06,y*.09);
+      if(ridge){put(i,M.RIDGE,1,Math.atan2(sl,6),mix([190,215,230],SNOW,lt*.6),.98*sh);return}
+      if(hgt>.62){if(v>.4)put(i,M.GLYPH,0,0,mix([200,215,235],SNOW,v),(.55+lt*.4)*sh,v>.6?'^':v>.5?'-':'.');return}
+      if(v>.3)put(i,M.GLYPH,0,0,mix([40,120,80],[120,190,110],lt*v),(.5+lt*.4)*sh,v>.58?'A':'^')});
+    hills.forEach((f,k)=>band(HZ-80,HZ+4,(i,x,y)=>{const tp=f(x);if(y<tp-CH*.5||(k<2&&y>hills[k+1](x)-CH*.5))return;const top=y<tp+CH*.5,v=fbm(x*.07+k*5,y*.1),sh=1-shade(x,y)*.5;
+      put(i,M.FOREST,v,top?3:0,mix([[60,100,80],[56,104,70],[52,110,62]][k],LIT,top?.25:.05),(top?.85:.34+v*.3)*sh)}));
+    // луг: хвилі вітру біжать помітно, квітучі трави
+    grassF(t,HZ+4,FS+40,{th:.33,c1:[60,120,64],c2:[160,200,110],a:.32,amp:1.25});
+    for(const f of FL){const l=.04+.36*wd+.46*WAVE(f.x,f.y,t);put(cellAt(f.x+Math.sin(l)*8,f.y-CH),M.GLYPH,0,0,f.c,.85,f.ch)}
+  },
+  parts(t,dt){for(const b of birds){const ph=((t+b.t0)%14)/14;if(ph>=.5)continue;const u=ph/.5;b.x=-20+u*(W+40);const y0=b.y;b.y=y0+Math.sin(u*7)*10;b.k+=dt;if(b.k>.2){b.k=0;pSet(b,b.ch==='v'?'w':'v')}pDraw(b,.75);b.y=y0}}};
+
+  return SCENE;
 }

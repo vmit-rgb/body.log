@@ -1,63 +1,53 @@
-// «Шапка · грудень v3» (Олеся + Нитка / AI), the грудень header scene.
-// Copied unchanged from header-animations/12-hruden.html in the workspace (2026-11-18);
-// only «function SCENE» became this export. The engine is ../engine.ts.
-/* Грудень v2 за скетчем: три ялини з нерівними хвилястими силуетами, горбистий сніг, спокійно падає сніг */
-export function scene(A){
-  const {S,rnd,reseed,pick,clamp,mix,snap,draw,glyph,dirChar,poly,seg}=A;
-  const SNOW=[228,236,255], SNOWB=[160,182,230], PINE=[96,160,128], PINED=[60,100,90], TRUNK=[120,100,100];
-  let firs=[], gnd=[], flakes=[], clumps=[], shelves=[], shapes=[];
-  function fir(cx,baseY,h,w,id,depth){
-    const top=baseY-h, tiers=6+((rnd()*2)|0);
-    const prof=[]; // half-width profile points per tier: [y_tip, width_tip, y_notch, width_notch]
-    for(let i=0;i<tiers;i++){
-      const u=(i+1)/tiers; const yt=top+h*0.86*u; const wt=w/2*(0.25+0.75*u)*(0.9+rnd()*0.25);
-      prof.push([yt,wt,yt+S.ch*0.4,wt*(0.55+rnd()*0.15)]);
-    }
-    const col=depth?PINE:PINED, a=depth?1:0.6;
-    for(const side of [-1,1]){
-      const pts=[[cx,top]];
-      for(const [yt,wt,yn,wn] of prof){ pts.push([cx+side*wt*(0.92+rnd()*0.16),yt]); pts.push([cx+side*wn,yn]); }
-      pts.pop(); pts.push([cx+side*S.cw*1.5,baseY-h*0.12]);
-      poly(firs,pts,col,a*(side<0?0.95:0.75),{z:3,id});
-    }
-    // bottom line of the crown
-    seg(firs,cx-prof[prof.length-1][1],prof[prof.length-1][0],cx+prof[prof.length-1][1],prof[prof.length-1][0],col,a*0.6,{z:3,id,c:'_'});
-    // snow shelves along each tier
-    prof.forEach(([yt,wt],i)=>{ for(let x=cx-wt*0.95;x<=cx+wt*0.95;x+=S.cw){ const k=1-Math.abs(x-cx)/wt; if(rnd()<0.35+k*0.55){ firs.push({x,y:yt-S.ch*(0.9+k*0.6),c:k>0.5?'~':pick(['-','.','~']),col:SNOW,a:(0.5+k*0.5)*a,z:4,id}); if(depth&&k>0.3) shelves.push({x,y:yt-S.ch}); } } });
-    firs.push({x:cx,y:top-S.ch*0.8,c:'^',col:SNOW,a,z:4,id});
-    for(let y=baseY-h*0.12+S.ch;y<baseY+S.ch;y+=S.ch){ firs.push({x:cx-S.cw*0.5,y,c:'|',col:TRUNK,a:0.8*a,z:3,id}); firs.push({x:cx+S.cw*0.5,y,c:'|',col:TRUNK,a:0.6*a,z:3,id}); }
-    shapes.push({cx,top,bot:baseY,w,depth});
-  }
-  function build(){
-    reseed(1212); firs=[]; gnd=[]; shelves=[]; shapes=[];
-    const W=S.W,H=S.H;
-    const gy=x=>H-S.ch*3.2-Math.sin(x/W*Math.PI*2.2+0.6)*S.ch*1.1;
-    fir(W*0.82,gy(W*0.82)+S.ch*0.4,H*0.90,W*0.36,2,0);
-    fir(W*0.22,gy(W*0.22)+S.ch*0.3,H*0.84,W*0.34,0,1);
-    fir(W*0.60,gy(W*0.60)+S.ch*0.5,H*0.80,W*0.30,1,1);
-    // nearer fir hides the one behind it, with a thin gap
-    const front=shapes.filter(s=>s.depth);
-    firs=firs.filter(c=>{ if(c.id!==2) return true; return !front.some(f=>c.y>f.top&&c.y<f.bot&&Math.abs(c.x-f.cx)<f.w/2*clamp((c.y-f.top)/(f.bot-f.top),0.2,1)+S.cw*1.3); });
-    firs=snap(firs);
-    // snowy hummocks
-    for(let x=0;x<W;x+=S.cw*0.5){ const y=gy(x), y2=gy(x+S.cw*0.5); const ang=Math.atan2(y2-y,S.cw*0.5); gnd.push({x,y,c:Math.abs(ang)<0.2?pick(['_','~','_']):dirChar(ang),col:SNOW,a:0.85,z:2}); }
-    for(let x=0;x<W;x+=S.cw) for(let y=gy(x)+S.ch;y<H;y+=S.ch) if(rnd()<0.2) gnd.push({x,y,c:pick(['.','·','\'']),col:SNOWB,a:0.25+rnd()*0.2,sp:rnd()<0.25,ph:rnd()*6.28});
-    // lower foreground drift line like the sketch
-    for(let x=0;x<W;x+=S.cw*0.5) gnd.push({x,y:H-S.ch*0.8-Math.sin(x/W*Math.PI*1.3)*S.ch*0.6,c:'_',col:SNOW,a:0.6,z:2});
-    gnd=snap(gnd);
-    flakes=[]; for(let i=0;i<Math.round(W*H/1300);i++) flakes.push(nf(true));
-    clumps=[];
-  }
-  function nf(any){const z=rnd(); return {x:rnd()*S.W,y:any?rnd()*S.H:-S.ch,z,c:z>0.7?pick(['*','+','*']):pick(['.','·','\'']),vy:6+z*15,ph:rnd()*6.28,amp:3+z*7};}
-  let nextC=4;
-  function render(t,dt){
-    for(const f of flakes){ if(f.z>=0.45) continue; f.y+=f.vy*dt; if(f.y>S.H) Object.assign(f,nf(false)); glyph(f.c,f.x+Math.sin(t*0.5+f.ph)*f.amp,f.y,SNOWB,0.2+f.z*0.6); }
-    draw(firs,c=>({dx:Math.sin(t*0.5+c.id)*0.6*clamp((S.H-c.y)/S.H,0,1)}));
-    draw(gnd,c=>c.sp?{a:c.a+0.45*Math.max(0,Math.sin(t*0.9+c.ph))**8}:null);
-    nextC-=dt; if(nextC<=0&&shelves.length){ const p=pick(shelves); for(let i=0;i<6;i++) clumps.push({x:p.x+(rnd()-0.5)*S.cw*3,y:p.y,vy:8+rnd()*12,a:1,c:pick(['.','·','*'])}); nextC=5+rnd()*6; }
-    for(const c of clumps){ c.vy+=55*dt; c.y+=c.vy*dt; if(c.y>S.H*0.85) c.a-=dt*2; glyph(c.c,c.x,c.y,SNOW,c.a*0.9); }
-    clumps=clumps.filter(c=>c.a>0);
-    for(const f of flakes){ if(f.z<0.45) continue; f.y+=f.vy*dt; if(f.y>S.H) Object.assign(f,nf(false)); glyph(f.c,f.x+Math.sin(t*0.5+f.ph)*f.amp+t*2,f.y,mix(SNOWB,SNOW,f.z),0.25+f.z*0.7); }
-  }
-  return {build,render};
+/*
+ * body.log · шапка головної, серія ASCII v15: ялини, хатинка з теплими вікнами, стежка, місяць (Олеся + Нитка / AI).
+ * Згенеровано з header-animations/v15/12-hruden.html (2026-11-29); сцена дослівно, рушій — ../engine.js.
+ */
+
+export const SEED = 1212;
+
+/** @param {Record<string, any>} E the engine (../engine.js) */
+export function scene(E) {
+  const { W, HH, CW, CH, COLS, OX, X, R, mix, cl, rgba, fbm, WIND, HASH, cellAt, put, band, area, M, PS, pDraw, pSet, FS, rawLayer, disc, blob, spruce, moonC, makeStars, drawStars, makeSnow, bumpy } = E;
+
+  // ===== грудень: ялини-крила по краях, хатинка з теплими вікнами й димом, стежка від лівого краю, лісові пагорби, два хребти, місяць =====
+  const HZ=222,MOON={x:350,y:50,r:20},SNOW=[230,236,248],WARM=[255,196,110],HOT=[255,232,180];
+  const CAB={x:292,y:248,w:76,h:32};const EAVE=CAB.y-CAB.h,APEX=EAVE-28;
+  const RAW=rawLayer(g=>{const gr=g.createLinearGradient(0,0,0,HZ);gr.addColorStop(0,'#141c38');gr.addColorStop(1,'#34406a');g.fillStyle=gr;g.fillRect(0,0,W,HZ);
+    blob(g,MOON.x,MOON.y,90,[200,210,250],.22);const gg=g.createLinearGradient(0,HZ,0,FS);gg.addColorStop(0,'#3a4466');gg.addColorStop(1,'rgba(18,20,34,0)');g.fillStyle=gg;g.fillRect(0,HZ,W,FS-HZ);
+    blob(g,CAB.x,CAB.y+6,50,WARM,.14);g.fillStyle='rgba(30,34,58,.72)';g.fillRect(CAB.x-CAB.w/2,EAVE,CAB.w,CAB.h)});
+  const ridges=[x=>110+18*Math.sin(x*.02+1)+10*Math.sin(x*.05)+6*Math.abs(Math.sin(x*.11)),x=>146+14*Math.sin(x*.024+3)+8*Math.sin(x*.06+1)];
+  const hill=x=>-bumpy(x,7)+HZ-16+6*Math.sin(x*.04)+4*Math.sin(x*.11+2);
+  const path=y=>{const p=cl((y-CAB.y)/(FS+20-CAB.y));return CAB.x-20-p*260+Math.sin(p*4)*24};
+  const STARS=makeStars(40,0,100,(x,y)=>Math.hypot(x-MOON.x,y-MOON.y)<36);
+  const smoke=[];const chim={x:CAB.x+16,y:APEX+12};for(let k=0;k<14;k++)smoke.push({x:chim.x,y:chim.y,age:R()*4,ch:'o',col:[170,175,195]});
+  const snow=makeSnow(110,{vx:[10,40],vy:[24,60],a:.8});PS.push(...smoke,...snow);
+  const inRoof=(x,y)=>y<EAVE+2&&y>APEX-2&&Math.abs(x-CAB.x)<(y-APEX)*1.55+5;
+  const SCENE={
+  raw(t){X.drawImage(RAW,0,0,W,HH);disc(X,MOON.x,MOON.y,MOON.r+4,[200,206,230],.35);X.fillStyle='rgba(30,34,58,.74)';X.beginPath();X.moveTo(CAB.x-CAB.w/2-10,EAVE+2);X.lineTo(CAB.x,APEX-2);X.lineTo(CAB.x+CAB.w/2+10,EAVE+2);X.closePath();X.fill()},
+  cells(t,dt){const wd=WIND(t);
+    drawStars(STARS,t);moonC(MOON.x,MOON.y,MOON.r,[230,232,245]);
+    // два хребти і лісові пагорби
+    ridges.forEach((f,k)=>band(80,HZ,(i,x,y)=>{const tp=f(x);if(y<tp-CH*.5||(k===0&&y>ridges[1](x)-CH*.5))return;const top=y<tp+CH*.5,sl=f(x+3)-f(x-3),v=fbm(x*.06+k,y*.09);
+      if(top)put(i,M.RIDGE,1,Math.atan2(sl,6),mix([150,175,235],SNOW,k?.5:.3),k?.98:.85);else if(v>.42)put(i,M.GLYPH,0,0,mix([90,120,200],SNOW,v*.6),k?.55:.42,v>.62?'^':'.')}));
+    band(HZ-56,HZ+3,(i,x,y)=>{const tp=hill(x);if(y<tp-CH*.5)return;const top=y<tp+CH*.5,v=fbm(x*.08,y*.1);put(i,M.GLYPH,0,0,top?SNOW:mix([50,70,80],[180,195,220],v),top?.55:.2+v*.25,top?(HASH[i]<.5?'^':'*'):v>.55?'^':':')});
+    // сніжна галявина й стежка від лівого краю до хатинки
+    band(HZ,FS+40,(i,x,y)=>{const v=fbm(x*.04,y*.12),pd=Math.abs(x-path(y));if(y>CAB.y&&pd<6+(y-CAB.y)*.12){put(i,M.GLYPH,0,0,mix([150,160,190],WARM,.15),.35,HASH[i]<.5?'.':'_');return}
+      if(v<.42)return;put(i,M.GLYPH,0,0,mix([170,185,215],SNOW,v),.2+(v-.42)*.9,v>.62?'~':v>.52?'-':'.')});
+    // хатинка: дах суцільний, без пластівців на ньому; теплі вікна
+    area(APEX-4,EAVE+2,inRoof,(i,x,y)=>{const edge=!inRoof(x-CW,y)||!inRoof(x+CW,y),top=!inRoof(x,y-CH);put(i,M.GLYPH,0,0,top||edge?SNOW:[165,175,205],top||edge?.95:.6,top?'_':edge?(x<CAB.x?'/':'\\'):'=')});
+    // стіни зі зрубу: колоди рядами, кути, вікна, двері
+    area(EAVE+3,CAB.y+2,(x,y)=>Math.abs(x-CAB.x)<CAB.w/2,(i,x,y)=>{const e=Math.abs(x-CAB.x)>CAB.w/2-CW,row=Math.floor(y/CH)%2;put(i,M.GLYPH,0,0,e?[220,206,200]:row?[170,154,150]:[140,128,128],e?.9:.64,e?(row?'#':'|'):row?'=':'-')});
+    for(let c=Math.floor((CAB.x-CAB.w/2-OX)/CW);c<=Math.floor((CAB.x+CAB.w/2-OX)/CW);c++)put(Math.floor((CAB.y+1)/CH)*COLS+c,M.GLYPH,0,0,SNOW,.85,'_');
+    for(const wx of [-24,20]){const r=Math.floor((EAVE+10)/CH),c=Math.floor((CAB.x+wx-OX)/CW),g=.5+.5*Math.sin(t*1.7+wx);put(r*COLS+c-1,M.GLYPH,0,0,[170,160,164],.75,'[');put(r*COLS+c+2,M.GLYPH,0,0,[170,160,164],.75,']');
+      for(const dc of [0,1])for(const dr of [0,1])put((r+dr)*COLS+c+dc,M.LIGHT,1,0,mix([240,186,110],WARM,g),.95,dr?'=':'#')}
+    {const c=Math.floor((CAB.x-2-OX)/CW);for(let r=Math.floor((EAVE+12)/CH);r<=Math.floor(CAB.y/CH);r++){put(r*COLS+c-1,M.GLYPH,0,0,[190,180,184],.8,'|');put(r*COLS+c,M.GLYPH,0,0,[80,76,92],.65,'#');put(r*COLS+c+1,M.GLYPH,0,0,[190,180,184],.8,'|')}}
+    for(let y=chim.y;y<chim.y+12;y+=CH)put(cellAt(chim.x,y),M.GLYPH,0,0,[150,130,120],.85,'|');
+    // ялини-крила по краях і кілька на пагорбах — різних розмірів
+    for(const [x,b,h,w] of [[140,HZ+6,34,18],[186,HZ+4,26,14],[220,HZ+6,24,12],[110,HZ+10,22,12]])spruce(x,b,h,w,t,{snow:true,sway:.3});
+    spruce(28,FS+10,250,104,t,{snow:true,tiers:7,fill:.4});spruce(410,FS+20,220,92,t,{snow:true,tiers:6,fill:.4});spruce(366,FS+16,96,44,t,{snow:true,tiers:3})
+  },
+  parts(t,dt){const wd=WIND(t);for(const s of smoke){s.age+=dt;if(s.age>4){s.age=0}const a=s.age/4;s.x=chim.x+a*30*wd+Math.sin(s.age*1.5+s.age)*4;s.y=chim.y-6-a*70;pSet(s,a<.3?'o':a<.6?'O':'~');pDraw(s,.45*(1-a))}
+    snow.step(t,dt,(x,y)=>inRoof(x,y)||(Math.abs(x-CAB.x)<CAB.w/2+4&&y>EAVE-2&&y<CAB.y+4))}};
+
+  return SCENE;
 }
