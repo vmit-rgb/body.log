@@ -2,6 +2,9 @@ import type { Accent } from '../domain/accents';
 import type { DayKey } from '../domain/dates';
 import { readCopy, type Diary, type JsonObject } from '../domain/diary';
 import { exercisesText, exportFile, pdfDocument, recordsText, type ExportTab } from '../domain/export';
+import { chosenDays, EVERYTHING, type ExportChoice } from '../domain/export-choice';
+import { filterGroups } from '../domain/journal';
+import { openExportSheet } from '../screens/export-sheet';
 import { buildPdf, type PdfFonts } from '../pdf/pdf';
 import { VERSION_LABEL } from '../version';
 import { plural } from '../domain/numbers';
@@ -321,21 +324,42 @@ class Draft implements SettingsPage {
     return this.copy(JSON.stringify(forAi, null, 1), 'copy-settings');
   }
 
-  exportText(): Promise<void> {
+  /**
+   * The records go out only after the pop-up with the period and the filter
+   * (FIXES-1.3 item 19); the exercises at once. Null when it was closed.
+   */
+  private async choose(act: string, title: string, verb: string): Promise<ExportChoice | null> {
+    if (this.exportTab !== 'records') return EVERYTHING;
     const diary = this.home.diary();
     const settings = readSettings(diary.profile);
     const today = this.home.today();
-    return this.copy(this.exportTab === 'records' ? recordsText(diary.days, settings, today) : exercisesText(settings, today), 'export-ai');
+    return openExportSheet({
+      title, verb, today, groups: filterGroups(settings), from: this.button(act),
+      count: (choice) => chosenDays(diary.days, settings, choice, today).length,
+    });
   }
 
-  exportJson(): void {
-    const file = exportFile(this.exportTab, this.home.diary(), this.home.today(), this.env.now());
+  async exportText(): Promise<void> {
+    const choice = await this.choose('export-ai', t('скопіювати для ШІ'), t('скопіювати'));
+    if (!choice) return;
+    const diary = this.home.diary();
+    const settings = readSettings(diary.profile);
+    const today = this.home.today();
+    return this.copy(this.exportTab === 'records' ? recordsText(diary.days, settings, today, choice) : exercisesText(settings, today), 'export-ai');
+  }
+
+  async exportJson(): Promise<void> {
+    const choice = await this.choose('export-json', t('зберегти JSON'), t('експортувати'));
+    if (!choice) return;
+    const file = exportFile(this.exportTab, this.home.diary(), this.home.today(), this.env.now(), choice);
     if (this.hand(file.name, file.text)) this.finished('export-json');
   }
 
   async exportPdf(): Promise<void> {
+    const choice = await this.choose('export-pdf', t('зберегти PDF'), t('експортувати'));
+    if (!choice) return;
     const diary = this.home.diary();
-    const doc = pdfDocument(this.exportTab, diary.days, readSettings(diary.profile), this.home.today(), PDF_FOOTER);
+    const doc = pdfDocument(this.exportTab, diary.days, readSettings(diary.profile), this.home.today(), PDF_FOOTER, choice);
     let bytes: Uint8Array<ArrayBuffer>;
     try {
       // the font loads with the first PDF: the spinner waits on the button
@@ -510,7 +534,7 @@ const ACTS: Acts = {
   'paste-act': (p, a) => p.paste.act(a.name),
   backup: (p) => p.backup(),
   'export-ai': (p) => void p.exportText(),
-  'export-json': (p) => p.exportJson(),
+  'export-json': (p) => void p.exportJson(),
   'export-pdf': (p) => void p.exportPdf(),
   'delete-records': (p) => void p.deleteRecords(),
   'delete-all': (p) => void p.deleteAll(),

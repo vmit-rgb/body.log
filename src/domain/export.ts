@@ -1,10 +1,10 @@
 import { formatShort, type DayKey } from './dates';
-import { hasData, type Day } from './day';
 import { writeDays, type Diary, type JsonObject } from './diary';
+import { chosenDays, choiceLines, EVERYTHING, type ExportChoice } from './export-choice';
 import { dayBlocks, sessionName, type DayBlock } from './journal';
 import { formatNumber } from './numbers';
 import { dayPdf, gap, pdfLine, type PdfBlock } from './pdf-records';
-import type { ActivityKind, Exercise, Settings, WarmupItem, WorkoutEntry, WorkoutItem } from './settings';
+import { readSettings, type ActivityKind, type Exercise, type Settings, type WarmupItem, type WorkoutEntry, type WorkoutItem } from './settings';
 import { t } from '../i18n/lang';
 
 /*
@@ -29,16 +29,18 @@ function blockLine(block: DayBlock): string {
     `${group.title} (${group.items.map((item) => (item.times ? `${item.name} ${item.times}` : item.name)).join(', ')})`).join('; ')}`;
 }
 
-/** Days with records, newest first: the date, then one line per block. */
-function recordDays(days: Diary['days'], settings: Settings): string[][] {
-  const shown = Object.values(days).filter(hasData).sort((a, b) => b.date.localeCompare(a.date));
-  return shown.map((day: Day) => [formatShort(day.date), ...dayBlocks(day, days, settings).map(blockLine)]);
+/** The chosen days, newest first: the date, then one line per block; `days` keeps the names of deleted exercises. */
+function recordDays(days: Diary['days'], settings: Settings, choice: ExportChoice, today: DayKey): string[][] {
+  return chosenDays(days, settings, choice, today).map((day) => [formatShort(day.date), ...dayBlocks(day, days, settings).map(blockLine)]);
 }
 
-/** Days with records, newest first, each as its date and one line per block. */
-export function recordsText(days: Diary['days'], settings: Settings, today: DayKey): string {
-  const head = `${t('Мій щоденник руху й самопочуття (експорт з body.log,')} ${dotted(today)}${t('). Це записи, а не діагнози: не інтерпретуй значення як медичні.')}`;
-  const blocks = recordDays(days, settings).map(([date, ...lines]) => [date, ...lines.map((line) => `  ${line}`)].join('\n'));
+/** Days with records, newest first, each as its date and one line per block; with a choice, only what was chosen. */
+export function recordsText(days: Diary['days'], settings: Settings, today: DayKey, choice: ExportChoice = EVERYTHING): string {
+  const head = [
+    `${t('Мій щоденник руху й самопочуття (експорт з body.log,')} ${dotted(today)}${t('). Це записи, а не діагнози: не інтерпретуй значення як медичні.')}`,
+    ...choiceLines(choice, settings, today),
+  ].join('\n');
+  const blocks = recordDays(days, settings, choice, today).map(([date, ...lines]) => [date, ...lines.map((line) => `  ${line}`)].join('\n'));
   return [head, ...blocks].join('\n\n');
 }
 
@@ -122,10 +124,9 @@ export interface PdfDocument {
   readonly lines: readonly PdfBlock[];
 }
 
-/** Days with records, newest first, each under its date (Olesia, 2026-11-19). */
-function recordLines(days: Diary['days'], settings: Settings): PdfBlock[] {
-  return Object.values(days).filter(hasData).sort((a, b) => b.date.localeCompare(a.date))
-    .flatMap((day) => dayPdf(day, formatShort(day.date), days, settings));
+/** The chosen days, newest first, each under its date (Olesia, 2026-11-19). */
+function recordLines(days: Diary['days'], settings: Settings, choice: ExportChoice, today: DayKey): PdfBlock[] {
+  return chosenDays(days, settings, choice, today).flatMap((day) => dayPdf(day, formatShort(day.date), days, settings));
 }
 
 /** Depth from the leading spaces: sections large, their first level (levels, sessions) bold, items («•») plain. */
@@ -137,16 +138,20 @@ function exerciseLines(settings: Settings): PdfBlock[] {
   })]);
 }
 
-/** The PDF's file name and lines; `footer` names the app at the bottom (Olesia, 2026-11-10). */
-export function pdfDocument(tab: ExportTab, days: Diary['days'], settings: Settings, today: DayKey, footer: string): PdfDocument {
+/**
+ * The PDF's file name and lines; `footer` names the app at the bottom (Olesia, 2026-11-10).
+ * The records carry the period and the filter chosen under the title (FIXES-1.3 item 19).
+ */
+export function pdfDocument(tab: ExportTab, days: Diary['days'], settings: Settings, today: DayKey, footer: string, choice: ExportChoice = EVERYTHING): PdfDocument {
   const records = tab === 'records';
   return {
     name: `${records ? 'trekr-zapysy' : 'trekr-vpravy'}-${today}.pdf`,
     lines: [
       pdfLine(records ? t('щоденник руху й самопочуття') : t('мої вправи'), 16, true),
       pdfLine(`${t('експорт')} ${formatShort(today)}${records ? t(' | це щоденник, а не медичний документ') : ''}`, 9),
+      ...(records ? choiceLines(choice, settings, today).map((line) => pdfLine(line, 9)) : []),
       gap(6),
-      ...(records ? recordLines(days, settings) : exerciseLines(settings)),
+      ...(records ? recordLines(days, settings, choice, today) : exerciseLines(settings)),
       gap(8),
       pdfLine(footer, 8),
     ],
@@ -162,10 +167,12 @@ export interface ExportFile {
 
 const pick = (profile: JsonObject, keys: readonly string[]) => Object.fromEntries(keys.map((key) => [key, profile[key]]));
 
-export function exportFile(tab: ExportTab, diary: Diary, today: DayKey, now: Date): ExportFile {
+/** With a choice, the records file holds only the chosen days and, in them, only what was chosen. */
+export function exportFile(tab: ExportTab, diary: Diary, today: DayKey, now: Date, choice: ExportChoice = EVERYTHING): ExportFile {
   const { profile } = diary;
   if (tab === 'records') {
     const exercises = Array.isArray(profile.exercises) ? profile.exercises as JsonObject[] : [];
+    const chosen = chosenDays(diary.days, readSettings(profile), choice, today);
     return {
       name: `trekr-zapysy-${today}.json`,
       text: JSON.stringify({
@@ -174,7 +181,8 @@ export function exportFile(tab: ExportTab, diary: Diary, today: DayKey, now: Dat
         exported: now.toISOString(),
         trackers: profile.trackers,
         exercises: exercises.map((exercise) => ({ id: exercise.id, name: exercise.name })),
-        days: writeDays(diary.days),
+        // oldest first, as the file always was
+        days: writeDays(Object.fromEntries(chosen.reverse().map((day) => [day.date, day]))),
       }, null, 1),
     };
   }

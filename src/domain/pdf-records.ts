@@ -6,6 +6,7 @@ import { formatNumber } from './numbers';
 import { MOMENTS, type Moment, type Settings } from './settings';
 import { t } from '../i18n/lang';
 import { formatHealth, hasHealth, HEALTH_NAME } from '../health/health';
+import { daySummary, hasNumbers, mealLine } from '../food/food';
 
 /*
  * The records PDF laid out for reading (Olesia, 2026-11-19): the date, then
@@ -132,6 +133,19 @@ function movement(day: Day, settings: Settings): PdfBlock[] {
   return kinds.length ? [...heading(t('рух')), ...kinds.flat()] : [];
 }
 
+/**
+ * «їжа», as in the history: a bullet per meal, its time and what was in it,
+ * the day's sum last (FOOD-SECTION.md; missing from the PDF until FIXES-1.3 item 19).
+ */
+function food(day: Day, settings: Settings): PdfBlock[] {
+  const meals = day.food ?? [];
+  if (meals.length === 0) return [];
+  const rows = meals.map((meal) => bullet(`${meal.t}: ${mealLine(meal, settings.food) || '—'}`));
+  const sum = settings.food.macros && meals.length > 1 && meals.some(hasNumbers)
+    ? [bullet(`${t('за день')}: ${daySummary(meals, settings.food)}`)] : [];
+  return [...heading(t('їжа')), ...rows, ...sum];
+}
+
 function note(day: Day): PdfBlock[] {
   if (!day.note) return [];
   return [...heading(t('нотатка')), ...day.note.split('\n').map((text) => pdfLine(text.trim(), BODY, false, 8))];
@@ -147,6 +161,7 @@ export function dayPdf(day: Day, date: string, days: Readonly<Record<DayKey, Day
     ...daytime(day, all, settings),
     ...workout(day, all, settings),
     ...movement(day, settings),
+    ...food(day, settings),
     ...note(day),
     gap(10),
   ];

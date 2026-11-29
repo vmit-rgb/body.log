@@ -58,6 +58,13 @@ const tap = async (name: string) => {
   button(name).click();
   await settle();
 };
+/** The records go out through the pop-up (FIXES-1.3 item 19): open it, then «експортувати N днів». */
+const exportButton = () => document.querySelector<HTMLButtonElement>('.export-sheet [data-export="go"]')!;
+const tapAndExport = async (name: string) => {
+  await tap(name);
+  exportButton().click();
+  await settle();
+};
 const checkbox = (label: string) => [...host.querySelectorAll<HTMLLabelElement>('label.checkbox')]
   .find((l) => l.querySelector('.checkbox__label')!.textContent!.trim() === label)!.querySelector<HTMLInputElement>('input')!;
 const tick = async (label: string) => {
@@ -743,12 +750,12 @@ describe('settings: copy and export', () => {
     const warning = [...host.querySelectorAll('.st-warning')].find((p) => p.textContent!.startsWith('записи —'))!;
     expect(warning.compareDocumentPosition(button('зберегти PDF')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(warning.compareDocumentPosition(button('скопіювати для ШІ')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    await tap('скопіювати для ШІ');
+    await tapAndExport('скопіювати для ШІ');
     await Promise.resolve();
     await Promise.resolve();
     expect(device.copied[0]).toContain('Мій щоденник руху й самопочуття (експорт з body.log, 09.11.2026)');
     expect(device.copied[0]).toContain('нотатка: вправа 1 легко');
-    await tap('зберегти JSON');
+    await tapAndExport('зберегти JSON');
     expect(device.saved[0]!.name).toBe('trekr-zapysy-2026-11-09.json');
     expect(JSON.parse(device.saved[0]!.text).format).toBe('phys-activity-log');
   });
@@ -766,7 +773,7 @@ describe('settings: copy and export', () => {
   });
 
   it('saves the records and the exercises as PDF', async () => {
-    await tap('зберегти PDF');
+    await tapAndExport('зберегти PDF');
     await vi.waitFor(() => expect(device.saved).toHaveLength(1));
     expect(device.saved[0]!.name).toBe('trekr-zapysy-2026-11-09.pdf');
     expect(device.saved[0]!.text.startsWith('%PDF-1.4\n')).toBe(true);
@@ -780,21 +787,107 @@ describe('settings: copy and export', () => {
 
   it('says so when the PDF cannot be made', async () => {
     device.fontsWork = false;
-    await tap('зберегти PDF');
+    await tapAndExport('зберегти PDF');
     await vi.waitFor(() => expect(toastSays()).toBe('не вдалося зібрати PDF >_<'));
     expect(device.saved).toEqual([]);
   });
 
   it('says so when the phone refuses the PDF', async () => {
     device.saveWorks = false;
-    await tap('зберегти PDF');
+    await tapAndExport('зберегти PDF');
     await vi.waitFor(() => expect(toastSays()).toBe('не вдалося зберегти файл >_<'));
   });
 
   it('says so when the phone refuses the file', async () => {
     device.saveWorks = false;
-    await tap('зберегти JSON');
+    await tapAndExport('зберегти JSON');
     expect(toastSays()).toBe('не вдалося зберегти файл >_<');
+  });
+
+  describe('the pop-up before an export of the records (FIXES-1.3 item 19)', () => {
+    const sheet = () => document.querySelector<HTMLElement>('.export-sheet');
+    const box = (label: string) => [...sheet()!.querySelectorAll<HTMLLabelElement>('label.checkbox')]
+      .find((l) => l.querySelector('.checkbox__label')!.textContent!.trim() === label)!.querySelector<HTMLInputElement>('input')!;
+    const tick = (label: string) => {
+      box(label).click();
+      box(label).dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    it('opens with everything: «весь час», nothing ticked, the groups of the history', async () => {
+      await tap('зберегти PDF');
+      expect(sheet()!.getAttribute('role')).toBe('dialog');
+      expect(sheet()!.querySelector('#export-title')!.textContent).toBe('зберегти PDF');
+      expect(button('весь час', sheet()!).getAttribute('aria-pressed')).toBe('true');
+      expect([...sheet()!.querySelectorAll('.filter-sheet__legend')].map((l) => l.textContent)).toContain('розділи');
+      expect([...sheet()!.querySelectorAll<HTMLInputElement>('.checkbox__input')].some((b) => b.checked)).toBe(false);
+      expect(exportButton().textContent).toBe('експортувати 1 день');
+      expect(device.saved).toEqual([]);
+    });
+
+    it('closes with × or a tap outside, and nothing is saved', async () => {
+      await tap('зберегти JSON');
+      sheet()!.querySelector<HTMLElement>('.icon-btn[data-export="close"]')!.click();
+      await settle();
+      expect(sheet()).toBeNull();
+      await tap('зберегти JSON');
+      sheet()!.querySelector<HTMLElement>('.export-sheet__scrim')!.click();
+      await settle();
+      expect(sheet()).toBeNull();
+      expect(device.saved).toEqual([]);
+    });
+
+    it('takes only the days and the parts chosen, and says so at the top of the text', async () => {
+      await tap('скопіювати для ШІ');
+      tick('нотатка дня');
+      expect(exportButton().textContent).toBe('скопіювати 1 день');
+      exportButton().click();
+      await settle();
+      // the day keeps only its note
+      expect(device.copied[0]!.split('\n').slice(-4)).toEqual(['вибрано: нотатка дня', '', 'нд, 08.11.2026', '  нотатка: вправа 1 легко']);
+    });
+
+    it('takes a period: the chips and own dates', async () => {
+      await tap('зберегти JSON');
+      button('7 днів', sheet()!).click();
+      expect(button('7 днів', sheet()!).getAttribute('aria-pressed')).toBe('true');
+      expect(sheet()!.querySelector<HTMLElement>('.export-sheet__dates')!.hidden).toBe(true);
+      button('свої дати', sheet()!).click();
+      expect(sheet()!.querySelector<HTMLElement>('.export-sheet__dates')!.hidden).toBe(false);
+      const from = sheet()!.querySelector<HTMLInputElement>('[data-date="from"]')!;
+      from.value = '2026-11-08';
+      from.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(exportButton().textContent).toBe('експортувати 1 день');
+      exportButton().click();
+      await settle();
+      expect(Object.keys(JSON.parse(device.saved[0]!.text).days)).toEqual(['2026-11-08']);
+    });
+
+    it('can’t export nothing: the button is off and says why', async () => {
+      await tap('зберегти PDF');
+      button('свої дати', sheet()!).click();
+      sheet()!.querySelector<HTMLInputElement>('[data-date="from"]')!.value = '2026-10-01';
+      const to = sheet()!.querySelector<HTMLInputElement>('[data-date="to"]')!;
+      to.value = '2026-11-01';
+      to.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(exportButton().disabled).toBe(true);
+      expect(sheet()!.querySelector('.export-sheet__none')!.textContent).toBe('за цей період записів немає');
+    });
+
+    it('doesn’t remember the choice', async () => {
+      await tap('зберегти JSON');
+      tick('нотатка дня');
+      sheet()!.querySelector<HTMLElement>('.icon-btn[data-export="close"]')!.click();
+      await settle();
+      await tap('зберегти JSON');
+      expect(box('нотатка дня').checked).toBe(false);
+    });
+
+    it('doesn’t open for the exercises', async () => {
+      await tap('вправи');
+      await tap('зберегти JSON');
+      expect(sheet()).toBeNull();
+      expect(device.saved).toHaveLength(1);
+    });
   });
 });
 
