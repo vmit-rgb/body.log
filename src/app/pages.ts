@@ -134,7 +134,8 @@ const TITLES: Record<Page, string> = {
 
 /** A screen over home: a page, or home itself on a day opened from the history (A-11). */
 interface Entry {
-  readonly page: Page | 'day';
+  /** 'history' and 'search' swap in place when the menu over the history picks the other (М3). */
+  page: Page | 'day';
   /** The day to open, for 'day', until it is shown. */
   date: DayKey | undefined;
   /** Its step of «назад»; closing it closes everything above. */
@@ -190,7 +191,42 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
     home.showHome(date);
   }
 
-  const help: HelpActions = { menu: () => backTo(1), search: () => open('search'), close: () => backTo(0) };
+  /*
+   * М3 (Olesia, 2026-11-29): ≡ on a page puts the menu over it, and ✕ in the
+   * menu (or «назад») brings the person back to the same page, as they left
+   * it. ✕ on the page itself still closes everything down to home (B-04).
+   */
+  const menuOver = () => open('menu');
+
+  /** The screen the menu shown now lies over; undefined for the menu opened from home. */
+  function underMenu(): Entry | undefined {
+    return pages.length > 1 && pages.at(-1)!.page === 'menu' ? pages.at(-2) : undefined;
+  }
+
+  /** Same page as under the menu: the menu just closes; the history and its search are one page. */
+  function samePage(under: Entry, page: Page): boolean {
+    const history = (p: Page | 'day') => p === 'history' || p === 'search';
+    return under.page === page || (history(under.page) && history(page));
+  }
+
+  /**
+   * A page picked in the menu. Over another page it comes instead of that one
+   * (М3, Нитка's choice); the page that was already under the menu just shows again.
+   */
+  function pick(page: Page, show: () => void = () => open(page)): void {
+    const under = underMenu();
+    if (!under) return show();
+    if (samePage(under, page)) {
+      under.page = page;
+      return closeFrom(pages.length - 1);
+    }
+    const index = pages.indexOf(under);
+    under.done();
+    pages = pages.slice(0, index);
+    show();
+  }
+
+  const help: HelpActions = { menu: menuOver, search: () => open('search'), close: () => backTo(0) };
 
   function history(search: boolean, memory: HistoryMemory): () => void {
     const diary = home.diary();
@@ -201,7 +237,7 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
       date: home.date(),
       search,
     }, {
-      menu: () => backTo(1),
+      menu: menuOver,
       close: () => backTo(0),
       // A-11: the day opens over the history, and «назад» comes back to the same place
       goTo: (date) => open('day', date),
@@ -290,17 +326,17 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
   const saveCopy = () => saveCopyFile(env, home);
 
   const ITEMS: Record<MenuItem, () => void> = {
-    history: () => open('history'),
-    settings: openSettings,
-    search: () => open('search'),
+    history: () => pick('history'),
+    settings: () => pick('settings', openSettings),
+    search: () => pick('search'),
     backup: () => {
       if (!saveCopy()) return;
       draw();
       fillThrough(home.host.querySelector<HTMLElement>('[data-menu="backup"]'));
       buzz(18, readSettings(home.diary().profile).accessibility);
     },
-    'whats-new': () => open('whats-new'),
-    'how-to-use': () => open('how-to-use'),
+    'whats-new': () => pick('whats-new'),
+    'how-to-use': () => pick('how-to-use'),
     share: () => void share(env, home.toast),
   };
 
@@ -335,7 +371,8 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
     }, {
       choose: (item) => ITEMS[item](),
       switchTheme,
-      close: () => menuOut(home.host, () => backTo(0)),
+      // М3: only the menu closes; under it is home or the page it was opened over
+      close: () => menuOut(home.host, () => closeFrom(pages.length - 1)),
       goTo,
     });
   }

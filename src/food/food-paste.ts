@@ -81,7 +81,8 @@ const SHAPE = '{"format": "body.log-food", "lang": "uk", "dishes": [{"name": "в
 const SHAPE_EN = '{"format": "body.log-food", "lang": "en", "dishes": [{"name": "porridge with milk", "portion": "bowl, 250 g", "p": 12, "f": 8, "c": 45}]}';
 
 const RULES_UK = `Правила відповіді:
-- Відповідь — лише один блок JSON у такому вигляді, без тексту до чи після:
+- JSON — завжди в блоці коду (\`\`\`json … \`\`\`), щоб у чаті була кнопка "копіювати". Не пиши JSON звичайним текстом. Блок — лише один, у ньому тільки JSON; поза блоком — нічого, крім питань, якщо вони потрібні.
+- Вигляд JSON:
 ${SHAPE}
 - p — білки, f — жири, c — вуглеводи, у грамах на одну порцію; числа, не текст. Калорії не пиши: застосунок рахує їх сам.
 - portion — що таке одна порція, коротко («тарілка, 250 г», «1 шт», «100 г»).
@@ -90,7 +91,8 @@ ${SHAPE}
 - Значення — твоя оцінка; не вигадуй точності, якої немає.`;
 
 const RULES_EN = `Answer rules:
-- The answer is one JSON block only, in this shape, with no text before or after:
+- Always put the JSON in a code block (\`\`\`json … \`\`\`) so the chat shows a copy button. Never write the JSON as plain text. One block only, nothing but the JSON inside it; nothing outside it except questions, if you need them.
+- The JSON's shape:
 ${SHAPE_EN}
 - p is protein, f is fat, c is carbs, in grams per one portion; numbers, not text. Don't write calories: the app counts them.
 - portion says what one portion is, briefly ("bowl, 250 g", "1 piece", "100 g").
