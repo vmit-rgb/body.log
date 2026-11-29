@@ -319,6 +319,29 @@
   gap: var(--gap-micro);
 }
 
+/* «секундомір» and «таймер» of the daytime warm-up (FIXES-1.3 item 2): a part each, a line of dashes between */
+.dw-timers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+}
+.dw-timers > p,
+.dw-timer > p {
+  margin: 0;
+}
+.dw-timer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--gap-items);
+}
+.dw-rule {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 /* ---- links from the settings; * marks a link from the AI ---- */
 .ex-link {
   display: inline-flex;

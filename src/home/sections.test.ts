@@ -236,3 +236,46 @@ describe('text fields with the resize grip (п. 18)', () => {
     expect(render(noteBody(ctx({}))).querySelector('.field-wrap + [data-saving]')!.textContent).toBe('зберігається, поки пишеш');
   });
 });
+
+describe('daytime warm-up: stopwatch and timer (FIXES-1.3 item 2)', () => {
+  const exercises = [{ id: 'a', name: 'планка' }, { id: 'b', name: 'вис' }, { id: 'c', name: 'нахили' }, { id: 'd', name: 'стійка' }];
+  const groups = [
+    { id: 'g1', name: 'для спини', items: [{ exercise: 'a', seconds: 30 }, { exercise: 'c', reps: 10 }, { exercise: 'b', seconds: 20, timer: true }] },
+    { id: 'g2', name: 'для ніг', items: [{ exercise: 'a', seconds: 30 }, { exercise: 'd', seconds: 40, timer: true }] },
+  ];
+
+  it('sits between the chips and «як робити», stopwatch, a line of dashes, timer', () => {
+    const box = render(daytimeBody(ctx({ daytimeWarmup: { enabled: true, groups }, exercises })));
+    const order = [...box.children].map((element) => element.className);
+    expect(order.indexOf('chips')).toBe(order.indexOf('sub') - 1);
+    expect(order.indexOf('sub') + 1).toBe(order.findIndex((name) => name.startsWith('how-acc')));
+    const sub = box.querySelector('.sub')!;
+    expect(sub.querySelector('.accordion__title')!.textContent!.trim()).toBe('секундомір і таймер');
+    expect(texts(sub as HTMLElement, '.dw-timers > .t-1st-semibold')).toEqual(['секундомір', 'таймер']);
+    expect(sub.querySelector('.dw-timers + .dw-rule + .dw-timers')).not.toBeNull();
+    expect(sub.querySelector('.dw-rule')!.textContent).toMatch(/^-+$/);
+    // one row per exercise, even in two groups; no row for an exercise without seconds
+    expect(texts(sub as HTMLElement, '.dw-timer > p')).toEqual(['планка · 30 с', 'вис · 20 с', 'стійка · 40 с']);
+    expect(sub.querySelectorAll('.sw--timer')).toHaveLength(2);
+    expect(sub.querySelector('[data-sw="dw|b"]')!.getAttribute('aria-label')).toBe('запустити таймер, вис');
+  });
+
+  it('one kind only: its name is the title, no dashes; no seconds at all, no subsection', () => {
+    const only = [{ id: 'g', name: 'для спини', items: [{ exercise: 'b', seconds: 20, timer: true }] }];
+    const box = render(daytimeBody(ctx({ daytimeWarmup: { enabled: true, groups: only }, exercises })));
+    expect(box.querySelector('.sub .accordion__title')!.textContent!.trim()).toBe('таймер');
+    expect(box.querySelector('.dw-rule')).toBeNull();
+    expect(box.querySelector('.dw-timers > .t-1st-semibold')).toBeNull();
+    const plain = [{ id: 'g', name: 'для спини', items: [{ exercise: 'c', reps: 10 }] }];
+    expect(render(daytimeBody(ctx({ daytimeWarmup: { enabled: true, groups: plain }, exercises }))).querySelector('.dw-timer')).toBeNull();
+  });
+
+  it('a time from this run shows, the day keeps nothing', () => {
+    const context = ctx({ daytimeWarmup: { enabled: true, groups }, exercises });
+    context.session.laps.set(`${DATE}|dw|a`, 12);
+    const box = render(daytimeBody(context));
+    expect(box.querySelector('[data-sw="dw|a"]')!.getAttribute('aria-label')).toBe('готово. натисни, щоб почати знову, планка');
+    expect(box.querySelector('[data-sw-time$="dw|a"]')!.textContent).toBe('00.12.00');
+    expect(context.day.dw).toEqual([]);
+  });
+});

@@ -19,6 +19,11 @@ export interface HomeSession {
   armed: string | null;
   readonly running: Map<string, number>;
   readonly retry: Set<string>;
+  /**
+   * The last time of a daytime warm-up stopwatch or timer, by key, in this run of the app only:
+   * the day doesn't keep it (FIXES-1.3 item 2, option A, Olesia, 2026-11-29).
+   */
+  readonly laps: Map<string, number>;
   readonly drafts: Map<string, Draft>;
   /** Number fields holding something that isn't a number, by field key; `shown`: its error line is on screen (D-01). */
   readonly typed: Map<string, { readonly text: string; readonly shown: boolean }>;
@@ -94,7 +99,7 @@ export function dropPulse(session: HomeSession): void {
 
 export function homeSession(): HomeSession {
   return {
-    open: new Map(), armed: null, running: new Map(), retry: new Set(), drafts: new Map(), typed: new Map(), quietTips: new Set(),
+    open: new Map(), armed: null, running: new Map(), retry: new Set(), laps: new Map(), drafts: new Map(), typed: new Map(), quietTips: new Set(),
     month: null, carousel: { card: 0 }, pulse: null, pulseStep: () => {}, pulseTimer: undefined,
     health: { synced: false, field: false, tip: false }, adding: null,
   };
