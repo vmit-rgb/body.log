@@ -401,10 +401,13 @@ function restoreFocus(host: HTMLElement, mark: FocusMark): void {
 /** The day's sections: taps and typing become edits; a render keeps the focus where it was. */
 function sectionControls(host: HTMLElement, state: HomeState, actions: HomeActions, calendar: Calendar): SectionControls {
   let current = state;
+  // the scroll too, as in the settings: Safari on the iPhone threw the page to the top after «зберегти» (FIXES-1.3, item 3)
   const keepingFocus = (draw: () => void) => {
     const mark = focusMark(host);
+    const y = scrollY;
     draw();
     restoreFocus(host, mark);
+    if (scrollY !== y) scrollTo(0, y);
   };
   return {
     settings: state.settings,

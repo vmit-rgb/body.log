@@ -317,6 +317,25 @@ describe('wellbeing questions', () => {
     expect(saved().t.morning).toEqual({ energy: 7 });
   });
 
+  it('«зберегти» under a slider keeps the page where it was (iPhone, FIXES-1.3 item 3)', () => {
+    let y = 900;
+    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => y });
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(((_x: number, top: number) => { y = top; }) as typeof window.scrollTo);
+    type(byLabel<HTMLInputElement>('енергія'), '6');
+    // what Safari did during the render
+    const html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!;
+    const reset = vi.spyOn(Element.prototype, 'innerHTML', 'set').mockImplementation(function (this: Element, value: string) {
+      y = 0;
+      html.set!.call(this, value);
+    });
+    byText('зберегти').click();
+    reset.mockRestore();
+    scroll.mockRestore();
+    expect(saved().t.morning).toEqual({ energy: 6 });
+    expect(y).toBe(900);
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  });
+
   it('a slider draft is not saved by changing the day, the menu or hiding the app; it waits for «зберегти» while the app is open', () => {
     byLabel('більше: енергія').click();
     byLabel('більше: енергія').click();
