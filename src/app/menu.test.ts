@@ -279,14 +279,26 @@ describe('«що нового» and «як користуватись»', () => 
     }
   });
 
-  it('goes back to the menu with ≡ and home with ✕', () => {
+  it('puts the menu over the page with ≡ (М3) and goes home with ✕', () => {
     tap('як користуватись');
     tap('меню');
     expect(heading()).toBe('меню');
+    tap('закрити меню');
+    expect(heading()).toBe('як користуватись');
+    tap('меню');
     tap('що нового в застосунку');
+    expect(heading()).toBe('що нового');
     tap('закрити');
     expect(heading()).toBe('головна');
     expect(device.depth()).toBe(0);
+  });
+
+  it('М3: the same page picked in the menu over it just closes the menu', () => {
+    tap('як користуватись');
+    tap('меню');
+    tap('як користуватись');
+    expect(heading()).toBe('як користуватись');
+    expect(device.depth()).toBe(2);
   });
 
   it('goes back step by step with the phone’s back button', () => {

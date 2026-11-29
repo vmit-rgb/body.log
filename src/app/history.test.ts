@@ -242,6 +242,50 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
     device.pressBack();
     expect(heading()).toBe('меню');
   });
+
+  /* М3 (Olesia, 2026-11-29): «≡ в історії відкриває меню поверх історії, а ✕ закриває оверлей. людина вертається на сторінку, на якій була» */
+  it('М3: ≡ puts the menu over the history; ✕ in the menu brings back the same history', () => {
+    tap('попередній місяць');
+    tap('наступний місяць');
+    cards()[1]!.querySelector<HTMLButtonElement>('button.accordion')!.click();
+    const open = cards().map(isOpen);
+    tap('меню');
+    expect(heading()).toBe('меню');
+    // menu, history, the menu over it
+    expect(device.depth()).toBe(3);
+    tap('закрити меню');
+    expect(heading()).toBe('історія');
+    expect(cards().map(isOpen)).toEqual(open);
+    expect(device.depth()).toBe(2);
+    // ✕ on the page itself still goes home
+    tap('закрити');
+    expect(heading()).toBe('головна');
+    expect(device.depth()).toBe(0);
+  });
+
+  it('М3: the phone’s «назад» over that menu also comes back to the history', () => {
+    tap('меню');
+    device.pressBack();
+    expect(heading()).toBe('історія');
+    expect(device.depth()).toBe(2);
+  });
+
+  it('М3: another page picked in that menu comes instead of the history', () => {
+    tap('меню');
+    tap('що нового в застосунку');
+    expect(heading()).toBe('що нового');
+    expect(device.depth()).toBe(2);
+    device.pressBack();
+    expect(heading()).toBe('меню');
+  });
+
+  it('М3: «пошук у нотатках» in that menu opens the search in the same history', () => {
+    tap('меню');
+    tap('пошук у нотатках');
+    expect(heading()).toBe('історія');
+    expect(host.querySelector('.search__input')).toBeTruthy();
+    expect(device.depth()).toBe(2);
+  });
 });
 
 describe('the carousel in the history', () => {
@@ -478,7 +522,7 @@ describe('search in notes (Figma search/panel 210:4110)', () => {
     expect(document.activeElement).toBe(button('пошук у нотатках'));
   });
 
-  it('opens over the history from 🔍 on «що нового»; ≡ goes back to the menu', () => {
+  it('opens over the history from 🔍 on «що нового»; ≡ puts the menu over it (М3)', () => {
     tap('меню');
     tap('що нового в застосунку');
     // there 🔍 leads somewhere, it is not a switch
@@ -488,6 +532,9 @@ describe('search in notes (Figma search/panel 210:4110)', () => {
     expect(searchInput()).toBeTruthy();
     tap('меню');
     expect(heading()).toBe('меню');
+    tap('закрити меню');
+    expect(heading()).toBe('історія');
+    expect(searchInput()).toBeTruthy();
   });
 });
 

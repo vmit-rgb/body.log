@@ -60,6 +60,38 @@ function slideIn(list: HTMLElement): void {
   });
 }
 
+/**
+ * The panel stands on what is visible: with the phone's keyboard up it sits
+ * right above it and is no taller than what is left, so the results under the
+ * field are seen and scroll (Olesia, 2026-11-29, М1: on Android the keyboard
+ * lies over the page and `dvh` stays the same). Without the keyboard the CSS
+ * places it over the bar. Returns the way to stop; stops by itself once the
+ * panel is gone with its page.
+ */
+export function fitAboveKeyboard(panel: HTMLElement, view: VisualViewport | null = window.visualViewport): () => void {
+  if (!view) return () => {};
+  const fit = () => {
+    if (!panel.isConnected) return stop();
+    // the part of the layout viewport under what is seen: the keyboard
+    const under = Math.round(innerHeight - view.offsetTop - view.height);
+    if (under > 1) {
+      panel.style.bottom = `${under}px`;
+      panel.style.maxHeight = `${Math.round(view.height) - 16}px`;
+    } else {
+      panel.style.removeProperty('bottom');
+      panel.style.removeProperty('max-height');
+    }
+  };
+  const stop = () => {
+    view.removeEventListener('resize', fit);
+    view.removeEventListener('scroll', fit);
+  };
+  fit();
+  view.addEventListener('resize', fit);
+  view.addEventListener('scroll', fit);
+  return stop;
+}
+
 /** Opens the panel at the end of `host` with the focus in the field; returns how to close it. */
 export function openSearch(host: HTMLElement, actions: SearchActions): () => void {
   host.insertAdjacentHTML('beforeend', PANEL);
@@ -73,7 +105,9 @@ export function openSearch(host: HTMLElement, actions: SearchActions): () => voi
     list.innerHTML = results(input.value, actions.find(input.value));
     slideIn(list);
   };
+  const unfit = fitAboveKeyboard(panel);
   const close = () => {
+    unfit();
     panel.remove();
     actions.closed();
   };

@@ -9,6 +9,7 @@ import {
   daySummary, dayTotals, itemKcal, kcalOf, onlyNumber, mealLine, mergeDishes, readFoodSettings, readMeals, searchDishes, totalsLine, type Dish, type Meal,
 } from './food';
 import { dishesPrompt, mealPrompt, readFoodPaste } from './food-paste';
+import { useLang } from '../i18n/lang';
 import { foodCards, foodCardBody, gridStep } from './food-cards';
 import { describeChanges } from '../paste/preview';
 import { checkbox } from '../screens/settings-bits';
@@ -216,6 +217,22 @@ describe('an AI answer about food', () => {
     for (const prompt of [dishesPrompt(), mealPrompt()]) {
       expect(prompt).toContain('"format": "body.log-food"');
       expect(prompt.length).toBeLessThan(1500);
+    }
+  });
+
+  it('asks for the JSON in a code block, so the chat has a copy button (Olesia, 2026-11-29, М4)', () => {
+    for (const prompt of [dishesPrompt(), mealPrompt()]) {
+      expect(prompt).toContain('блоці коду (```json');
+      expect(prompt).toContain('Не пиши JSON звичайним текстом');
+    }
+    useLang('en');
+    try {
+      for (const prompt of [dishesPrompt(), mealPrompt()]) {
+        expect(prompt).toContain('code block (```json');
+        expect(prompt).toContain('Never write the JSON as plain text');
+      }
+    } finally {
+      useLang('uk');
     }
   });
 });
