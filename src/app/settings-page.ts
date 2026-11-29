@@ -129,7 +129,8 @@ class Draft implements SettingsPage {
 
   constructor(private readonly env: SettingsEnv, private readonly home: SettingsHome) {
     // tidy: what the screen can't show is dropped, so its indices are the profile's
-    this.saved = tidy(home.diary().profile);
+    // «зі Здоровʼя» joins «картки підсумків» once the diary has steps or km
+    this.saved = tidy(home.diary().profile, Object.values(home.diary().days).some((day) => day.hl?.steps != null || day.hl?.km != null));
     this.draft = this.saved;
     this.sections = new SectionsEditor({
       settings: () => this.settings(),
@@ -315,7 +316,9 @@ class Draft implements SettingsPage {
   }
 
   copySettings(): Promise<void> {
-    return this.copy(JSON.stringify(foodForAi(this.draft), null, 1), 'copy-settings');
+    // the order of sections and cards stays in the app: the AI's format has no `layout`
+    const { layout: _layout, ...forAi } = foodForAi(this.draft);
+    return this.copy(JSON.stringify(forAi, null, 1), 'copy-settings');
   }
 
   exportText(): Promise<void> {
@@ -495,6 +498,7 @@ const ACTS: Acts = {
   'phrase-rm': (p, a) => void p.removePhrase(a.index),
   accent: (p, a) => p.accent(a.accent),
   access: (p, a) => p.change(withAccessibility(a.key, a.on)),
+  'card-home': (p, a) => p.sections.cardHome(a.card, a.on),
   timer: (p, a) => p.timer(a.tracker, a.on),
   'timer-length': (p, a) => p.change(withPulseTimer(a.tracker, true, a.seconds)),
   'export-tab': (p, a) => p.showTab(a.tab),

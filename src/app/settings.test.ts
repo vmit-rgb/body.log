@@ -88,7 +88,7 @@ describe('settings: the page (Figma screen/edit-profile 186:3278)', () => {
     expect(heading()).toBe('налаштування');
     expect(partTitles()).toEqual([
       'самопочуття', 'ранкова розминка', 'денна розминка', 'тренування', 'рух', 'їжа', 'тижнева ціль',
-      'акцентний колір', 'підбадьорлива фраза', 'доступність',
+      'акцентний колір', 'підбадьорлива фраза', 'доступність', 'порядок секцій', 'картки підсумків',
       'налаштування через ШІ', 'копія й експорт', 'видалення',
     ]);
     expect(button('тижнева ціль').getAttribute('aria-expanded')).toBe('false');
@@ -100,7 +100,7 @@ describe('settings: the page (Figma screen/edit-profile 186:3278)', () => {
   it('E-14: puts the parts in three groups that never fold, a group titled for the screen reader', () => {
     const groups = [...host.querySelectorAll<HTMLElement>('.settings__parts > .settings__group')];
     expect(groups.map((g) => g.querySelector('h2')!.textContent)).toEqual(['що відстежую', 'вигляд і доступність', 'дані']);
-    expect(groups.map((g) => g.querySelectorAll('.st-part').length)).toEqual([7, 3, 3]);
+    expect(groups.map((g) => g.querySelectorAll('.st-part').length)).toEqual([7, 5, 3]);
     for (const g of groups) {
       // named by its title; no button folds it
       expect(host.querySelector(`#${g.getAttribute('aria-labelledby')}`)!.textContent).toBe(g.querySelector('h2')!.textContent);
@@ -108,7 +108,7 @@ describe('settings: the page (Figma screen/edit-profile 186:3278)', () => {
       expect(g.hidden).toBe(false);
     }
     // a part's title is one level under its group's
-    expect(host.querySelectorAll('.st-part > h3.st-part__heading')).toHaveLength(13);
+    expect(host.querySelectorAll('.st-part > h3.st-part__heading')).toHaveLength(15);
   });
 
   it('says what a closed part holds', async () => {
@@ -559,13 +559,13 @@ describe('settings: «налаштування через ШІ»', () => {
     await pasteText(CHANGED);
     await tap('зберегти');
     expect(toastSays()).toBe('✓ збережено :)');
-    expect(storedProfile()).toEqual(CHANGED);
+    expect(storedProfile()).toEqual({ ...CHANGED, layout: expect.any(Object) });
     expect(stored().days).toEqual(WITH_A_DAY.days);
     expect(result().hidden).toBe(true);
     expect(host.querySelector<HTMLTextAreaElement>('textarea')!.value).toBe('');
     document.querySelector<HTMLElement>('.toast__action')!.click();
     expect(toastSays()).toBe('✓ скасовано');
-    expect(storedProfile()).toEqual(EXAMPLE_DIARY.profile);
+    expect(storedProfile()).toEqual({ ...EXAMPLE_DIARY.profile, layout: expect.any(Object) });
     expect(stored().days).toEqual(WITH_A_DAY.days);
   });
 
@@ -617,7 +617,7 @@ describe('settings: «налаштування через ШІ»', () => {
     await tap('зберегти');
     document.querySelector<HTMLElement>('.toast__action')!.click();
     await settle();
-    expect(storedProfile()).toEqual(EXAMPLE_DIARY.profile);
+    expect(storedProfile()).toEqual({ ...EXAMPLE_DIARY.profile, layout: expect.any(Object) });
     expect(meta('тижнева ціль')).toBe('вимкнено');
   });
 
@@ -641,7 +641,7 @@ describe('settings: «налаштування через ШІ»', () => {
     await tap('продовжити без цього');
     expect(title()).toBe('ось що зміниться');
     await tap('зберегти');
-    expect(storedProfile()).toEqual(CHANGED);
+    expect(storedProfile()).toEqual({ ...CHANGED, layout: expect.any(Object) });
   });
 
   it('has no «відновити з копії»: it lives in «копія й експорт» (A-07)', () => {

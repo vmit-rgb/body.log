@@ -81,6 +81,8 @@ export class PasteFlow {
       this.pending = keepFood(now, {
         ...(now?.theme === undefined ? {} : { theme: now.theme }),
         ...(now?.accessibility === undefined ? {} : { accessibility: now.accessibility }),
+        // the order of sections and cards (FIXES-1.3 items 12, 13) is the app's, not the AI's
+        ...(now?.layout === undefined ? {} : { layout: now.layout }),
         ...read.profile,
       });
       if (read.unknown.length) this.view = { kind: 'unknown', lines: read.unknown };

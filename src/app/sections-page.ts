@@ -60,6 +60,9 @@ const LIST_THING: Readonly<Record<string, Thing>> = {
   [LIST_OF.morningWarmup]: 'level', [LIST_OF.daytimeWarmup]: 'zone', [LIST_OF.workout]: 'session', [LIST_OF.movement]: 'movement',
 };
 
+/** The families whose menu also has «на початок» / «в кінець». */
+const ENDS = new Set(['ord', 'card']);
+
 /** The list a group sits in, for an entry inside the group. */
 const outside = (list: string) => list.replace(/\.\d+\.set$/, '');
 const inGroup = (list: string) => list.endsWith('.set');
@@ -190,6 +193,12 @@ export class SectionsEditor {
     this.draft.change(withValue(path, next));
   }
 
+  /** «показувати на головній» of a summary card (FIXES-1.3 item 13); the history shows it anyway. */
+  cardHome(card: string, on: boolean): void {
+    const hidden = this.draft.settings().layout.hiddenCards.filter((id) => id !== card);
+    this.draft.change(withValue('layout.hiddenCards', on ? hidden : [...hidden, card]));
+  }
+
   activity(kind: ActivityKind, on: boolean): void {
     this.draft.change(withActivity(kind, { enabled: on }));
   }
@@ -300,6 +309,9 @@ export class SectionsEditor {
     if (this.containers(slot).length) items.push({ key: 'move', label: t('перемістити в…') });
     if (this.step(slot, family, -1)) items.push({ key: 'up', label: t('вище') });
     if (this.step(slot, family, 1)) items.push({ key: 'down', label: t('нижче') });
+    // «порядок секцій», «картки підсумків»: also straight to the top or the end (FIXES-1.3 items 12, 13)
+    if (ENDS.has(family) && slot.index > 0) items.push({ key: 'first', label: t('на початок') });
+    if (ENDS.has(family) && this.step(slot, family, 1)) items.push({ key: 'last', label: t('в кінець') });
     return items;
   }
 
@@ -337,6 +349,7 @@ export class SectionsEditor {
   private menuAction(slot: Slot, key: string): void {
     if (key === 'leave') return this.undoable(withLeft(slot), LEFT);
     if (key === 'up' || key === 'down') return this.undoable(withMoved(slot, this.step(slot, this.family, key === 'up' ? -1 : 1)!), MOVED);
+    if (key === 'first' || key === 'last') return this.undoable(withMoved(slot, { list: slot.list, before: key === 'first' ? 0 : null }), MOVED);
     if (key.startsWith('m:')) return this.undoable(withMoved(slot, { list: key.slice(2), before: null }), MOVED);
     if (key.startsWith('g:')) return this.join(slot, { list: outside(slot.list), index: Number(key.slice(2)) });
     this.draft.redraw();
