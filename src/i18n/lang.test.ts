@@ -62,7 +62,8 @@ describe('the English dictionary', () => {
   it('is English: no Ukrainian letters, the same {placeholders}', () => {
     const wrong = Object.entries(EN).filter(([uk, en]) => {
       const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join();
-      return CYRILLIC.test(en) || names(uk) !== names(en);
+      // «:з» is Olesia's emoticon in both languages, not a Ukrainian word (COPY.md, 2026-11-29)
+      return CYRILLIC.test(en.replaceAll(':з', '')) || names(uk) !== names(en);
     });
     expect(wrong).toEqual([]);
   });

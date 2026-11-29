@@ -64,8 +64,9 @@ describe('every emoticon in the code goes one way', () => {
     '../home/home-view.ts': 'section lines → screens/home.ts leadOf',
     '../domain/examples.ts': 'the example phrase → screens/home.ts fillHero',
     '../paste/read.ts': 'refusal titles → screens/paste-result.ts',
+    '../app/thanks.ts': 'the thanks paragraphs → ui/toast.ts write',
   };
-  const QUOTED = /['`][^'`]*(?:\s|^)(?:<3|>_<|:\(|:\)|:3|;\))(?=$|\s|[.,!?'`])[^'`]*['`]/;
+  const QUOTED = /['`][^'`]*(?:\s|^)(?:<3|>_<|:\(|:\)|:3|:з|;\))(?=$|\s|[.,!?'`])[^'`]*['`]/;
 
   it('reads the source files', () => {
     expect(Object.keys(code).length).toBeGreaterThan(50);

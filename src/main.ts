@@ -18,7 +18,9 @@ import './styles/typography.css';
 import { startApp } from './app/app';
 import { detectPlatform, isInstalled } from './app/start';
 import { dayKeyOf } from './domain/dates';
-import { backupMemory, browserChoice, diaryStore, healthMemory, sectionMemory, storageFor, themeMemory, tipMemory, welcomeMemory } from './storage/store';
+import { backupMemory, browserChoice, diaryStore, healthMemory, sectionMemory, storageFor, thanksMemory, themeMemory, tipMemory, welcomeMemory } from './storage/store';
+import { THANKS_DELAY_MS, thanksDue, thanksToast } from './app/thanks';
+import { APP_VERSION } from './version';
 import { isInAppBrowser } from './app/in-app';
 import { useInstallOffer, watchInstallOffer } from './pwa/install-offer';
 import { DEFAULT_APPEARANCE, lookOf, startAppearance, type Appearance } from './ui/appearance';
@@ -131,6 +133,14 @@ startApp({
   history: screenHistory(history, window),
 });
 leaveLoading(document, host, performance.now());
+
+// the thanks from Olesia, once, from 1.3.0 on (FIXES-1.3 item 18); after the start's own toasts, never over another one
+const thanks = thanksMemory(storage);
+// `?thanks` shows it at any version, for Olesia to look at before the release; only in development, never in the built app
+const previewThanks = import.meta.env.DEV && new URLSearchParams(location.search).has('thanks');
+if (previewThanks || thanksDue(APP_VERSION, thanks.seen())) {
+  setTimeout(() => toast.whenFree(() => toast.show(thanksToast(() => thanks.mark()))), THANKS_DELAY_MS);
+}
 
 // offline copy and «є нова версія :)»; only in the built app, never in development
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
