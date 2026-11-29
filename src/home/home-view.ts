@@ -2,6 +2,7 @@ import { formatShort, type DayKey } from '../domain/dates';
 import type { Day } from '../domain/day';
 import { kindDone, type WeekGoal } from '../domain/progress';
 import type { Moment, Settings } from '../domain/settings';
+import type { SectionId } from '../domain/layout';
 import { t } from '../i18n/lang';
 
 /*
@@ -9,7 +10,7 @@ import { t } from '../i18n/lang';
  * («Home», «Bottom bar»), Olesia's decisions of 2026-10-29 and 2026-11-08.
  */
 
-export type SectionId = 'ck-morning' | 'mw' | 'dw' | 'wo' | 'mv' | 'food' | 'ck-evening' | 'note';
+export type { SectionId };
 
 export interface SectionSpec {
   readonly id: SectionId;
@@ -25,20 +26,48 @@ export const FOOD_WARNING = t('підрахунок їжі комусь допо
 
 const asked = (settings: Settings, moment: Moment) => settings.trackers.some((tracker) => tracker.ask.includes(moment));
 
-/** Sections in their fixed order; a section shows when it is switched on or has questions. */
-export function homeSections(settings: Settings): SectionSpec[] {
-  const all: [boolean, SectionSpec][] = [
-    [asked(settings, 'morning'), { id: 'ck-morning', title: t('самопочуття зранку'), description: CHECK_IN }],
-    [settings.morningWarmup.enabled, { id: 'mw', title: t('ранкова розминка'), description: LISTEN_TO_BODY }],
-    [settings.daytimeWarmup.enabled, { id: 'dw', title: t('денна розминка'), description: LISTEN_TO_BODY }],
-    [settings.workout.enabled, { id: 'wo', title: t('тренування'), description: LISTEN_TO_BODY }],
-    [settings.movement.enabled, { id: 'mv', title: t('рух'), description: t('запиши, скільки вийшло.') }],
+export const SECTION_TITLES: Record<SectionId, string> = {
+  'ck-morning': t('самопочуття зранку'),
+  mw: t('ранкова розминка'),
+  dw: t('денна розминка'),
+  wo: t('тренування'),
+  mv: t('рух'),
+  food: t('їжа'),
+  'ck-evening': t('самопочуття ввечері'),
+  note: t('нотатка'),
+};
+
+/** Whether a section shows on home: switched on, or (a check-in) has questions; the note always. */
+export function sectionShown(settings: Settings, id: SectionId): boolean {
+  switch (id) {
+    case 'ck-morning': return asked(settings, 'morning');
+    case 'ck-evening': return asked(settings, 'evening');
+    case 'mw': return settings.morningWarmup.enabled;
+    case 'dw': return settings.daytimeWarmup.enabled;
+    case 'wo': return settings.workout.enabled;
+    case 'mv': return settings.movement.enabled;
     // FOOD-SECTION.md: switched on by hand in the settings; never «done», no grades
-    [settings.food.enabled, { id: 'food', title: t('їжа'), description: FOOD_WARNING }],
-    [asked(settings, 'evening'), { id: 'ck-evening', title: t('самопочуття ввечері'), description: CHECK_IN }],
-    [true, { id: 'note', title: t('нотатка'), description: t('усе, що хочеш запамʼятати про цей день.') }],
-  ];
-  return all.filter(([shown]) => shown).map(([, section]) => section);
+    case 'food': return settings.food.enabled;
+    default: return true;
+  }
+}
+
+const DESCRIPTIONS: Record<SectionId, string> = {
+  'ck-morning': CHECK_IN,
+  mw: LISTEN_TO_BODY,
+  dw: LISTEN_TO_BODY,
+  wo: LISTEN_TO_BODY,
+  mv: t('запиши, скільки вийшло.'),
+  food: FOOD_WARNING,
+  'ck-evening': CHECK_IN,
+  note: t('усе, що хочеш запамʼятати про цей день.'),
+};
+
+/** The sections that show, in the order of «порядок секцій» (FIXES-1.3 item 12; before it the order of SECTION_IDS). */
+export function homeSections(settings: Settings): SectionSpec[] {
+  return settings.layout.sections
+    .filter((id) => sectionShown(settings, id))
+    .map((id) => ({ id, title: SECTION_TITLES[id], description: DESCRIPTIONS[id] }));
 }
 
 const answered = (day: Day, moment: Moment) => Object.values(day.t[moment] ?? {}).some((value) => value !== null && value !== undefined && value !== '');

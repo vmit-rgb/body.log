@@ -1,4 +1,5 @@
 import type { JsonObject } from './diary';
+import { tidyLayout } from './layout';
 import type { ProfileEdit } from './profile-edit';
 import type { ActivityKind, Tracker } from './settings';
 
@@ -36,6 +37,9 @@ export const LIST_OF: Record<ActivityKind, string> = {
   movement: 'movement.kinds',
 };
 export const TRACKERS = 'trackers';
+/** FIXES-1.3 items 12, 13: the lists of «порядок секцій» and «картки підсумків». */
+export const SECTION_ORDER = 'layout.sections';
+export const CARD_ORDER = 'layout.cards';
 
 /** A group of exercises holds 2–3 (Olesia, 2026-10-30). */
 export const GROUP_MAX = 3;
@@ -63,10 +67,15 @@ function section(value: unknown, key: string, each: (entry: Obj) => Obj): Obj {
 
 const warmup = (entry: Obj): Obj => ({ ...entry, items: arr(entry.items).filter(hasExercise) });
 
-/** Drops what can't be shown (as `readSettings` does), so indices on screen match the profile. */
-export function tidy(profile: JsonObject): JsonObject {
+/**
+ * Drops what can't be shown (as `readSettings` does), so indices on screen
+ * match the profile; `layout` gets every section and every possible card
+ * (`health`: the diary has steps or km, so «зі Здоровʼя» is one of them).
+ */
+export function tidy(profile: JsonObject, health = false): JsonObject {
   return {
     ...profile,
+    layout: tidyLayout(profile, health),
     trackers: arr(profile.trackers).filter(hasId),
     exercises: arr(profile.exercises).filter(hasId),
     morningWarmup: section(profile.morningWarmup, 'levels', warmup),

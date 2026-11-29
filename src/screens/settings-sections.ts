@@ -49,7 +49,7 @@ export interface SectionsView {
 /** How a value is typed in the full-screen field. */
 export type EditKind = 'text' | 'long' | 'number' | 'url' | 'rx';
 
-interface Ctx {
+export interface Ctx {
   readonly settings: Settings;
   readonly view: SectionsView;
   /** Set once the «затисни» tip is drawn, so it shows under one entry only. */
@@ -118,7 +118,7 @@ export const entryKey = (family: string, id: string) => `${family}:${id}`;
  * біля пунктів, що потребують затискання» in «доступність»; without it the
  * first entry with a menu has the tip «затисни, щоб відкрити дії».
  */
-function entry(ctx: Ctx, family: string, slot: Slot, id: string, name: string, inner: string, cls = '', attrs = ''): string {
+export function entry(ctx: Ctx, family: string, slot: Slot, id: string, name: string, inner: string, cls = '', attrs = ''): string {
   const movable = ctx.view.movable?.(slot, family) ?? true;
   const dots = movable && ctx.settings.accessibility.showDots
     ? `<button type="button" class="ctl icon-btn icon-btn--secondary st-actions" ${act('menu', `data-family="${family}" ${slotData(slot)}`)}><span class="st-actions__name">${t('дії:')} ${esc(shown(name))}</span></button>`
@@ -138,7 +138,7 @@ function holdTip(ctx: Ctx): string {
   return tip(HOLD_TIP, HOLD_TIP_TEXT);
 }
 
-function list(family: string, path: string, items: string[], end = ''): string {
+export function list(family: string, path: string, items: string[], end = ''): string {
   return `<div class="st-list" data-family="${family}" data-list="${esc(path)}" data-end="${end}">${items.join('')}</div>`;
 }
 

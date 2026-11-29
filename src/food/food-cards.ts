@@ -23,8 +23,8 @@ export type FoodCard =
   | { readonly id: 'food-times'; readonly name: string; readonly kind: 'food-times'; readonly days: readonly { readonly date: DayKey; readonly meals: readonly { readonly at: number; readonly kcal: number | null; readonly t: string }[] }[]; readonly cut: boolean }
   | { readonly id: 'food-macros' | 'food-times'; readonly name: string; readonly kind: 'empty' };
 
-const MACROS_NAME = t('їжа: білки, жири, вуглеводи');
-const TIMES_NAME = t('їжа: час прийомів');
+export const MACROS_NAME = t('їжа: білки, жири, вуглеводи');
+export const TIMES_NAME = t('їжа: час прийомів');
 /** Up to this many days the times card shows every day; past it, the last ones. */
 const TIME_ROWS = 14;
 const DAILY_UP_TO = 31;

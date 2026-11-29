@@ -1,5 +1,6 @@
 import { parseAccent, type Accent } from './accents';
 import { readFoodSettings, type FoodSettings } from '../food/food';
+import { readLayout, type Layout } from './layout';
 
 /**
  * Settings as the screens read them. The stored profile stays as it came
@@ -119,6 +120,8 @@ export interface Settings {
   readonly trackers: readonly Tracker[];
   /** «їжа» (FOOD-SECTION.md): off unless switched on; kept in the profile, not in the AI's schema. */
   readonly food: FoodSettings;
+  /** The order of the home sections and of the summary cards, cards hidden on home (FIXES-1.3 items 12, 13); not in the AI's schema. */
+  readonly layout: Layout;
 }
 
 type Raw = { readonly [key: string]: unknown };
@@ -267,5 +270,6 @@ export function readSettings(profile: Raw): Settings {
     })),
     trackers: withIds(profile.trackers, readTracker),
     food: readFoodSettings(profile.food),
+    layout: readLayout(profile),
   };
 }

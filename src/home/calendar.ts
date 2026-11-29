@@ -6,6 +6,7 @@ import {
   dayMarks, daysFrom, MAX_DOTS, monthCells, monthName, monthOf, periodStats, weekStats, type DayMarks, type MonthKey, type WeekStat,
 } from '../domain/stats';
 import type { Settings } from '../domain/settings';
+import { inOrder } from '../domain/layout';
 import { tip } from './sections';
 import { carouselMarkup, daysCount } from './carousel';
 import { iconSvg } from '../ui/icons';
@@ -104,7 +105,10 @@ function summary(view: CalendarView): string {
   const week = counted.stats.length
     ? `<h3 class="t-h5">${counted.statsHeading}</h3><ul class="stats" role="list">${counted.stats.map((stat) => statCard(stat, counted.of)).join('')}</ul>`
     : '';
-  const cards = trackerCards(counted.keys, view.dayAt, view.settings);
+  // FIXES-1.3 item 13 (Olesia, 2026-11-29): one order everywhere; a card hidden on home (and in its sheet) still shows in the history
+  const { cards: order, hiddenCards } = view.settings.layout;
+  const all = inOrder(trackerCards(counted.keys, view.dayAt, view.settings), order);
+  const cards = view.place === 'history' ? all : all.filter((card) => !hiddenCards.includes(card.id));
   return week + carouselMarkup(cards, counted.averagesHeading, `avg-${view.place}`, view.card ?? 0);
 }
 

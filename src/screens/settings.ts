@@ -18,6 +18,7 @@ import {
   daytimeBody, KIND_NAMES, morningBody, movementBody, QUESTIONS, sectionMetas, wellbeingBody, workoutBody, type EditKind, type SectionsView,
 } from './settings-sections';
 import { goalKinds } from '../domain/progress';
+import { cardsBody, layoutMetas, orderBody } from './settings-layout';
 import { t } from '../i18n/lang';
 import { foodMeta, foodSettingsBody, type FoodSwitch, type FoodView } from '../food/food-settings';
 import { key, onlyNumber, type FoodNumber } from '../food/food';
@@ -35,7 +36,7 @@ export const GOAL_ANY = t('будь-яка активність зарахову
  * «Settings» and «Added 2026-11-08 in Figma».
  */
 
-export type PartId = 'goal' | 'phrase' | 'accent' | 'access' | 'wellbeing' | 'morning' | 'daytime' | 'workout' | 'movement' | 'food' | 'ai' | 'backup' | 'delete';
+export type PartId = 'goal' | 'phrase' | 'accent' | 'access' | 'order' | 'cards' | 'wellbeing' | 'morning' | 'daytime' | 'workout' | 'movement' | 'food' | 'ai' | 'backup' | 'delete';
 
 export interface SettingsState {
   /** The settings as edited, not saved yet. */
@@ -72,6 +73,7 @@ export type SettingsAct =
   | { readonly act: 'paste-act'; readonly name: PasteAct }
   | { readonly act: 'accent'; readonly accent: Accent }
   | { readonly act: 'access'; readonly key: AccessibilityKey; readonly on: boolean }
+  | { readonly act: 'card-home'; readonly card: string; readonly on: boolean }
   | { readonly act: 'timer'; readonly tracker: string; readonly on: boolean }
   | { readonly act: 'timer-length'; readonly tracker: string; readonly seconds: PulseSeconds }
   | { readonly act: 'export-tab'; readonly tab: ExportTab }
@@ -153,7 +155,7 @@ const PHRASES = ['фраза', 'фрази', 'фраз'] as const;
  */
 export const GROUPS: readonly (readonly [id: string, name: string, parts: readonly PartId[]])[] = [
   ['tracked', t('що відстежую'), ['wellbeing', 'morning', 'daytime', 'workout', 'movement', 'food', 'goal']],
-  ['look', t('вигляд і доступність'), ['accent', 'phrase', 'access']],
+  ['look', t('вигляд і доступність'), ['accent', 'phrase', 'access', 'order', 'cards']],
   ['data', t('дані'), ['ai', 'backup', 'delete']],
 ];
 
@@ -270,11 +272,14 @@ function metas(state: SettingsState): Record<PartId, string> {
   const { goal, encouragement } = settings;
   const fields = settings.trackers.length;
   const sections = sectionMetas(settings);
+  const layout = layoutMetas(settings);
   return {
     goal: goal.enabled ? `${goal.days} ${plural(goal.days, DAYS)} ${t('на тиждень')}${goal.any && goalKinds(settings).length > 1 ? t(', будь-яка активність') : ''}` : t('вимкнено'),
     phrase: `${encouragement.length} ${plural(encouragement.length, PHRASES)}`,
     accent: ACCENT_NAMES[settings.accent],
     access: accessMeta(settings, state.motionReduced),
+    order: layout.order,
+    cards: layout.cards,
     wellbeing: `${fields} ${plural(fields, QUESTIONS)}`,
     morning: sections.morningWarmup,
     daytime: sections.daytimeWarmup,
@@ -296,6 +301,8 @@ function markup(state: SettingsState): string {
     phrase: [t('підбадьорлива фраза'), () => phraseBody(settings)],
     accent: [t('акцентний колір'), () => accentBody(settings)],
     access: [t('доступність'), () => accessBody(settings, state.motionReduced)],
+    order: [t('порядок секцій'), () => orderBody(ctx)],
+    cards: [t('картки підсумків'), () => cardsBody(ctx)],
     wellbeing: [t('самопочуття'), () => wellbeingBody(ctx)],
     morning: [t('ранкова розминка'), () => morningBody(ctx)],
     daytime: [t('денна розминка'), () => daytimeBody(ctx)],
@@ -355,6 +362,7 @@ const READ: Record<string, Read> = {
   'phrase-rm': (el) => ({ act: 'phrase-rm', index: Number(d(el, 'index')) }),
   accent: (el) => ({ act: 'accent', accent: d(el, 'accent') as Accent }),
   access: (el, on) => ({ act: 'access', key: d(el, 'key') as AccessibilityKey, on }),
+  'card-home': (el, on) => ({ act: 'card-home', card: d(el, 'card'), on }),
   timer: (el, on) => ({ act: 'timer', tracker: d(el, 'tracker'), on }),
   'timer-length': (el) => ({ act: 'timer-length', tracker: d(el, 'tracker'), seconds: Number(d(el, 'seconds')) as PulseSeconds }),
   'export-tab': (el) => ({ act: 'export-tab', tab: d(el, 'tab') as ExportTab }),
@@ -476,7 +484,7 @@ export function showSettings(host: HTMLElement, state: SettingsState, actions: S
   scrollTo(0, y);
 }
 
-const FOCUS_KEYS = ['part', 'act', 'index', 'kind', 'key', 'accent', 'tracker', 'seconds', 'tab', 'input', 'path', 'list', 'id', 'moment', 'field', 'what', 'delta'];
+const FOCUS_KEYS = ['part', 'act', 'card', 'index', 'kind', 'key', 'accent', 'tracker', 'seconds', 'tab', 'input', 'path', 'list', 'id', 'moment', 'field', 'what', 'delta'];
 
 /** A selector that finds the same control after a redraw. */
 function focusKey(element: HTMLElement): string | null {

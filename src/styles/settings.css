@@ -284,6 +284,16 @@
   padding: 4px 8px 12px;
   background: var(--surface);
 }
+/* «порядок секцій», «картки підсумків» (FIXES-1.3 items 12, 13): a section or a card
+   in a filled box like an exercise; a row is --tap high, so it is easy to hold */
+.st-item.st-ord {
+  padding: 4px 8px;
+  background: var(--surface);
+}
+.st-item.st-ord > .st-row {
+  min-height: var(--tap);
+  align-items: center;
+}
 /* a group of exercises: an outline, «група вправ» on top; each exercise in it keeps its fill (Olesia, MY-FIXES) */
 .st-item.st-group {
   padding: 8px 8px 12px;
@@ -306,6 +316,7 @@
 }
 .st-item.st-ex > .st-actions,
 .st-item.st-mv > .st-actions,
+.st-item.st-ord > .st-actions,
 .st-item.st-group > .st-actions,
 .st-item.st-box > .st-actions {
   right: 4px;
