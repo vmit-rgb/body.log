@@ -20,8 +20,8 @@ export const EASE = {
 
 /**
  * Material 3 motion tokens (m3.material.io, «Easing and duration»), the one
- * exception to the scale: closing an accordion follows Google's guideline
- * (Olesia, 2026-11-29, FIXES-1.3 item 11).
+ * exception to the scale: closing an accordion and the export pop-up follow
+ * Google's guideline (Olesia, 2026-11-29, FIXES-1.3 items 11 and 19).
  */
 export const M3 = {
   /** medium2: a container that changes size and stays on screen. */
@@ -32,6 +32,12 @@ export const M3 = {
   emphasized: 'cubic-bezier(.2,0,0,1)',
   /** «standard accelerate»: leaving the screen. */
   accelerate: 'cubic-bezier(.3,0,1,1)',
+  /** long2: a container transform, a button growing into what it opens. */
+  transformMs: 500,
+  /** short4: the way back, faster, as M3 has every exit. */
+  transformBackMs: 200,
+  /** «emphasized accelerate»: the container shrinking back into the button. */
+  emphasizedAccelerate: 'cubic-bezier(.3,0,.8,.15)',
 } as const;
 
 /** Motion is allowed: neither «вимкнути всі анімації» nor the phone's «reduce motion». */

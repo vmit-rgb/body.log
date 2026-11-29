@@ -470,6 +470,68 @@
   justify-content: center;
 }
 
+/* ---- the export pop-up (FIXES-1.3 item 19): the period and the history's filter, grown out of the button ---- */
+.export-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--pad-screen-x) + env(safe-area-inset-top)) var(--pad-screen-x) calc(var(--pad-screen-x) + env(safe-area-inset-bottom));
+}
+.export-sheet__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--scrim, rgb(0 0 0 / 60%));
+}
+.export-sheet__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border-block: var(--stroke-4) solid var(--line);
+  background: var(--bg);
+  /* the container transform scales it from the button's corner */
+  transform-origin: 0 0;
+}
+.export-sheet__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.export-sheet__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-items);
+  margin-top: var(--gap-items);
+}
+.export-sheet__dates[hidden] {
+  display: none;
+}
+.export-sheet__date {
+  display: flex;
+  flex: 1 1 140px;
+  flex-direction: column;
+  gap: var(--gap-micro);
+}
+.export-sheet__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-micro);
+  padding: var(--gap-group);
+  border-top: var(--stroke-4) solid var(--sunk);
+}
+.export-sheet__none {
+  margin: 0;
+}
+.export-sheet__none:empty {
+  display: none;
+}
+
 /* ---- overlay/text-edit: the value big in the middle, the phone's keyboard below ---- */
 .text-edit {
   position: fixed;

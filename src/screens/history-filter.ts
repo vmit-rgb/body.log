@@ -45,6 +45,14 @@ export function filterButton(filter: HistoryFilter): string {
 const box = ({ key, label }: { key: FilterKey; label: string }, on: boolean) => `
           <label class="ctl checkbox filter-sheet__item"><input class="checkbox__input" type="checkbox" data-key="${esc(key)}"${on ? ' checked' : ''} /><span class="checkbox__box" aria-hidden="true"></span><span class="checkbox__label">${esc(label)}</span></label>`;
 
+/** The groups of checkboxes, as in the history's panel and the export pop-up (FIXES-1.3 item 19). */
+export function filterFieldsets(groups: readonly FilterGroup[], chosen: HistoryFilter): string {
+  return groups.map((group) => `
+          <fieldset class="filter-sheet__group">
+            <legend class="filter-sheet__legend t-h6">${esc(group.title)}</legend>${group.items.map((item) => box(item, chosen.has(item.key))).join('')}
+          </fieldset>`).join('');
+}
+
 /** The filter chosen, or null when the panel was closed without «показати». */
 export function openFilter(spec: FilterSpec): Promise<HistoryFilter | null> {
   let answer: (value: HistoryFilter | null) => void = () => {};
@@ -56,10 +64,7 @@ export function openFilter(spec: FilterSpec): Promise<HistoryFilter | null> {
           <h2 class="t-h5" id="filter-title">${t('фільтри')}</h2>
           <button type="button" class="ctl icon-btn icon-btn--secondary" data-filter="close" aria-label="${t('закрити')}">${iconSvg('close')}</button>
         </div>
-        <div class="filter-sheet__groups">${spec.groups.map((group) => `
-          <fieldset class="filter-sheet__group">
-            <legend class="filter-sheet__legend t-h6">${esc(group.title)}</legend>${group.items.map((item) => box(item, spec.chosen.has(item.key))).join('')}
-          </fieldset>`).join('')}
+        <div class="filter-sheet__groups">${filterFieldsets(spec.groups, spec.chosen)}
         </div>
         <div class="filter-sheet__actions">
           <button type="button" class="ctl btn btn--tertiary" data-filter="clear">${t('скинути')}</button>

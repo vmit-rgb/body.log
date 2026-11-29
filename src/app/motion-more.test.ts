@@ -100,7 +100,9 @@ describe('the menu opens from ≡ and closes back into it', () => {
 
 describe('export, copy for AI, a copy of the settings: the fill and a light vibration', () => {
   async function openBackup(): Promise<void> {
-    start();
+    // a day to export: with none, «експортувати» in the pop-up is off (FIXES-1.3 item 19)
+    const day = '2026-11-08' as DayKey;
+    start({ ...EXAMPLE_DIARY, days: { [day]: readDay({ note: 'нотатка' }, day) } });
     tap('меню');
     tap('налаштування');
     await settle();
@@ -109,10 +111,17 @@ describe('export, copy for AI, a copy of the settings: the fill and a light vibr
   }
   // while the label re-forms the button holds glyphs, so it is found by what it does
   const filled = (act: string) => fake.on(host.querySelector(`[data-act="${act}"]`)).some((run) => run.options.duration === 1200);
+  /** The records go out through the pop-up (FIXES-1.3 item 19). */
+  const tapAndExport = async (name: string) => {
+    tap(name);
+    await settle();
+    document.querySelector<HTMLButtonElement>('.export-sheet [data-export="go"]')!.click();
+    await settle();
+  };
 
   it('fills «зберегти JSON» once the file is saved, and buzzes 18 ms', async () => {
     await openBackup();
-    tap('зберегти JSON');
+    await tapAndExport('зберегти JSON');
     expect(filled('export-json')).toBe(true);
     expect(vibrate).toHaveBeenCalledWith(18);
   });
@@ -120,26 +129,57 @@ describe('export, copy for AI, a copy of the settings: the fill and a light vibr
   it('keeps still when the phone refuses the file: errors never animate', async () => {
     await openBackup();
     device.saveWorks = false;
-    tap('зберегти JSON');
+    await tapAndExport('зберегти JSON');
     expect(filled('export-json')).toBe(false);
     expect(vibrate).not.toHaveBeenCalled();
   });
 
   it('fills «скопіювати для ШІ» once the text is on the clipboard', async () => {
     await openBackup();
-    tap('скопіювати для ШІ');
+    await tapAndExport('скопіювати для ШІ');
     await vi.waitFor(() => expect(filled('export-ai')).toBe(true));
   });
 
   it('shows the spinner on «зберегти PDF» while the font loads', async () => {
     await openBackup();
-    tap('зберегти PDF');
+    await tapAndExport('зберегти PDF');
     const pdf = host.querySelector('[data-act="export-pdf"]')!;
     expect(pdf.getAttribute('aria-busy')).toBe('true');
     expect(pdf.querySelector('.spin')).not.toBeNull();
     await vi.waitFor(() => expect(device.saved).toHaveLength(1), { timeout: 5000 });
     await vi.waitFor(() => expect(pdf.textContent).toBe('зберегти PDF'), { timeout: 3000 });
     expect(filled('export-pdf')).toBe(true);
+  });
+
+  it('grows the export pop-up out of its button and shrinks it back (M3 container transform)', async () => {
+    await openBackup();
+    const rect = (x: number, y: number, width: number, height: number) => ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON: () => ({}) }) as DOMRect;
+    const json = host.querySelector<HTMLElement>('[data-act="export-json"]')!;
+    json.getBoundingClientRect = () => rect(16, 600, 320, 48);
+    const real = HTMLElement.prototype.getBoundingClientRect;
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      return this.classList.contains('export-sheet__panel') ? rect(0, 100, 400, 500) : real.call(this);
+    };
+    try {
+      tap('зберегти JSON');
+      await settle();
+      const panel = document.querySelector('.export-sheet__panel')!;
+      const [open] = fake.on(panel);
+      expect(open!.options).toMatchObject({ duration: 500, easing: 'cubic-bezier(.2,0,0,1)' });
+      expect(open!.keyframes[0]!.transform).toBe('translate(16px, 500px) scale(0.8, 0.096)');
+      expect(open!.keyframes[1]!.transform).toBe('none');
+      // the content waits until the panel is big enough
+      expect(fake.on(panel.querySelector('.export-sheet__content'))[0]!.keyframes[1]).toEqual({ opacity: 0, offset: 0.3 });
+      (document.querySelector('.export-sheet [data-export="close"].icon-btn') as HTMLElement).click();
+      const back = fake.on(panel)[1]!;
+      expect(back.options).toMatchObject({ duration: 200, easing: 'cubic-bezier(.3,0,.8,.15)' });
+      expect(back.keyframes[1]!.transform).toBe('translate(16px, 500px) scale(0.8, 0.096)');
+      expect(document.querySelector('.export-sheet')).not.toBeNull();
+      back.finish();
+      expect(document.querySelector('.export-sheet')).toBeNull();
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = real;
+    }
   });
 
   it('doesn’t buzz with «вимкнути вібрацію»', async () => {
