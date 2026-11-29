@@ -39,6 +39,11 @@ describe('dayPdf', () => {
         'денна розминка', '• для спини', '• зона, якої вже немає']);
   });
 
+  it('puts the daytime warm-up times under its zones, a bullet per exercise (FIXES-1.3 item 16)', () => {
+    expect(texts(blocks({ dw: ['back'], dt: { times: { 'exercise-2': [30, 45] } } })))
+      .toEqual(['ср, 18.11.2026', 'денна розминка', '• для спини', '• вправа 2: 30 с, 45 с']);
+  });
+
   it('draws the workout as a table under the session, leaving out columns nobody filled', () => {
     const all = blocks({ wo: { session: 'a', ex: {
       'exercise-6': [{ r: 10, w: 5 }, { r: 10, w: 5 }, { r: 8, w: 5 }],

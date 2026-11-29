@@ -15,6 +15,9 @@ import { readMeals, type Meal } from '../food/food';
  *   change (Olesia, 2026-11-27: a new exercise must not undo levels done before it);
  *   left out while the day follows the settings, so a copy without it reads as before.
  * - `dw`: the daytime warm-up chips («для чого») marked today.
+ * - `dt`: the daytime warm-up stopwatches and timers, as `mw` keeps them: `times` = seconds per
+ *   round, `rows` = rows opened with «ще раз» (FIXES-1.3 item 16, Olesia, 2026-11-29).
+ *   Left out when there are none, so a copy without it reads as before.
  * - `wo`: the workout picked today (`session`), sets per exercise (`ex`: weight `w`,
  *   reps `r`, seconds `s`) and opened set rows (`rows`); null when none was picked.
  *   `done: true` once «закінчити тренування» was pressed (wave 5c, Olesia 2026-11-17);
@@ -54,16 +57,21 @@ export interface HealthLog {
 
 type Table<T> = Readonly<Record<string, T>>;
 
+/** Timed rounds of a warm-up: seconds per round and the rows opened, per exercise. */
+export interface Rounds { readonly times: Table<readonly (number | null)[]>; readonly rows: Table<number> }
+
 export interface Day {
   readonly date: DayKey;
   readonly t: Table<Table<Answer>>;
   readonly note: string;
-  readonly mw: {
-    readonly ticks: readonly string[]; readonly times: Table<readonly (number | null)[]>; readonly rows: Table<number>;
+  readonly mw: Rounds & {
+    readonly ticks: readonly string[];
     /** The levels this day was lived with; none: today's settings. */
     readonly lv?: readonly Level[];
   };
   readonly dw: readonly string[];
+  /** The daytime warm-up timers (FIXES-1.3 item 16); none when nothing was opened or timed. */
+  readonly dt?: Rounds;
   readonly wo: {
     readonly session: string; readonly ex: Table<readonly SetLog[]>; readonly rows: Table<number>; readonly done?: true;
     readonly add?: readonly AddedExercise[];
@@ -166,9 +174,11 @@ export function readDay(value: unknown, date: DayKey): Day {
   const names = table(day.names, (name) => (typeof name === 'string' ? name : null));
   const hl = readHealth(day.hl);
   const food = readMeals(day.food);
+  const dt = readRounds(day.dt);
   return {
     ...(hl ? { hl } : {}),
     ...(food ? { food } : {}),
+    ...(dt ? { dt } : {}),
     date,
     t: table(day.t, (answers) => table(answers, readAnswer)),
     note: typeof day.note === 'string' ? day.note : '',
@@ -194,12 +204,21 @@ function writeMovement(mv: Day['mv']): Raw {
   return Object.fromEntries(kinds.map(([id, [first, ...more]]) => [id, more.length ? { ...first, more } : first]));
 }
 
-const someTime = (times: Day['mw']['times']) => Object.values(times).some((list) => list.some((x) => x !== null));
+const someTime = (times: Rounds['times']) => Object.values(times).some((list) => list.some((x) => x !== null));
+/** Daytime rounds worth keeping: a time, or a row opened with «ще раз». */
+const someRounds = (rounds: Rounds | undefined) =>
+  rounds !== undefined && (someTime(rounds.times) || Object.values(rounds.rows).some((rows) => rows > 1));
+
+/** The daytime rounds of a stored day, or null when there is nothing in them. */
+function readRounds(value: unknown): Rounds | null {
+  const rounds: Rounds = { times: table(raw(value).times, readNumbers), rows: table(raw(value).rows, num) };
+  return someRounds(rounds) ? rounds : null;
+}
 const someAnswer = (t: Day['t']) => Object.values(t).some((answers) => Object.keys(answers).length > 0);
 
 /** Whether anything at all was logged (0.81 `hasData`); an empty day isn't stored. */
 export function hasData(day: Day): boolean {
-  return someAnswer(day.t) || someTime(day.mw.times) || day.note !== '' || day.mw.ticks.length > 0
+  return someAnswer(day.t) || someTime(day.mw.times) || someTime(day.dt?.times ?? {}) || day.note !== '' || day.mw.ticks.length > 0
     || day.dw.length > 0 || day.wo !== null || Object.values(day.mv).some((laps) => laps.some(hasLap)) || someHealth(day.hl) || (day.food?.length ?? 0) > 0;
 }
 
@@ -213,5 +232,6 @@ export function writeDay(day: Day): Raw | null {
   };
   const hl = someHealth(day.hl) ? { hl: day.hl } : {};
   const food = day.food?.length ? { food: day.food } : {};
-  return { v: 2, date: day.date, t, note: day.note, mw: day.mw, dw: day.dw, wo, mv: writeMovement(day.mv), names: day.names, ...hl, ...food };
+  const dt = someRounds(day.dt) ? { dt: day.dt } : {};
+  return { v: 2, date: day.date, t, note: day.note, mw: day.mw, dw: day.dw, ...dt, wo, mv: writeMovement(day.mv), names: day.names, ...hl, ...food };
 }

@@ -182,6 +182,49 @@ describe('daytime warm-up', () => {
     chip().click();
     expect(saved().dw).toEqual([]);
   });
+
+  // FIXES-1.3 item 16 (Olesia, 2026-11-29): as in the morning warm-up, the times are kept in the day
+  const timedDaytime = { ...profile, daytimeWarmup: { enabled: true, groups: [{ id: 'back', name: 'для спини', items: [{ exercise: 't', seconds: 20 }] }] } };
+  const daytime = (selector: string) => $(`.dw-timer ${selector}`);
+
+  it('▶ / ■ saves the time in the day, apart from the morning one of the same exercise; «ще раз» adds a round', () => {
+    start({}, timedDaytime);
+    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    daytime('[data-sw="dw|t|0"]').click();
+    now.mockReturnValue(16_000);
+    vi.advanceTimersByTime(3_000);
+    daytime('[data-sw="dw|t|0"]').click();
+    expect(saved().dt).toEqual({ times: { t: [12] }, rows: {} });
+    expect(saved().mw.times.t).toBeUndefined();
+    expect(daytime('[data-sw="dw|t|0"]').getAttribute('aria-label')).toBe('збережено. натисни, щоб перезаписати, 1');
+    daytime('[data-act="more-dw"]').click();
+    expect(host.querySelectorAll('.dw-timer .sw')).toHaveLength(2);
+    expect(saved().dt!.rows).toEqual({ t: 2 });
+    // the morning «ще раз» of the same exercise isn't touched
+    expect(host.querySelectorAll('.ex-check .sw')).toHaveLength(1);
+    now.mockRestore();
+  });
+
+  it('a saved time asks before it is timed again (↻ «знову»), as in the morning', () => {
+    start({ [TODAY]: readDay({ dt: { times: { t: [12] } } }, TODAY) }, timedDaytime);
+    daytime('[data-sw="dw|t|0"]').click();
+    expect(daytime('.sw').getAttribute('data-state')).toBe('retry');
+    expect(saved().dt!.times.t).toEqual([12]);
+  });
+
+  it('× removes one of several rounds, and resets the only one, with «скасувати»', () => {
+    start({ [TODAY]: readDay({ dt: { times: { t: [20, 25] } } }, TODAY) }, timedDaytime);
+    daytime('[aria-label="видалити таймер 1"]').click();
+    daytime('[aria-label="точно видалити таймер 1"]').click();
+    expect(saved().dt!.times.t).toEqual([25]);
+    expect(toastText()).toBe('таймер видалено');
+    daytime('[aria-label="скинути таймер до нуля"]').click();
+    daytime('[aria-label="точно скинути таймер до нуля"]').click();
+    expect(saved().dt).toBeUndefined();
+    expect(toastText()).toBe('таймер скинуто');
+    toastAction().click();
+    expect(saved().dt!.times.t).toEqual([25]);
+  });
 });
 
 describe('workout', () => {

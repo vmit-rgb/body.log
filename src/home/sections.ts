@@ -2,7 +2,7 @@ import type { DayKey } from '../domain/dates';
 import type { AddedExercise, Day, MovementLog } from '../domain/day';
 import { formatLaps, formatSets, lastLaps, lastSets } from '../domain/history';
 import { exerciseName as nameOf, MOMENT_TITLES, sessionName } from '../domain/journal';
-import { lapRows, roundRows, setRows } from '../domain/log';
+import { lapRows, roundRows, setRows, type RoundsPart } from '../domain/log';
 import { countLabel, formatNumber } from '../domain/numbers';
 import { levelDone } from '../domain/progress';
 import type {
@@ -378,9 +378,6 @@ const SW_READY_LABEL = t('зупинити відлік і не запускат
 /** A timer (beta 1.2.2) starts with its own words; the rest is as the stopwatch. */
 const TIMER_START_LABEL = t('запустити таймер');
 
-/** A daytime warm-up time isn't saved, so its ✓ only says it's over (FIXES-1.3 item 2). */
-const SW_KEPT_LABEL = t('готово. натисни, щоб почати знову');
-
 /**
  * The stopwatch, or with `countdown` the timer (beta 1.2.2, Olesia): it
  * shows its seconds before the start and counts them down to zero.
@@ -392,8 +389,7 @@ function stopwatch(ctx: SectionContext, target: string, saved: number | null, n:
   const now = performance.now();
   const idle = formatStopwatch((saved ?? countdown ?? 0) * 1000);
   const time = started === undefined ? idle : runningTime(started, now, countdown);
-  const kept = target.startsWith('dw|') && state === 'saved';
-  const label = started !== undefined && now < started ? SW_READY_LABEL : countdown !== null && state === 'default' ? TIMER_START_LABEL : kept ? SW_KEPT_LABEL : SW_LABELS[state];
+  const label = started !== undefined && now < started ? SW_READY_LABEL : countdown !== null && state === 'default' ? TIMER_START_LABEL : SW_LABELS[state];
   const left = countdown === null ? '' : ` data-sw-left="${countdown}"`;
   return `
     <div class="sw${countdown === null ? '' : ' sw--timer'}" data-state="${state}">
@@ -410,20 +406,34 @@ function repsLabel(item: WarmupItem): string {
   return item.seconds === null ? countLabel(item.reps) : `${formatNumber(item.seconds)} ${t('с')}`;
 }
 
-function timerRounds(ctx: SectionContext, item: WarmupItem): string {
-  const times = ctx.day.mw.times[item.exercise] ?? [];
-  const n = roundRows(ctx.day, item.exercise);
+/** How the rounds of each warm-up are addressed: the stopwatch target and the «ще раз» action. */
+const ROUNDS_KIND: Record<RoundsPart, { readonly target: string; readonly more: string }> = {
+  mw: { target: 'round', more: 'more-rounds' },
+  dt: { target: 'dw', more: 'more-dw' },
+};
+
+/**
+ * The timed rounds of a warm-up exercise: one stopwatch or timer per row, × on each, «ще раз» under them.
+ * The morning warm-up and, since FIXES-1.3 item 16 (Olesia, 2026-11-29), the daytime one, which keeps its times the same way.
+ */
+function timerRounds(ctx: SectionContext, exercise: string, part: RoundsPart, countdown: number | null, showTip = false): string {
+  const times = (part === 'mw' ? ctx.day.mw : ctx.day.dt)?.times[exercise] ?? [];
+  const n = roundRows(ctx.day, exercise, part);
+  const kind = ROUNDS_KIND[part];
   const rows = Array.from({ length: n }, (_, i) => {
-    const target = `round|${item.exercise}|${i}`;
+    const target = `${kind.target}|${exercise}|${i}`;
     const label = n > 1 ? `${t('видалити таймер')} ${i + 1}` : t('скинути таймер до нуля');
     // one round has no number (stopwatch 157:2903)
-    return `<div class="set-row"><span class="set-row__n t-2nd-regular">${n > 1 ? i + 1 : ''}</span>${stopwatch(ctx, target, times[i] ?? null, i + 1, warmupCountdown(ctx.settings, item.exercise))}${removeButton(ctx, target, label, idleTimer(ctx, target, n, times[i] ?? null))}</div>${armedTip(ctx, target, t('коло'))}`;
+    return `<div class="set-row"><span class="set-row__n t-2nd-regular">${n > 1 ? i + 1 : ''}</span>${stopwatch(ctx, target, times[i] ?? null, i + 1, countdown)}${removeButton(ctx, target, label, idleTimer(ctx, target, n, times[i] ?? null))}</div>${armedTip(ctx, target, t('коло'))}`;
   });
-  // checklist/exercise: the rows on the right, «ще раз» under them; the tip under the first «ще раз» of the warm-up
-  const showTip = tipOpen(ctx, ROUNDS_TIP) && firstTimed(ctx) === item;
+  // checklist/exercise: the rows on the right, «ще раз» under them
   return `<div class="sw-block"><div class="sets">${rows.join('')}</div>
-    <button type="button" class="ctl btn btn--tertiary" data-act="more-rounds" data-ex="${esc(item.exercise)}">${t('ще раз')}</button>${showTip ? tip(ROUNDS_TIP, ROUNDS_TIP_TEXT) : ''}</div>`;
+    <button type="button" class="ctl btn btn--tertiary" data-act="${kind.more}" data-ex="${esc(exercise)}">${t('ще раз')}</button>${showTip ? tip(ROUNDS_TIP, ROUNDS_TIP_TEXT) : ''}</div>`;
 }
+
+/** A morning warm-up exercise's rounds; the tip under the first «ще раз» of the warm-up. */
+const morningRounds = (ctx: SectionContext, item: WarmupItem) =>
+  timerRounds(ctx, item.exercise, 'mw', warmupCountdown(ctx.settings, item.exercise), tipOpen(ctx, ROUNDS_TIP) && firstTimed(ctx) === item);
 
 /** The first timed exercise of the morning warm-up (the item itself: one exercise can be in two levels) carries the «ще раз» tip. */
 const firstTimed = (ctx: SectionContext) =>
@@ -431,7 +441,7 @@ const firstTimed = (ctx: SectionContext) =>
 
 /** + on the right of the row opens the stopwatch (open from the start), how-to and link (checklist/exercise expanded). */
 function exerciseDetails(ctx: SectionContext, item: WarmupItem, name: string): { readonly more: string; readonly details: string } {
-  const body = `${item.seconds === null ? '' : timerRounds(ctx, item)}${howTo(exerciseById(ctx, item.exercise))}`;
+  const body = `${item.seconds === null ? '' : morningRounds(ctx, item)}${howTo(exerciseById(ctx, item.exercise))}`;
   if (!body) return { more: '', details: '' };
   const memo = `how|${item.exercise}`;
   const open = remembered(ctx, memo, item.seconds !== null);
@@ -499,18 +509,17 @@ export function daytimeCountdown(settings: Settings, exercise: string): number |
   return items.map(countdownOf).find((seconds) => seconds !== null) ?? null;
 }
 
-/** A row of the daytime timers: the exercise and its seconds on the left, ▶ and the time on the right. */
+/** A daytime timer: the exercise and its seconds on the left, its rounds and «ще раз» on the right (FIXES-1.3 item 16). */
 function daytimeTimer(ctx: SectionContext, item: WarmupItem): string {
   const name = exerciseName(ctx, item.exercise);
-  const target = `dw|${item.exercise}`;
   return `<div class="dw-timer"><p class="t-2nd-semibold">${esc(name)} ${SEP_HTML} <span class="muted">${esc(repsLabel(item))}</span></p>${
-    stopwatch(ctx, target, ctx.session.laps.get(dayKey(ctx, target)) ?? null, name, daytimeCountdown(ctx.settings, item.exercise))}</div>`;
+    timerRounds(ctx, item.exercise, 'dt', daytimeCountdown(ctx.settings, item.exercise))}</div>`;
 }
 
 /**
  * «секундомір» and «таймер» of the daytime warm-up (FIXES-1.3 item 2, Olesia, 2026-11-29): a subsection
  * between the chips and «як робити», the exercises with seconds in two parts, a line of dashes between them.
- * An exercise in two groups has one row. The time counts and signals but isn't saved (option A).
+ * An exercise in two groups has one row. Its times are kept in the day, «ще раз» adds a round (item 16).
  */
 function daytimeTimers(ctx: SectionContext, groups: readonly DaytimeGroup[]): string {
   const seen = new Set<string>();

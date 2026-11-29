@@ -1,7 +1,7 @@
 import type { Answer, Day, SetLog } from '../domain/day';
 import {
   addExercise, addLap, answer, dropSession, finishWorkout, markLevel, pickSession, removeAdded, removeLap, removeRound, removeSet, roundRows, setLap, setNote, setRound, setRows,
-  setSet, showMoreRounds, showMoreSets, toggleAddedField, toggleChip, toggleTick, type Edit,
+  setSet, showMoreRounds, showMoreSets, toggleAddedField, toggleChip, toggleTick, type Edit, type RoundsPart,
 } from '../domain/log';
 import { parseNumber } from '../domain/numbers';
 import { MOMENTS, type Moment, type Settings, type WorkoutField, type WorkoutItem } from '../domain/settings';
@@ -129,16 +129,23 @@ const reset = (edit: Edit): Removal => ({ edit, message: t('таймер ски�
  * only timed set's time. The pulse has no × since wave 6: its number is
  * corrected in its field (Olesia, 2026-11-15).
  */
-type RemovalKind = 'lap' | 'round' | 'set' | 'addex';
-const removalKind = (kind: string): RemovalKind => (kind === 'lap' || kind === 'round' || kind === 'addex' ? kind : 'set');
+type RemovalKind = 'lap' | 'round' | 'dw' | 'set' | 'addex';
+const removalKind = (kind: string): RemovalKind => (kind === 'lap' || kind === 'round' || kind === 'dw' || kind === 'addex' ? kind : 'set');
+
+/** The part of the day a warm-up round lives in, by its stopwatch kind: morning `round`, daytime `dw` (FIXES-1.3 item 16). */
+const ROUND_PART: Readonly<Record<string, RoundsPart>> = { round: 'mw', dw: 'dt' };
+
+/** A round of either warm-up: × removes it, or resets the only one to zero. */
+const roundRemoval = (part: RoundsPart) => (c: SectionControls, id: string, at: string): Removal => {
+  const i = Number(at);
+  return roundRows(c.day(), id, part) > 1 ? removed(removeRound(id, i, part), t('таймер видалено')) : reset(setRound(id, i, null, part));
+};
 
 const REMOVALS: Record<RemovalKind, (c: SectionControls, id: string, at: string) => Removal> = {
   addex: (_c, id) => removed(removeAdded(id), t('вправу прибрано')),
   lap: (_c, id, at) => removed(removeLap(id, Number(at)), t('коло видалено')),
-  round: (c, id, at) => {
-    const i = Number(at);
-    return roundRows(c.day(), id) > 1 ? removed(removeRound(id, i), t('таймер видалено')) : reset(setRound(id, i, null));
-  },
+  round: roundRemoval('mw'),
+  dw: roundRemoval('dt'),
   set: (c, id, at) => {
     const i = Number(at);
     const timed = workoutItem(c, id)?.fields.includes('seconds') ?? false;
@@ -162,15 +169,25 @@ function stopwatch(c: SectionControls, target: string, button: HTMLElement): voi
 function tapStopwatch(c: SectionControls, target: string): void {
   const key = dayKey(c, target);
   const started = c.session.running.get(key);
-  const [kind = '', id = '', at = '0'] = target.split('|');
-  const round = kind === 'round';
-  // a daytime time isn't saved, so nothing asks before it starts again (FIXES-1.3 item 2)
-  if (started === undefined) return startStopwatch(c, key, target, kind === 'dw' ? null : round ? c.day().mw.times[id]?.[Number(at)] : c.day().wo?.ex[id]?.[Number(at)]?.s);
+  if (started === undefined) return startStopwatch(c, key, target, savedTime(c.day(), target));
   c.session.running.delete(key);
   if (performance.now() < started) return c.render();
-  const seconds = Math.round((performance.now() - started) / 1000);
-  if (kind === 'dw') return keepLap(c, key, seconds);
-  c.edit(round ? setRound(id, Number(at), seconds) : setSet(id, Number(at), 's', seconds), true);
+  c.edit(timeEdit(target, Math.round((performance.now() - started) / 1000)), true);
+}
+
+/** The time a stopwatch already saved: a round of either warm-up, or a workout set. */
+function savedTime(day: Day, target: string): number | null | undefined {
+  const [kind = '', id = '', at = '0'] = target.split('|');
+  const part = ROUND_PART[kind];
+  if (part) return (part === 'mw' ? day.mw : day.dt)?.times[id]?.[Number(at)];
+  return day.wo?.ex[id]?.[Number(at)]?.s;
+}
+
+/** Saves a stopwatch's seconds where its target lives. */
+function timeEdit(target: string, seconds: number): Edit {
+  const [kind = '', id = '', at = '0'] = target.split('|');
+  const part = ROUND_PART[kind];
+  return part ? setRound(id, Number(at), seconds, part) : setSet(id, Number(at), 's', seconds);
 }
 
 /**
@@ -220,19 +237,10 @@ function countdownFor(c: SectionControls, target: string): number | null {
 function timerEnds(c: SectionControls, key: string, target: string, started: number, seconds: number): void {
   if (c.session.running.get(key) !== started) return;
   c.session.running.delete(key);
-  const [kind = '', id = '', at = '0'] = target.split('|');
   endSignal(c.settings.accessibility);
   announce(TIMER_DONE);
-  if (kind === 'dw') return keepLap(c, key, seconds);
-  const edit = kind === 'round' ? setRound(id, Number(at), seconds) : setSet(id, Number(at), 's', seconds);
   // another day shown by now: its edit would land there, so only the signal comes
-  if (key.startsWith(`${c.day().date}|`)) c.edit(edit, true);
-}
-
-/** A daytime warm-up time stays on screen for this run of the app; the day doesn't keep it (option A). */
-function keepLap(c: SectionControls, key: string, seconds: number): void {
-  c.session.laps.set(key, seconds);
-  c.render();
+  if (key.startsWith(`${c.day().date}|`)) c.edit(timeEdit(target, seconds), true);
 }
 
 /* ---- exercises added right in the workout (beta 1.2.2, Olesia) ---- */
@@ -442,6 +450,8 @@ const TAPS: Record<string, Tap> = {
     c.tipDone?.(ROUNDS_TIP);
     adding(c, el, 'ex', showMoreRounds(data(el, 'ex')));
   },
+  // the daytime warm-up's «ще раз» (FIXES-1.3 item 16): its own action, the same exercise can be in the morning one too
+  'more-dw': (c, el) => adding(c, el, 'ex', showMoreRounds(data(el, 'ex'), 'dt')),
   finish: finishTap,
   'add-lap': (c, el) => adding(c, el, 'kind', addLap(data(el, 'kind'))),
   rm: (c, el) => remove(c, data(el, 'rm'), el),

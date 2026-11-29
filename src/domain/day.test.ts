@@ -93,6 +93,22 @@ describe('writeDay', () => {
     expect(writeDay(readDay(stored, DATE))).toEqual(stored);
   });
 
+  it('keeps the daytime warm-up times in `dt`, a day with only them is stored; nothing in them, no `dt` (FIXES-1.3 item 16)', () => {
+    const timed = readDay({ dt: { times: { a: [30, null], gone: 'x' }, rows: { a: 2 } } }, DATE);
+    expect(timed.dt).toEqual({ times: { a: [30, null] }, rows: { a: 2 } });
+    expect(hasData(timed)).toBe(true);
+    expect(writeDay(timed)).toMatchObject({ dt: { times: { a: [30, null] }, rows: { a: 2 } } });
+    // a row opened with «ще раз» alone is kept in a stored day, but doesn't make the day worth storing
+    const opened = readDay({ note: 'ок', dt: { times: {}, rows: { a: 2 } } }, DATE);
+    expect(writeDay(opened)).toMatchObject({ dt: { times: {}, rows: { a: 2 } } });
+    expect(hasData(readDay({ dt: { times: {}, rows: { a: 2 } } }, DATE))).toBe(false);
+    for (const empty of [undefined, {}, { times: { a: [null] }, rows: { a: 1 } }]) {
+      const day = readDay({ note: 'ок', dt: empty }, DATE);
+      expect(day.dt).toBeUndefined();
+      expect(writeDay(day)).not.toHaveProperty('dt');
+    }
+  });
+
   it('leaves out empty moments and empty sets at the end', () => {
     const day: Day = {
       ...emptyDay(DATE),

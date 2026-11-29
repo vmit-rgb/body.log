@@ -131,6 +131,23 @@ describe('warm-up timer rounds', () => {
   });
 });
 
+describe('daytime warm-up timer rounds (FIXES-1.3 item 16): as the morning ones, in `dt`', () => {
+  it('saves, adds and removes rounds in `dt`; the morning rounds of the same exercise stay apart', () => {
+    const morning = setRound('a', 0, 15)(day());
+    const saved = setRound('a', 1, 31, 'dt')(morning);
+    expect(saved.dt).toEqual({ times: { a: [null, 31] }, rows: {} });
+    expect(saved.mw.times.a).toEqual([15]);
+    expect(roundRows(saved, 'a', 'dt')).toBe(2);
+    expect(roundRows(day(), 'a', 'dt')).toBe(1);
+    const more = showMoreRounds('a', 'dt')(saved);
+    expect(roundRows(more, 'a', 'dt')).toBe(3);
+    expect(roundRows(more, 'a')).toBe(1);
+    const removed = removeRound('a', 0, 'dt')(more);
+    expect(removed.dt).toEqual({ times: { a: [31] }, rows: { a: 2 } });
+    expect(removed.mw).toEqual(morning.mw);
+  });
+});
+
 describe('movement laps', () => {
   it('fills one field of a lap, adding empty laps before it', () => {
     const logged = setLap('walk', 1, 'km', 2)(day());
