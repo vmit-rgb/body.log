@@ -20,6 +20,7 @@ export const BEFORE_FORMAT_KEY = `${DIARY_KEY}/before-format-0.1`;
 export const BEFORE_SPLIT_KEY = `${DIARY_KEY}/before-own-level-exercises`;
 const BROWSER_KEY = 'phys-activity-tracking-app/browser-chosen';
 const WELCOME_KEY = 'phys-activity-tracking-app/installed-welcome';
+const THANKS_KEY = 'phys-activity-tracking-app/thanks-seen';
 const SECTION_KEY = 'phys-activity-tracking-app/section-closed/';
 const TIP_KEY = 'phys-activity-tracking-app/tip-closed/';
 const TIP_DONE_KEY = 'phys-activity-tracking-app/tip-done/';
@@ -100,6 +101,15 @@ export function welcomeMemory(storage: KeyValue): { seen(): boolean; mark(): voi
   return {
     seen: () => storage.getItem(WELCOME_KEY) === 'yes',
     mark: () => storage.setItem(WELCOME_KEY, 'yes'),
+  };
+}
+
+/** Whether the thanks from Olesia was seen (FIXES-1.3 item 18): once ever, on this phone only. */
+export function thanksMemory(storage: KeyValue): { seen(): boolean; mark(): void } {
+  return {
+    seen: () => storage.getItem(THANKS_KEY) === 'yes',
+    // storage refused: at worst the thanks comes once more
+    mark: () => setQuietly(storage, THANKS_KEY, 'yes'),
   };
 }
 

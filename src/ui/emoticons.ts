@@ -16,8 +16,9 @@ import { esc } from './html';
  * as text), before a space, the end or a sign. No lookbehind: Safari
  * before 16.4 can't parse it, and one such regex stopped the whole app on
  * iOS 16.3 (the D-10 screen, Olesia's iPhone 12 mini, 2026-11-21).
+ * «:з» with the Cyrillic з is Olesia's own, only in messages from her (COPY.md, 2026-11-29).
  */
-const EMOTICON = /(^|\s)(<3|>_<|\^_\^|\^\^|~\(˘▾˘~\)|[:;=]-?[)(]+|:[D3P])(?=$|\s|[.,!?…])/g;
+const EMOTICON = /(^|\s)(<3|>_<|\^_\^|\^\^|~\(˘▾˘~\)|[:;=]-?[)(]+|:[D3Pз])(?=$|\s|[.,!?…])/g;
 
 const span = (emoticon: string) => `<span class="emoticon" aria-hidden="true">${esc(emoticon)}</span>`;
 

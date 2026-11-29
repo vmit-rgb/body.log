@@ -25,6 +25,19 @@ export interface ToastMessage {
   readonly brief?: boolean;
   /** Words before the message, bold and in the error colour: «не збережено:» (Olesia, 2026-11-23). */
   readonly lead?: string;
+  /** A third-order link inside the text, after the message (the thanks: «залишити відгук», FIXES-1.3 item 18). */
+  readonly link?: ToastLink;
+  /** A paragraph after the link. A line break in `message` starts a paragraph too. */
+  readonly after?: string;
+  /** Taller than the others and read as a letter: the thanks from Olesia (FIXES-1.3 item 18). */
+  readonly letter?: boolean;
+  /** The person is done with it: closed it (×, a swipe, the 4 s) or followed its link. Not when another toast replaces it. */
+  readonly onDone?: () => void;
+}
+
+export interface ToastLink {
+  readonly label: string;
+  readonly href: string;
 }
 
 export interface ToastAction {
@@ -43,6 +56,8 @@ export interface Toast {
   screenChanged(): void;
   /** «вимкнути зникання повідомлень»: every toast stays until ×. */
   keep(on: boolean): void;
+  /** Runs once no toast is shown: at once, or after the current one goes (the thanks never covers another toast). */
+  whenFree(run: () => void): void;
 }
 
 /** How long a success or neutral toast stays (Olesia, 2026-11-14). */
@@ -59,9 +74,17 @@ export function undo(run: () => void): ToastAction {
 
 /** What a screen reader hears: the message whole, then the button's name. */
 function spoken(next: ToastMessage): string {
-  const message = withoutEmoticons(next.lead ? `${next.lead} ${next.message}` : next.message);
-  return next.action ? `${message}. ${next.action.label}` : message;
+  const message = withoutEmoticons(next.lead ? `${next.lead} ${next.message}` : next.message).replace(/\s*\n\s*/g, ' ');
+  const after = next.after ? ` ${withoutEmoticons(next.after)}` : '';
+  const link = next.link ? `. ${next.link.label}.` : '';
+  return next.action ? `${message}. ${next.action.label}` : `${message}${link}${after}`;
 }
+
+/** A toast in paragraphs: a line break in the message, a link or a paragraph after it. */
+const inParagraphs = (next: ToastMessage) => next.message.includes('\n') || next.link !== undefined || next.after !== undefined;
+
+/** A gap after a toast goes, before a waiting one comes: the hiding takes 240 ms. */
+const FREE_GAP_MS = 400;
 
 /** A focus that comes this soon after a finger or the mouse went down on the toast is the tap's own. */
 const TAP_FOCUS_MS = 1000;
@@ -214,12 +237,49 @@ export function mountToast(host: HTMLElement): Toast {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let settling: ReturnType<typeof setTimeout> | undefined;
   const held = { focus: false, pointer: false };
+  /** What waits for no toast to be shown (`whenFree`). */
+  const waiting: (() => void)[] = [];
+  let freeing: ReturnType<typeof setTimeout> | undefined;
 
   const timed = (message: ToastMessage) => !keepAll && !message.action && (!message.error || message.brief === true) && !message.stay;
 
   function write(next: ToastMessage): void {
     // innerHTML on the toast's own element, never a global document: the settle timer can fire after a test file's page is gone (it broke two deploys)
-    text.innerHTML = `${next.lead ? `<strong class="toast__lead">${esc(next.lead)}</strong> ` : ''}${emoticonsHtml(next.message)}`;
+    const lead = next.lead ? `<strong class="toast__lead">${esc(next.lead)}</strong> ` : '';
+    if (!inParagraphs(next)) {
+      text.innerHTML = `${lead}${emoticonsHtml(next.message)}`;
+      return;
+    }
+    // paragraphs are spans (a <p> can't hold a <p>); typeIn fades each one whole
+    const para = (html: string) => `<span class="toast__para">${html}</span>`;
+    const lines = next.message.split('\n').map((line, i) => para(`${i === 0 ? lead : ''}${emoticonsHtml(line)}`));
+    if (next.link) lines.push(para(`<a class="ctl btn btn--tertiary toast__link" href="${esc(next.link.href)}" target="_blank" rel="noopener noreferrer">${esc(next.link.label)}</a>`));
+    if (next.after) lines.push(para(emoticonsHtml(next.after)));
+    text.innerHTML = lines.join('');
+  }
+
+  /** The person followed the link: done with the toast, which stays until × anyway. */
+  text.addEventListener('click', (event) => {
+    if (!(event.target as Element | null)?.closest?.('.toast__link')) return;
+    finish(current);
+  });
+
+  /** `onDone` once per message. */
+  const finished = new WeakSet<ToastMessage>();
+  function finish(message: ToastMessage | null): void {
+    if (!message?.onDone || finished.has(message)) return;
+    finished.add(message);
+    message.onDone();
+  }
+
+  /** No toast is shown now: what waits comes after the gap, if nothing came meanwhile. */
+  function free(): void {
+    clearTimeout(freeing);
+    if (waiting.length === 0) return;
+    freeing = setTimeout(() => {
+      if (current !== null) return;
+      waiting.shift()?.();
+    }, FREE_GAP_MS);
   }
 
   /** Counts what is left of the 4 s, unless something holds the toast. */
@@ -250,6 +310,7 @@ export function mountToast(host: HTMLElement): Toast {
 
   /** Closes without running the action: ×, the 4 s, a swipe. */
   function close(leave: () => void = hide): void {
+    finish(current);
     current = null;
     clearTimeout(timer);
     timer = undefined;
@@ -257,6 +318,7 @@ export function mountToast(host: HTMLElement): Toast {
     held.focus = false;
     held.pointer = false;
     leave();
+    free();
   }
 
   function show(next: ToastMessage): void {
@@ -271,6 +333,7 @@ export function mountToast(host: HTMLElement): Toast {
     const cancels = next.action?.label === t('скасувати');
     button.classList.toggle('btn--destructive', cancels);
     button.classList.toggle('btn--tertiary', !cancels);
+    box.classList.toggle('toast--letter', next.letter === true);
     rise();
     typeIn(text);
     clearTimeout(settling);
@@ -340,6 +403,10 @@ export function mountToast(host: HTMLElement): Toast {
       if (keepAll === on) return;
       keepAll = on;
       if (current) startLife(timed(current));
+    },
+    whenFree(run) {
+      waiting.push(run);
+      if (current === null) free();
     },
   };
 }
