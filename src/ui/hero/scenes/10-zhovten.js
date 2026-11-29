@@ -1,77 +1,54 @@
-// «Шапка · жовтень v2» (Олеся + Нитка / AI), the жовтень header scene.
-// Copied unchanged from header-animations/10-zhovten.html in the workspace (2026-11-18);
-// only «function SCENE» became this export. The engine is ../engine.ts.
-/* Жовтень: ріка тече, листя потроху сиплеться з жовтого дерева. На горизонті інші жовті дерева. Під деревом геловінський гарбуз */
-export function scene(A){
-  const {S,rnd,reseed,pick,clamp,mix,snap,draw,glyph,dirChar,seg,poly}=A;
-  const Y1=[250,200,70], Y2=[240,150,50], YD=[170,120,50], TRUNK=[150,115,95], BANK=[170,150,110], WATER=[110,160,225];
-  const PUMP=[245,130,40], FACE=[255,220,120], STEM=[110,150,80];
-  let tree=[], land=[], pump=[], water=[], leaves=[], tips=[], hz;
-  function crown(arr,circles,col,a,id){
-    for(const [cx,cy,r] of circles){
-      const n=Math.ceil(r*2*Math.PI/(S.cw*0.6));
-      for(let i=0;i<n;i++){ const t=i/n*Math.PI*2; const rr=r*(1+0.07*Math.sin(t*6+cx)); const x=cx+Math.cos(t)*rr, y=cy+Math.sin(t)*rr*0.95;
-        if(circles.some(([ox,oy,or])=>(ox!==cx||oy!==cy)&&Math.hypot(x-ox,(y-oy)/0.95)<or*0.97)) continue;
-        const tang=Math.atan2(Math.cos(t)*0.95,-Math.sin(t)); let c=dirChar(tang); if(c==='_'&&Math.sin(t)<0) c='-'; if(c==='|') c=Math.cos(t)<0?'(':')'; if(Math.abs(Math.sin(t))>0.92&&Math.sin(t)<0) c=pick(['-','~','-']);
-        arr.push({x,y,c,col,a,z:3,id}); }
-      for(let k=0;k<r/S.cw*0.7;k++){ const an=rnd()*6.28, d=rnd()*r*0.7; arr.push({x:cx+Math.cos(an)*d,y:cy+Math.sin(an)*d*0.95,c:pick(['\'',',','`','.']),col:YD,a:a*0.55,z:1,id}); }
-      tips.push([cx,cy,r]);
-    }
-  }
-  function build(){
-    reseed(1010); tree=[]; land=[]; pump=[]; water=[]; tips=[];
-    const W=S.W,H=S.H; hz=H*0.50;
-    // horizon with a row of far yellow trees
-    for(let x=0;x<W;x+=S.cw*0.5) land.push({x,y:hz,c:'_',col:BANK,a:0.45});
-    const far=[]; for(let x=W*0.40;x<W+S.cw*4;x+=S.cw*(5+rnd()*4)) far.push([x,hz-S.ch*(1.8+rnd()*1.2),S.cw*(2+rnd()*1.3)]);
-    crown(land,far,YD,0.45,9);
-    // river: from the right edge at the horizon, winding down to the bottom
-    const rx=y=>{const u=(y-hz)/(H-hz); return W*(0.98-u*0.32)+Math.sin(u*5)*W*0.05;};
-    const rw=y=>S.cw*3+((y-hz)/(H-hz))**1.2*W*0.30;
-    A.rx=rx; A.rw=rw;
-    for(let y=hz+S.ch*0.5;y<H+S.ch;y+=S.ch*0.5){ const x=rx(y),w=rw(y),x2=rx(y+S.ch*0.5),w2=rw(y+S.ch*0.5);
-      land.push({x:x-w/2,y,c:dirChar(Math.atan2(S.ch*0.5,(x2-w2/2)-(x-w/2))),col:BANK,a:0.85,z:2});
-      land.push({x:x+w/2,y,c:dirChar(Math.atan2(S.ch*0.5,(x2+w2/2)-(x+w/2))),col:BANK,a:0.7,z:2}); }
-    for(let x=0;x<W;x+=S.cw) for(let y=hz+S.ch;y<H;y+=S.ch){ if(Math.abs(x-rx(y))<rw(y)/2+S.cw) continue; if(rnd()<0.1) land.push({x,y,c:pick(['\'',',','.']),col:YD,a:0.35}); }
-    land=snap(land);
-    // the big tree on the left: bushy crown of several clouds
-    crown(tree,[[W*0.12,H*0.22,S.cw*5.5],[W*0.25,H*0.15,S.cw*6],[W*0.36,H*0.28,S.cw*5],[W*0.07,H*0.40,S.cw*4.5],[W*0.21,H*0.36,S.cw*5]],Y1,0.95,0);
-    seg(tree,W*0.20,H*0.45,W*0.19,H*0.88,TRUNK,0.9,{z:2}); seg(tree,W*0.245,H*0.45,W*0.25,H*0.88,TRUNK,0.65,{z:2});
-    seg(tree,W*0.22,H*0.52,W*0.30,H*0.40,TRUNK,0.7,{z:2}); seg(tree,W*0.21,H*0.55,W*0.13,H*0.44,TRUNK,0.7,{z:2});
-    [[-2,'/'],[-1,'_'],[2,'_'],[3,'\\']].forEach(([dx,c])=>tree.push({x:W*0.22+dx*S.cw,y:H*0.88,c,col:TRUNK,a:0.7,z:2}));
-    tree=snap(tree);
-    // jack-o'-lantern under the tree
-    const px=W*0.36, py=H*0.82;
-    const P=['   _|_   ',' .-( )-. ','( /\\ /\\ )','(  ^^^  )',' `-...-` '];
-    P.forEach((row,r)=>{ for(let k=0;k<row.length;k++){ const ch=row[k]; if(ch===' ') continue;
-      const face=(r===2&&'/\\'.includes(ch))||(r===3&&ch==='^');
-      pump.push({x:px+(k-4)*S.cw,y:py+(r-2)*S.ch,c:ch,col:r===0?STEM:(face?FACE:PUMP),a:0.95,face}); } });
-    for(let i=0;i<80;i++) water.push({u:rnd(),o:rnd()-0.5,sp:0.04+rnd()*0.05,c:pick(['~','-','~',',']),a:0.4+rnd()*0.5});
-    leaves=[]; for(let i=0;i<8;i++) leaves.push(nl(true));
-  }
-  function nl(any){ const [cx,cy,r]=pick(tips.filter(t=>t[1]<S.H*0.45)); return {x:cx+(rnd()-0.5)*r, y:cy+(rnd()-0.3)*r*0.6, vx:0, vy:12, rot:rnd()*6, vr:(rnd()-0.5)*3, c:pick(['*',',','~','\'','%']), col:mix(Y1,Y2,rnd()), ph:rnd()*6.28, a:any?1:0, land:0}; }
-  function render(t,dt){
-    draw(land);
-    for(const w of water){
-      w.u+=w.sp*dt; if(w.u>1) w.u-=1;
-      const y=hz+S.ch*0.5+w.u*(S.H-hz), x=A.rx(y)+w.o*A.rw(y);
-      glyph(w.c,x+Math.sin(t*2+w.u*25)*S.cw*0.4,y,mix(WATER,[230,240,255],0.2+0.25*Math.sin(t*3+w.u*40)),w.a*clamp(w.u*6,0,1)*clamp((1-w.u)*8,0,1));
-    }
-    draw(tree,c=>c.id===0?{dx:Math.sin(t*0.6)*S.cw*0.4*clamp((S.H*0.5-c.y)/(S.H*0.4),0,1)}:null);
-    // pumpkin face flickers like a candle
-    const fl=0.75+0.15*Math.sin(t*7)+0.1*Math.sin(t*13.7);
-    draw(pump,c=>c.face?{a:fl}:null);
-    if(leaves.length<14 && rnd()<dt*0.9) leaves.push(nl(false));
-    for(const l of leaves){
-      if(l.land>0){ l.land+=dt; l.a-=dt*0.25; }
-      else {
-        l.a=Math.min(1,l.a+dt*1.5);
-        l.vx+=(8+Math.sin(t*0.4)*10-l.vx)*dt; l.x+=(l.vx+Math.sin(t*1.6+l.ph)*12)*dt; l.y+=(16+Math.cos(t*1.3+l.ph)*6)*dt; l.rot+=l.vr*dt;
-        if(l.y>S.H*0.86+Math.sin(l.ph)*S.ch*2){ l.land=0.01; l.rot=0; }
-      }
-      glyph(l.c,l.x,l.y,l.col,0.9*l.a,l.rot);
-    }
-    leaves=leaves.filter(l=>l.a>0&&l.x<S.W+S.cw);
-  }
-  return {build,render};
+/*
+ * body.log · шапка головної, серія ASCII v15: Геловін: місяць, ріка, жовте дерево, гарбуз і кіт (Олеся + Нитка / AI).
+ * Згенеровано з header-animations/v15/10-zhovten.html (2026-11-29); сцена дослівно, рушій — ../engine.js.
+ */
+
+export const SEED = 1010;
+
+/** @param {Record<string, any>} E the engine (../engine.js) */
+export function scene(E) {
+  const { W, HH, CW, CH, COLS, OX, X, R, mix, rgba, fbm, WIND, DRIFT, put, band, area, M, PS, pDraw, pSet, FS, rawLayer, disc, blob, grassF, makeTree, drawTree, crown, moonC, makeStars, drawStars, bumpy } = E;
+
+  // ===== жовтень: Геловін, схід місяця, ріка до глядача з місячною доріжкою, велике жовте дерево, гарбуз-ліхтар і чорний кіт, листя пливе рікою =====
+  const HZ=214,MOON={x:110,y:62,r:24},MC=[236,232,210],YEL=[230,180,60],OR=[240,130,30],FIRE=[255,210,110];
+  const PK={x:350,y:262,rx:34,ry:22},CAT={x:300,y:288};
+  const RAW=rawLayer(g=>{const gr=g.createLinearGradient(0,0,0,HZ);gr.addColorStop(0,'#1c1838');gr.addColorStop(1,'#3a3460');g.fillStyle=gr;g.fillRect(0,0,W,HZ);
+    blob(g,MOON.x,MOON.y,110,[200,200,240],.25);const gg=g.createLinearGradient(0,HZ,0,FS);gg.addColorStop(0,'#2a2440');gg.addColorStop(1,'rgba(16,14,24,0)');g.fillStyle=gg;g.fillRect(0,HZ,W,FS-HZ)});
+  const PGLOW=rawLayer(g=>{blob(g,PK.x-20,PK.y+4,100,OR,.5);blob(g,PK.x,PK.y,40,FIRE,.45)});
+  // ріка від обрію до глядача, звивається вниз ліворуч
+  const rivC=y=>{const p=(y-HZ)/(FS+40-HZ);return 205-p*120+Math.sin(p*5)*22},rivW=y=>6+(y-HZ)*.42;
+  const inRiv=(x,y)=>y>HZ+3&&Math.abs(x-rivC(y))<rivW(y);
+  const STARS=makeStars(50,0,HZ-40,(x,y)=>Math.hypot(x-MOON.x,y-MOON.y)<50);
+  const TREE1=makeTree(300,316,{len:70,w:20,depth:3,n0:3,spread0:.55,ang:.04});
+  const CR=[{x:268,y:150,rx:40,ry:28},{x:330,y:140,rx:44,ry:30},{x:296,y:104,rx:40,ry:26},{x:356,y:96,rx:30,ry:22},{x:240,y:112,rx:26,ry:20},{x:378,y:168,rx:28,ry:20}].map(c=>Object.assign(c,{ph:R()*6,alt:'*'}));
+  const lv=[];const newLv=()=>({x:250+R()*120,y:110+R()*60,vy:16+R()*10,ph:R()*6,ch:'&',k:0,col:R()<.5?YEL:OR,mode:0});for(let k=0;k<6;k++){const l=newLv();l.y+=R()*100;lv.push(l)}PS.push(...lv);
+  const SCENE={
+  raw(t){X.drawImage(RAW,0,0,W,HH);disc(X,MOON.x,MOON.y,MOON.r+5,[210,208,230],.3);X.globalAlpha=.85+.15*Math.sin(t*7)*Math.sin(t*2.3);X.drawImage(PGLOW,0,0,W,HH);X.globalAlpha=1},
+  cells(t,dt){const wd=WIND(t),dr=DRIFT(t);
+    drawStars(STARS,t);moonC(MOON.x,MOON.y,MOON.r,MC);
+    // жовта лісосмуга на обрії
+    const belt=x=>-bumpy(x,4)+HZ-13+5*Math.sin(x*.07)+4*Math.sin(x*.19+1)+2*Math.abs(Math.sin(x*.41));
+    band(HZ-56,HZ+3,(i,x,y)=>{const tp=belt(x);if(y<tp-CH*.5)return;const top=y<tp+CH*.5,v=fbm(x*.07,y*.1);put(i,M.FOREST,v,top?3:0,mix([90,70,50],YEL,top?.7:v*.4),top?.8:.34+v*.32)});
+    grassF(t,HZ+4,FS+40,{th:.42,c1:[90,80,50],c2:[200,160,80],a:.26,skip:(x,y)=>inRiv(x,y)||((x-PK.x)/(PK.rx+14))**2+((y-PK.y)/(PK.ry+12))**2<1||((x-CAT.x)/30)**2+((y-CAT.y+6)/32)**2<1});
+    // ріка: місячна доріжка, течія до глядача
+    area(HZ+3,FS+40,inRiv,(i,x,y)=>{const d=Math.abs(x-rivC(y))/rivW(y),edge=d>.8,v=fbm(x*.06,(y-t*dr*1.5)*.2),path=Math.max(0,1-Math.abs(x-(MOON.x+ (rivC(y)-MOON.x)*.6))/30);
+      if(edge){put(i,M.GLYPH,0,0,[150,140,160],.45,x<rivC(y)?'(':')');return}if(v<.38&&path<.2)return;put(i,M.WATER,v+.1,0,mix([80,90,140],MC,path*.8+v*.2),.25+v*.35+path*.35)});
+    // дерево: стовбур і жовта крона групами
+    const sw=y=>(wd*3+Math.sin(t*1.2)*.8)*Math.pow(Math.max(0,316-y)/200,2);
+    drawTree(TREE1,sw,(x,y,e,side)=>[e?(side===1?[170,140,110]:[110,90,70]):[80,64,50],e?.85:.4]);
+    crown(CR,t,sw,(v,lt,e)=>[mix(mix([150,100,30],YEL,e?.8:v),[255,230,150],lt*.3),e?.75:.45+lt*.45]);
+    // гарбуз-ліхтар: ребра дужками, обличчя світиться
+    area(PK.y-PK.ry,PK.y+PK.ry,(x,y)=>((x-PK.x)/PK.rx)**2+((y-PK.y)/PK.ry)**2<1,(i,x,y)=>{const nx=(x-PK.x)/PK.rx,ny=(y-PK.y)/PK.ry,rr=Math.hypot(nx,ny);if(rr>.78){const an=Math.atan2(ny*PK.ry,nx*PK.rx),sn=Math.sin(an),cs=Math.cos(an);put(i,M.GLYPH,0,0,[255,170,60],1,sn<-.75?'_':sn>.75?'-':Math.abs(sn)<.45?(cs<0?'(':')'):(sn<0?(cs<0?'/':'\\'):(cs<0?'\\':'/')));return}const edge=Math.abs(nx)>.55;put(i,M.GLYPH,0,0,edge?[230,120,30]:[200,96,24],.9,edge?(nx<0?'(':')'):Math.abs(nx)<.15?'|':nx<0?'(':')')});
+    {const r=Math.floor(PK.y/CH),c=Math.floor((PK.x-OX)/CW),fl=.85+.15*Math.sin(t*9),F2=[255,240,160];[[-3,'/'],[-2,'\\'],[2,'/'],[3,'\\']].forEach(([k,ch])=>put((r-1)*COLS+c+k,M.LIGHT,1,0,F2,fl,ch));put(r*COLS+c,M.LIGHT,1,0,F2,fl,'^');[-3,-2,-1,0,1,2,3].forEach(k=>put((r+1)*COLS+c+k,M.LIGHT,1,0,F2,fl,k%2?'^':'v'));put(Math.floor((PK.y-PK.ry-4)/CH)*COLS+c,M.GLYPH,0,0,[90,130,50],.9,'|')}
+    // чорний кіт сидить нижче перед гарбузом: темний силует на його світлі, правий край підсвічений
+    {const r=Math.floor(CAT.y/CH),c=Math.floor((CAT.x-OX)/CW),D=[14,10,20],RIM=[255,180,80],DIM=[190,170,230],E=[200,230,90],tl=Math.sin(t*1.3);
+      const cat=[[-2,-3,'/',0],[-1,-3,'\\',0],[1,-3,'/',1],[2,-3,'\\',1],[-2,-2,'(',0],[2,-2,')',1],[-2,-1,'(',0],[2,-1,')',1],[-3,0,'/',0],[3,0,'\\',1],[-3,1,'(',0],[3,1,')',1],[-2,2,'_',0],[-1,2,'_',0],[0,2,'_',0],[1,2,'_',1],[2,2,'_',1],[4,2,tl>0?'~':'_',1],[5,1,tl>0?')':'~',1]];
+      for(let dr2=-2;dr2<=1;dr2++)for(let dc=-2;dc<=2;dc++){if(dr2<0&&Math.abs(dc)>1)continue;put((r+dr2)*COLS+c+dc,M.GLYPH,0,0,D,.95,'#')}
+      for(const [dc,dr2,ch,rim] of cat)put((r+dr2)*COLS+c+dc,M.GLYPH,0,0,rim?RIM:DIM,.9,ch);
+      const bl=Math.sin(t*.8)>-.95;put((r-2)*COLS+c-1,M.GLYPH,0,0,E,bl?.95:.05,'o');put((r-2)*COLS+c+1,M.GLYPH,0,0,E,bl?.95:.05,'o')}
+  },
+  parts(t,dt){const wd=WIND(t);for(const l of lv){l.k+=dt;if(l.mode===0){l.y+=l.vy*dt;l.x+=(Math.sin(t*1.4+l.ph)*16-8+wd*8)*dt;if(l.k>.4){l.k=0;const q="&%*'";pSet(l,q[(q.indexOf(l.ch)+1)%4])}
+      if(l.y>HZ+8&&inRiv(l.x,l.y))l.mode=1;else if(l.y>HZ+40)Object.assign(l,newLv(),{pch:'',pf:1})}else{l.y+=14*dt;l.x=rivC(l.y)+Math.sin(l.ph)*rivW(l.y)*.5;if(l.y>FS)Object.assign(l,newLv(),{pch:'',pf:1})}pDraw(l,.92)}}};
+
+  return SCENE;
 }

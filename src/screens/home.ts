@@ -37,9 +37,10 @@ import type { FoodControls } from '../food/food-controls';
  * `navigation` 189:6897; `button/to-top` 288:10620). Stage 5a: the frame of
  * the screen; 5b: the inside of the sections (home/sections.ts, home/controls.ts);
  * the calendar comes in 5c.
- * The header (Olesia, 2026-11-18): the month's ASCII scene (ui/hero-scene.ts)
- * in a 400 px block, nothing over it; the phrase stands in the empty 90 px at
- * its bottom. The block hides «Політ символів» and fades into it below.
+ * The header (Olesia, 2026-11-18; v15 2026-11-29): the month's ASCII scene
+ * (ui/hero-scene.ts), its whole 430 × 460 frame scaled to the width, nothing
+ * over it; the phrase stands on the calm bottom of the frame. The block hides
+ * «Політ символів» and fades into it below.
  * Texts from the settings are set as text, never as HTML.
  */
 
