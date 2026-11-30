@@ -39,19 +39,19 @@ If they choose russian: talk in russian; the next message only asks whether the 
 ## Otherwise: a new setup
 
 ### Step 1. What the app can do
-One message: one line that this is not medical advice and everything can be changed later; then the list below, translated, under three short headings, with the numbers as they are; then ask for the numbers they want, e.g. "1, 5". Keep the items this short; no other examples or explanations. Not sure? Suggest starting with 1–2 items; the rest can be turned on later.
+One message: one line that this is not medical advice and everything can be changed later; then the list below, translated (in Ukrainian the headings are «рух», «стан», «дрібниці», item 8 is «фрази на головній»), under three short headings, with the numbers as they are; then ask for the numbers they want, e.g. "1, 5". Keep the items this short; no other examples or explanations. Not sure? Suggest starting with 1–2 items; the rest can be turned on later.
 
 movement
 1. morning warm-up
-2. short daytime warm-up
+2. a short warm-up during the day
 3. workout: weight, reps, sets
 4. walks, cycling, swimming
-state
-5. well-being: pain, blood pressure, pulse, notes
+how you feel
+5. wellbeing: pain, blood pressure, pulse, notes
 6. food
 small things
 7. weekly goal
-8. phrases on the home screen
+8. phrases on home
 9. colour
 
 ### Step 2. Limitations and accessibility (always ask; answering is optional)
