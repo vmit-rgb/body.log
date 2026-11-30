@@ -50,7 +50,9 @@ state
 5. well-being: pain, blood pressure, pulse, notes
 6. food
 small things
-7. weekly goal | 8. phrases on the home screen | 9. colour
+7. weekly goal
+8. phrases on the home screen
+9. colour
 
 ### Step 2. Limitations and accessibility (always ask; answering is optional)
 Say briefly: this is not a programme from a specialist; you can make mistakes; the AI service sees what they tell you, so diagnosis names are optional. Ask whether to take anything into account: pain, injuries, surgeries, dizziness, blood pressure, pregnancy, movement limitations; time, place, equipment, need for quiet. "Nothing" and "I'd rather not say" are fine.
