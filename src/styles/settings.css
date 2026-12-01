@@ -35,8 +35,8 @@
 .settings__group {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-items);
-  padding: var(--gap-inner) 0 var(--gap-items);
+  gap: var(--gap-group);
+  padding: var(--gap-inner) 0 var(--gap-group);
 }
 .settings__group-title {
   padding: 0 var(--pad-screen-x);
@@ -51,7 +51,12 @@
   background: var(--surface);
 }
 .st-part__heading .accordion {
-  padding: 0 var(--gap-section) var(--gap-micro) var(--gap-group);
+  padding: var(--gap-items) var(--gap-section) var(--gap-group) var(--gap-group);
+}
+/* no line under the title: the same room above and below it */
+.st-part__heading .accordion:is([aria-expanded='true'], :not(:has(> .accordion__meta:not([hidden], :empty)))) {
+  row-gap: 0;
+  padding-bottom: var(--gap-items);
 }
 /* open: the frame runs round the whole part, its trigger and its body (Olesia, MY-FIXES) */
 .st-part:has(> .st-part__heading [aria-expanded='true']) {

@@ -60,7 +60,7 @@
   --sec-head: rgb(var(--accent-rgb) / 65%);
 
   /*
-   * Spacing sits on a 4 px grid. Between blocks: 24 px on home, in the menu and settings,
+   * Spacing sits on a 4 px grid. Between blocks: 16 px the sections of home and settings, 24 px the menu and what is round the sections,
    * 48 px the pages. Boxes: a section 24 / 16 / 36, a card 16, a box in a section 8 / 8 / 12
    * (one that starts with a --tap high row has 0 on top: the row brings its own air).
    */

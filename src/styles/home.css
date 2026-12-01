@@ -1,6 +1,6 @@
 /*
- * Home (Figma screen/home-default 73:2601): the hero, the sections 24 px
- * apart, the footer; the fixed bottom bar (navigation 189:6897) and
+ * Home (Figma screen/home-default 73:2601): the hero, the sections 16 px
+ * apart (24 px to the phrase and to the calendar), the footer; the fixed bottom bar (navigation 189:6897) and
  * «вгору» (button/to-top 288:10620).
  */
 .home {
@@ -129,7 +129,7 @@
 .home__sections {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-section);
+  gap: var(--gap-group);
 }
 .home-section {
   border-top: var(--stroke-4) solid var(--accent);
