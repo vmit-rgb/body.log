@@ -84,21 +84,21 @@
   --fg-pressed: var(--on-accent);
   --fill-disabled: var(--disabled);
   --fg-disabled: var(--disabled-on);
-  padding: 8px;
+  padding: var(--gap-items);
   font-size: calc(17px * var(--text-scale));
   font-stretch: 94%;
-  line-height: 1.3;
+  line-height: var(--lh-17);
 }
 .btn--secondary {
   --ring-0: var(--accent);
   --ring-w-0: var(--stroke-2);
   --ring-pressed: var(--muted);
   --ring-disabled: var(--disabled);
-  padding: 8px 16px;
+  padding: var(--gap-items) var(--gap-group);
   border-radius: var(--radius-pill);
   font-size: calc(14px * var(--text-scale));
   font-stretch: 98%;
-  line-height: 1.3;
+  line-height: var(--lh-14);
 }
 /* «скасувати» is red everywhere it drops what was begun (Olesia, 2026-11-19); a framed one keeps its frame, in red */
 .btn--secondary.btn--cancel {
@@ -111,11 +111,11 @@
 .btn--tertiary,
 .btn--destructive {
   --ring-w-hover: 0px;
-  padding: 8px 0;
+  padding: var(--gap-items) 0;
   border-radius: var(--radius-pill);
   font-size: calc(12px * var(--text-scale));
   font-stretch: 100%;
-  line-height: 1.3;
+  line-height: var(--lh-12);
 }
 .btn--destructive {
   --fg-0: var(--err);
@@ -140,8 +140,8 @@
 /* ---- icons and button/icon (73:2528) ---- */
 .icon {
   display: block;
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   flex: none;
 }
 .icon-btn {
@@ -154,7 +154,7 @@
   --ring-w-0: var(--stroke-1);
   --ring-pressed: var(--muted);
   --ring-disabled: var(--disabled);
-  padding: 8px;
+  padding: var(--gap-items);
 }
 /* secondary has no frame: hover makes the glyph bolder, as in Figma */
 .icon-btn--secondary {
@@ -177,10 +177,10 @@
 .tab {
   --fg-alpha-pressed: 100%;
   --weight-hover: 600;
-  padding: 8px;
+  padding: var(--gap-items);
   font-size: calc(17px * var(--text-scale));
   font-stretch: 94%;
-  line-height: 1.3;
+  line-height: var(--lh-17);
   text-align: center;
   text-decoration: underline;
   text-underline-position: from-font;
@@ -211,7 +211,7 @@
   justify-content: flex-start;
   font-size: calc(17px * var(--text-scale));
   font-stretch: 94%;
-  line-height: 1.3;
+  line-height: var(--lh-17);
 }
 .checkbox:has(.checkbox__input:focus-visible) {
   --fg-0: var(--accent);
@@ -240,8 +240,8 @@
   display: block;
   width: 100%;
   min-width: 200px;
-  min-height: calc(var(--tap) + 1.3em * 2);
-  padding: 8px;
+  min-height: calc(var(--tap) + var(--lh-17) * 2);
+  padding: var(--gap-items);
   border: 0;
   border-radius: 0;
   background: var(--surface);
@@ -251,7 +251,7 @@
   font-size: calc(17px * var(--text-scale));
   font-weight: 420;
   font-stretch: 94%;
-  line-height: 1.3;
+  line-height: var(--lh-17);
   resize: vertical;
   -webkit-user-select: text;
   user-select: text;
@@ -308,7 +308,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   content: '';
   position: absolute;
   right: 4px;
-  bottom: 6px;
+  bottom: 4px;
   width: 12px;
   height: 12px;
   background: var(--muted);
@@ -354,7 +354,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   font-size: calc(20px * var(--text-scale));
   font-weight: var(--part-weight);
   font-stretch: 90%;
-  line-height: 1.3;
+  line-height: var(--lh-20);
 }
 .number__slash {
   color: var(--disabled);
@@ -364,7 +364,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   flex: none;
   width: calc(var(--chars) * 1ch);
   min-width: 0;
-  height: 1.3em;
+  height: var(--lh-17);
   margin: 0;
   padding: 0;
   border: 0;
@@ -377,7 +377,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   font-size: calc(17px * var(--text-scale));
   font-weight: 420;
   font-stretch: 94%;
-  line-height: 1.3;
+  line-height: var(--lh-17);
   -webkit-user-select: text;
   user-select: text;
 }
@@ -387,6 +387,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
 .number__unit {
   color: var(--unit);
   font-size: calc(12px * var(--text-scale));
+  line-height: var(--lh-12);
   font-weight: var(--unit-weight);
   font-stretch: 100%;
   white-space: nowrap;
@@ -436,6 +437,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
 .unit {
   color: var(--muted);
   font-size: calc(12px * var(--text-scale));
+  line-height: var(--lh-12);
   font-weight: 420;
   font-stretch: 100%;
 }
@@ -454,7 +456,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   width: 100%;
   min-width: 200px;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--gap-items);
   text-decoration: none;
 }
 .accordion__title {
@@ -485,12 +487,13 @@ input.field:not(:focus):not([aria-invalid='true']) {
   --ring-disabled: var(--disabled);
   --weight-0: 700;
   --weight-hover: 700;
-  padding: 4px 16px 8px;
+  /* every + / − on one line: its centre 48 px from the screen's edge */
+  padding: var(--gap-micro) var(--gap-section) var(--gap-items) var(--gap-group);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   font-size: calc(29px * var(--text-scale));
   font-stretch: 80%;
-  line-height: 1.3;
+  line-height: var(--lh-29);
 }
 .accordion--section:is(:disabled, [aria-disabled='true']) {
   --ring-w-0: var(--stroke-1);
@@ -506,10 +509,10 @@ input.field:not(:focus):not([aria-invalid='true']) {
   display: inline-grid;
   grid-template: 'title icon' auto 'meta meta' auto / 1fr auto;
   align-items: center;
-  padding: 0 0 4px 4px;
+  padding: 0 var(--gap-items) var(--gap-micro) 0;
   font-size: calc(24px * var(--text-scale));
   font-stretch: 90%;
-  line-height: 1.3;
+  line-height: var(--lh-24);
 }
 .accordion--group .accordion__title {
   grid-area: title;
@@ -521,6 +524,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   grid-area: meta;
   color: var(--ink);
   font-size: calc(14px * var(--text-scale));
+  line-height: var(--lh-14);
   font-weight: 420;
   font-stretch: 98%;
 }
@@ -533,7 +537,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
   --ring-disabled: var(--disabled);
   --weight-0: 420;
   --weight-hover: 720;
-  padding: 0 0 0 4px;
+  padding: 0;
   line-height: 1.3;
 }
 .accordion--paragraph:is(:disabled, [aria-disabled='true']),
@@ -541,12 +545,14 @@ input.field:not(:focus):not([aria-invalid='true']) {
   --ring-w-0: var(--stroke-5);
 }
 .accordion--paragraph {
-  padding-bottom: 4px;
+  padding-bottom: var(--gap-micro);
   font-size: calc(14px * var(--text-scale));
+  line-height: var(--lh-14);
   font-stretch: 98%;
 }
 .accordion--mini {
   font-size: calc(12px * var(--text-scale));
+  line-height: var(--lh-12);
   font-stretch: 100%;
 }
 .accordion--paragraph .icon {
@@ -554,8 +560,8 @@ input.field:not(:focus):not([aria-invalid='true']) {
   height: 16px;
 }
 .accordion--mini .icon {
-  width: 12.5px;
-  height: 12.5px;
+  width: 12px;
+  height: 12px;
 }
 
 /* ---- toast/saved (206:3756): screen-wide, above the bottom bar ---- */
@@ -583,7 +589,7 @@ body:has(.bar:not(.bar--hidden)) .toast {
   max-width: var(--content-max);
   min-height: var(--tap);
   margin: 0 auto;
-  padding: 4px var(--pad-screen-x);
+  padding: var(--gap-micro) var(--pad-screen-x);
 }
 .toast__check {
   color: var(--accent);
@@ -602,13 +608,13 @@ body:has(.bar:not(.bar--hidden)) .toast {
  */
 .toast--letter .toast__inner {
   align-items: flex-start;
-  padding-block: 16px;
+  padding-block: var(--gap-group);
 }
 .toast--letter .toast__message {
   display: flex;
   flex-direction: column;
   gap: var(--gap-items);
-  padding-top: 4px;
+  padding-top: var(--gap-micro);
 }
 .toast__para {
   display: block;

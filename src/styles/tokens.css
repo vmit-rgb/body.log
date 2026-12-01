@@ -59,9 +59,14 @@
   --line: rgb(var(--accent-rgb) / 85%);
   --sec-head: rgb(var(--accent-rgb) / 65%);
 
-  --gap-nano: 2px;
+  /*
+   * Spacing sits on a 4 px grid. Between blocks: 8 px home sections, 24 px menu and settings,
+   * 48 px the pages. Boxes: a section 24 / 16 / 36, a card 16, a box in a section 8 / 8 / 12
+   * (one that starts with a --tap high row has 0 on top: the row brings its own air).
+   */
   --gap-micro: 4px;
   --gap-items: 8px;
+  --gap-inner: 12px;
   --gap-group: 16px;
   --gap-section: 24px;
   --gap-huge: 48px;
@@ -69,8 +74,8 @@
   --pad-screen-x: 16px;
   --pad-screen-bottom: 40px;
   --pad-bottom-bar: 80px;
-  /* the bottom bar without the safe area: 8 px + ≡ 75 px */
-  --bar-h: 83px;
+  /* the bottom bar without the safe area: 8 px + ≡ 72 px */
+  --bar-h: 80px;
   --content-max: 560px;
   --radius-pill: 999px;
 
@@ -85,6 +90,19 @@
 
   --tap: 48px;
   --text-scale: 1;
+
+  /* a line of text by its font size, on the 4 px grid */
+  --lh-12: 16px;
+  --lh-14: 20px;
+  --lh-17: 24px;
+  --lh-20: 28px;
+  --lh-24: 32px;
+  --lh-29: 40px;
+  --lh-35: 44px;
+  --lh-42: 52px;
+  --lh-50: 60px;
+  /* «[ ]»: three characters of the 17 px mono font at its 94 % width */
+  --checkbox-w: calc(17px * var(--text-scale) * 0.582 * 3);
 
   --font: 'Noto Sans Mono', ui-monospace, 'DejaVu Sans Mono', monospace;
 }
@@ -119,6 +137,15 @@
 
 :root[data-larger-text] {
   --text-scale: 1.2;
+  --lh-12: 20px;
+  --lh-14: 24px;
+  --lh-17: 28px;
+  --lh-20: 32px;
+  --lh-24: 40px;
+  --lh-29: 44px;
+  --lh-35: 52px;
+  --lh-42: 60px;
+  --lh-50: 72px;
 }
 :root[data-larger-targets] {
   --tap: 56px;

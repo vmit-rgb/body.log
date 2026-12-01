@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: var(--gap-section);
   min-width: 0;
-  padding: var(--gap-items) var(--pad-screen-x);
+  padding: var(--gap-items) var(--pad-screen-x) var(--gap-inner);
   border-top: var(--stroke-5) solid var(--accent);
   border-bottom: var(--stroke-5) solid var(--accent);
 }
@@ -84,6 +84,7 @@
   width: 100%;
   padding-left: 0;
   font-size: calc(20px * var(--text-scale));
+  line-height: var(--lh-20);
   text-align: left;
 }
 .day-block__title {
@@ -131,7 +132,7 @@
 .day-check {
   display: flex;
   align-items: center;
-  gap: var(--gap-group);
+  gap: var(--gap-items);
   min-height: max(48px, var(--tap));
 }
 .day-check__box {
@@ -173,8 +174,8 @@
 }
 .search__field > .icon {
   flex: none;
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
 }
 .search__input {
   flex: 1;
@@ -186,6 +187,7 @@
   color: var(--ink);
   font: inherit;
   font-size: calc(17px * var(--text-scale));
+  line-height: var(--lh-17);
   font-weight: 420;
   font-stretch: 94%;
 }
@@ -297,7 +299,7 @@
   place-items: center;
   min-width: 20px;
   height: 20px;
-  padding: 0 4px;
+  padding: 0 var(--gap-micro);
   border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--on-accent);

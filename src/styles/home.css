@@ -9,7 +9,7 @@
   gap: var(--gap-section);
   max-width: var(--content-max);
   margin: 0 auto;
-  padding-bottom: calc(var(--pad-bottom-bar) + 24px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--pad-bottom-bar) + var(--gap-section) + env(safe-area-inset-bottom));
 }
 
 /*
@@ -73,7 +73,7 @@
   display: flex;
   align-items: flex-end;
   height: calc(var(--hero-h) * 124 / 460);
-  padding-bottom: 12px;
+  padding-bottom: var(--gap-inner);
 }
 .home__fade {
   position: absolute;
@@ -154,7 +154,7 @@
 /* closed: the hint in a strip under the title (activity/section collapsed 143:3998) */
 .home-section__hint {
   margin: 0;
-  padding: 8px var(--pad-screen-x) 12px;
+  padding: var(--gap-items) var(--pad-screen-x) var(--gap-inner);
   background: var(--panel);
 }
 .home-section:has(> .home-section__heading [aria-expanded='true']) > .home-section__hint {
@@ -174,7 +174,7 @@
   align-items: flex-start;
   justify-content: space-between;
   column-gap: var(--gap-items);
-  padding: 8px max(var(--pad-screen-x), (100% - var(--content-max)) / 2 + var(--pad-screen-x)) max(8px, env(safe-area-inset-bottom));
+  padding: var(--gap-items) max(var(--pad-screen-x), (100% - var(--content-max)) / 2 + var(--pad-screen-x)) max(var(--gap-items), env(safe-area-inset-bottom));
   background: var(--bg);
   box-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px 2px rgb(0 0 0 / 15%);
 }
@@ -187,19 +187,19 @@
   }
 }
 .bar__menu {
-  min-width: 75px;
-  min-height: 75px;
+  min-width: 72px;
+  min-height: 72px;
 }
 .bar__menu .icon {
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
 }
 .bar__right {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-end;
-  gap: var(--gap-nano);
+  gap: var(--gap-micro);
   align-self: stretch;
 }
 .bar__goal {
@@ -236,7 +236,7 @@
 }
 .bar[data-fit] .bar__goal {
   grid-area: goal;
-  padding: 0 0 8px 8px;
+  padding: 0 0 var(--gap-items) var(--gap-items);
   text-align: end;
 }
 .bar[data-fit] .date-nav {
@@ -249,7 +249,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 :root[data-mirrored] .bar[data-fit] .bar__goal {
-  padding: 0 8px 8px 0;
+  padding: 0 var(--gap-items) var(--gap-items) 0;
   text-align: start;
 }
 :root[data-mirrored] .bar[data-fit] .date-nav {

@@ -30,7 +30,7 @@
   gap: var(--gap-group);
   width: 100%;
   min-height: var(--tap);
-  padding: 8px;
+  padding: var(--gap-items);
   background: var(--sunk);
   text-align: left;
 }
@@ -114,7 +114,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-items);
-  padding: var(--gap-items);
+  padding: var(--gap-items) var(--gap-items) var(--gap-inner);
   background: var(--surface);
 }
 .food-row__head {
@@ -229,7 +229,7 @@
   align-items: flex-start;
   width: 100%;
   min-height: var(--tap);
-  padding: 8px 0;
+  padding: var(--gap-items) 0;
   border-bottom: var(--stroke-4) solid var(--sunk);
   text-align: left;
   overflow-wrap: anywhere;
@@ -246,7 +246,7 @@
   align-items: stretch;
   gap: var(--gap-micro);
   height: 132px;
-  padding-top: 18px;
+  padding-top: 20px;
 }
 .food-bars__day {
   position: relative;
@@ -258,7 +258,7 @@
 }
 .food-bars__kcal {
   position: absolute;
-  top: -18px;
+  top: -20px;
   white-space: nowrap;
 }
 .food-bars__group {
@@ -287,8 +287,8 @@
   background: color-mix(in srgb, var(--muted) 45%, transparent);
 }
 .food-bars__x {
-  height: 18px;
-  line-height: 18px;
+  height: 20px;
+  line-height: 20px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -310,7 +310,7 @@
 .food-bars__tick {
   position: absolute;
   right: 0;
-  bottom: calc(18px + (100% - 36px) * var(--at));
+  bottom: calc(20px + (100% - 40px) * var(--at));
   color: var(--muted);
   line-height: 1;
   transform: translateY(50%);
@@ -319,8 +319,8 @@
 .food-bars__ref {
   position: absolute;
   right: 0;
-  /* the bars stand between the kcal row (18 px) and the day labels (18 px) */
-  bottom: calc(18px + (100% - 36px) * var(--at));
+  /* the bars stand between the kcal row (20 px) and the day labels (20 px) */
+  bottom: calc(20px + (100% - 40px) * var(--at));
   left: 0;
   pointer-events: none;
 }
@@ -342,14 +342,14 @@
   display: inline-block;
   width: 10px;
   height: 10px;
-  margin-right: 4px;
+  margin-right: var(--gap-micro);
 }
 
 /* ---- card: the time of meals ---- */
 .food-times {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--gap-micro);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -358,14 +358,14 @@
   display: grid;
   grid-template-columns: 3.5em 1fr;
   align-items: center;
-  min-height: 18px;
+  min-height: 20px;
 }
 .food-times__day {
   color: var(--muted);
 }
 .food-times__line {
   position: relative;
-  height: 18px;
+  height: 20px;
   border-bottom: 1px solid var(--sunk);
 }
 .food-times__dot {
@@ -387,7 +387,7 @@
 /* «мої страви»: five dishes in sight, then a scroll; no frame (Olesia, 2026-11-23) */
 .food-dishes {
   /* a dish: its name and the line under it, 8 px above and below */
-  max-height: calc(5 * (16px + 40px * var(--text-scale)));
+  max-height: calc(5 * (16px + var(--lh-17) + var(--lh-14)));
   overflow-y: auto;
   overscroll-behavior: contain;
 }

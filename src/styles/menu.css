@@ -6,7 +6,7 @@
 .page {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding-bottom: calc(var(--pad-bottom-bar) + 24px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--pad-bottom-bar) + var(--gap-section) + env(safe-area-inset-bottom));
 }
 .menu {
   display: flex;
@@ -22,7 +22,7 @@
 .menu__top {
   display: flex;
   align-items: center;
-  padding: 8px var(--pad-screen-x);
+  padding: var(--gap-items) var(--pad-screen-x);
 }
 /* «укр / eng» on the right of the same row; no glass of its own here (the first screens keep theirs) */
 .menu__top .lang {
@@ -33,12 +33,12 @@
   backdrop-filter: none;
 }
 .menu__theme {
-  min-width: 75px;
-  min-height: 75px;
+  min-width: 72px;
+  min-height: 72px;
 }
 .menu__theme .icon {
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
 }
 
 .menu__content {
@@ -61,10 +61,11 @@
   width: 100%;
   min-height: max(48px, var(--tap));
   font-size: calc(14px * var(--text-scale));
+  line-height: var(--lh-14);
   font-stretch: 98%;
 }
 .menu__link {
-  padding: 8px;
+  padding: var(--gap-items);
 }
 .menu__help {
   border-radius: var(--radius-pill);
@@ -87,6 +88,7 @@
   margin: 0;
 }
 .faq__question {
+  margin: 0;
   font: inherit;
 }
 .news__entry {
@@ -112,6 +114,10 @@
 .news {
   gap: var(--gap-group);
 }
+/* + / − on the line of the sections' ones */
+.faq .accordion--paragraph {
+  padding-right: var(--gap-items);
+}
 /* the questions sit close: each is --tap high anyway (Olesia, 2026-11-21) */
 .faq {
   gap: 0;
@@ -124,6 +130,12 @@
 }
 .faq__item p {
   margin: 0;
+}
+/* air between an open answer and the next question; inside the paragraph, so folding clips it without a jump */
+.faq__item p::after {
+  content: '';
+  display: block;
+  height: 12px;
 }
 .faq__item p[hidden] {
   display: none;
