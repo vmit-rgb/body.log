@@ -131,12 +131,3 @@
 .faq__item p {
   margin: 0;
 }
-/* air between an open answer and the next question; inside the paragraph, so folding clips it without a jump */
-.faq__item p::after {
-  content: '';
-  display: block;
-  height: 4px;
-}
-.faq__item p[hidden] {
-  display: none;
-}

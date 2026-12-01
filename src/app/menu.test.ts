@@ -35,7 +35,7 @@ function start(diary: Diary = WITH_A_DAY): void {
     toast: mountToast(document.body),
     onDiary: () => {},
     today: () => TODAY,
-    sections: sectionMemory(localStorage),
+    sections: sectionMemory(localStorage, () => 'today'),
     whenHidden: () => {},
     ...fake.env,
   });
@@ -236,7 +236,7 @@ describe('«що нового» and «як користуватись»', () => 
   it('shows what is new, newest on top', () => {
     tap('що нового в застосунку');
     expect(heading()).toBe('що нового');
-    expect(host.querySelectorAll('.news__entry')).toHaveLength(9);
+    expect(host.querySelectorAll('.news__entry')).toHaveLength(2);
     expect(host.querySelector('.news__entry h2')!.textContent).toContain('бета 1.3.1 | 01.12.2026');
     // the name in bold and the accent, the emoticon in the accent and bold (copy fix A9, A10; bold: beta 1.2.4)
     expect(host.querySelector('.news__changes .brand')!.textContent).toBe('body.log');

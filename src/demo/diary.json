@@ -1,0 +1,444 @@
+{
+ "format": "phys-activity-backup",
+ "version": 1,
+ "savedAt": "2026-11-20T08:00:00Z",
+ "app": "бета 0.9",
+ "profile": {
+  "format": "phys-activity-profile",
+  "version": "0.1",
+  "lang": "uk",
+  "theme": {
+   "accent": "pink"
+  },
+  "goal": {
+   "enabled": true,
+   "days": 5,
+   "done": [
+    "morningWarmup",
+    "daytimeWarmup",
+    "workout",
+    "movement"
+   ],
+   "any": true
+  },
+  "encouragement": [
+   "маленький крок теж рахується"
+  ],
+  "morningWarmup": {
+   "enabled": true,
+   "weeklyTarget": 6,
+   "levels": [
+    {
+     "id": "min",
+     "name": "мінімум",
+     "duration": "5 хв",
+     "items": [
+      {
+       "exercise": "cat-cow",
+       "reps": "8"
+      },
+      {
+       "exercise": "pelvic-tilt",
+       "reps": "10"
+      },
+      {
+       "exercise": "bird-dog",
+       "reps": "6 на кожен бік"
+      },
+      {
+       "exercise": "knee-hug",
+       "seconds": 30
+      }
+     ]
+    },
+    {
+     "id": "full",
+     "name": "повна",
+     "duration": "15 хв",
+     "items": [
+      {
+       "exercise": "dead-bug",
+       "reps": "8"
+      },
+      {
+       "exercise": "glute-bridge",
+       "reps": "12"
+      },
+      {
+       "exercise": "side-plank",
+       "seconds": 20
+      },
+      {
+       "exercise": "child-pose",
+       "seconds": 60
+      }
+     ]
+    },
+    {
+     "id": "pain",
+     "name": "коли болить",
+     "duration": "7 хв",
+     "items": [
+      {
+       "exercise": "standing-ext-2",
+       "reps": "8"
+      }
+     ]
+    }
+   ]
+  },
+  "daytimeWarmup": {
+   "enabled": true,
+   "weeklyTarget": 5,
+   "hint": "коли сидиш понад годину",
+   "groups": [
+    {
+     "id": "low",
+     "name": "поперек",
+     "items": [
+      {
+       "exercise": "seated-twist",
+       "seconds": 30
+      },
+      {
+       "exercise": "standing-ext",
+       "reps": "8"
+      }
+     ]
+    },
+    {
+     "id": "neck",
+     "name": "шия",
+     "items": [
+      {
+       "exercise": "chin-tuck",
+       "reps": "10"
+      },
+      {
+       "exercise": "neck-tilt",
+       "reps": "6 на кожен бік"
+      }
+     ]
+    },
+    {
+     "id": "sh",
+     "name": "плечі",
+     "items": [
+      {
+       "exercise": "shoulder-rolls",
+       "reps": "10"
+      },
+      {
+       "exercise": "wall-angel",
+       "reps": "8"
+      }
+     ]
+    }
+   ]
+  },
+  "workout": {
+   "enabled": true,
+   "weeklyTarget": 3,
+   "hint": "через день, не в дні загострення",
+   "sessions": [
+    {
+     "id": "a",
+     "name": "а",
+     "how": "5 хв розминки перед початком.\n\nміж підходами — хвилина відпочинку.",
+     "items": [
+      {
+       "exercise": "rdl",
+       "sets": 3,
+       "reps": "10",
+       "weight": 8,
+       "fields": [
+        "weight",
+        "reps"
+       ]
+      },
+      {
+       "exercise": "plank",
+       "sets": 3,
+       "seconds": 40,
+       "fields": [
+        "seconds"
+       ]
+      },
+      {
+       "exercise": "glute-bridge-w",
+       "sets": 3,
+       "reps": "12",
+       "fields": [
+        "reps"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "b",
+     "name": "б",
+     "how": "5 хв розминки перед початком.\n\nміж підходами — хвилина відпочинку.",
+     "items": [
+      {
+       "exercise": "row",
+       "sets": 3,
+       "reps": "10",
+       "weight": 8,
+       "fields": [
+        "weight",
+        "reps"
+       ]
+      },
+      {
+       "exercise": "goblet-squat",
+       "sets": 3,
+       "reps": "10",
+       "weight": 10,
+       "fields": [
+        "weight",
+        "reps"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "movement": {
+   "enabled": true,
+   "weeklyTarget": 5,
+   "hint": "хоча б 30 хв на день",
+   "kinds": [
+    {
+     "id": "walk",
+     "name": "ходьба",
+     "fields": [
+      "steps"
+     ]
+    },
+    {
+     "id": "run",
+     "name": "біг",
+     "fields": [
+      "km",
+      "minutes"
+     ]
+    }
+   ]
+  },
+  "exercises": [
+   {
+    "id": "cat-cow",
+    "name": "кішка-корова",
+    "how": "на вдиху прогнись, на видиху округли спину. рухайся повільно."
+   },
+   {
+    "id": "pelvic-tilt",
+    "name": "нахил таза лежачи",
+    "how": "лежачи на спині, притисни поперек до підлоги, потім розслабся."
+   },
+   {
+    "id": "knee-hug",
+    "name": "коліна до грудей",
+    "how": "лежачи на спині, обійми коліна й дихай животом."
+   },
+   {
+    "id": "bird-dog",
+    "name": "птах-собака",
+    "how": "рука й протилежна нога, корпус не хитається."
+   },
+   {
+    "id": "dead-bug",
+    "name": "мертвий жук",
+    "how": "поперек притиснутий до підлоги весь час."
+   },
+   {
+    "id": "side-plank",
+    "name": "бокова планка з колін",
+    "how": "таз не провисає."
+   },
+   {
+    "id": "glute-bridge",
+    "name": "ягідний місток",
+    "how": "підйом на видиху, без прогину в попереку."
+   },
+   {
+    "id": "child-pose",
+    "name": "поза дитини",
+    "how": "сідниці до п'ят, руки вперед, дихай."
+   },
+   {
+    "id": "seated-twist",
+    "name": "скрутка сидячи",
+    "how": "м'яко, до легкого натягу."
+   },
+   {
+    "id": "standing-ext",
+    "name": "прогин стоячи",
+    "how": "руки на поперек, легкий прогин назад."
+   },
+   {
+    "id": "chin-tuck",
+    "name": "подвійне підборіддя",
+    "how": "голову назад, погляд прямо."
+   },
+   {
+    "id": "neck-tilt",
+    "name": "нахили голови",
+    "how": "вухо до плеча, плечі внизу."
+   },
+   {
+    "id": "shoulder-rolls",
+    "name": "оберти плечима",
+    "how": "великі кола назад."
+   },
+   {
+    "id": "wall-angel",
+    "name": "ангел біля стіни",
+    "how": "лопатки й лікті торкаються стіни."
+   },
+   {
+    "id": "rdl",
+    "name": "румунська тяга з гантелями",
+    "how": "спина рівна, рух від таза, гантелі ковзають по стегнах."
+   },
+   {
+    "id": "farmer-walk",
+    "name": "прогулянка фермера",
+    "how": "гантелі в руках, плечі вниз, крок рівний."
+   },
+   {
+    "id": "plank",
+    "name": "планка на передпліччях",
+    "how": "тіло рівне, живіт підтягнутий, не затримуй дихання."
+   },
+   {
+    "id": "row",
+    "name": "тяга гантелі в нахилі",
+    "how": "лікоть до стегна, корпус нерухомий."
+   },
+   {
+    "id": "goblet-squat",
+    "name": "гоблет-присід",
+    "how": "гантель біля грудей, коліна за носками."
+   },
+   {
+    "id": "standing-ext-2",
+    "name": "прогин стоячи",
+    "how": "руки на поперек, легкий прогин назад."
+   },
+   {
+    "id": "glute-bridge-w",
+    "name": "ягідний місток",
+    "how": "підйом на видиху, без прогину в попереку."
+   }
+  ],
+  "trackers": [
+   {
+    "id": "back-pain",
+    "name": "біль у спині",
+    "hint": "0 — не болить, 10 — дуже",
+    "kind": "scale",
+    "min": 0,
+    "max": 10,
+    "ask": [
+     "morning",
+     "afterMorningWarmup",
+     "afterWorkout",
+     "evening"
+    ]
+   },
+   {
+    "id": "woke",
+    "name": "сон переривався?",
+    "kind": "yesno",
+    "ask": [
+     "morning"
+    ]
+   },
+   {
+    "id": "bp",
+    "name": "тиск",
+    "kind": "numbers",
+    "units": [
+     "мм рт. ст.",
+     "мм рт. ст."
+    ],
+    "ask": [
+     "morning"
+    ]
+   },
+   {
+    "id": "pulse",
+    "name": "пульс",
+    "kind": "number",
+    "units": [
+     "уд/хв"
+    ],
+    "ask": [
+     "morning"
+    ],
+    "timer": {
+     "enabled": true,
+     "seconds": 30
+    }
+   },
+   {
+    "id": "body-note",
+    "name": "що відчуваєш у тілі",
+    "kind": "note",
+    "ask": [
+     "morning"
+    ]
+   },
+   {
+    "id": "numb",
+    "name": "затерплість спини",
+    "hint": "0 — немає, 10 — дуже",
+    "kind": "scale",
+    "min": 0,
+    "max": 10,
+    "ask": [
+     "beforeDaytimeWarmup",
+     "afterDaytimeWarmup"
+    ]
+   },
+   {
+    "id": "energy",
+    "name": "енергія",
+    "hint": "0 — немає сил, 10 — повно сил",
+    "kind": "scale",
+    "min": 0,
+    "max": 10,
+    "ask": [
+     "evening"
+    ]
+   }
+  ]
+ },
+ "days": {
+  "2026-10-27": {"v": 2, "date": "2026-10-27", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [112, 73], "pulse": 72}, "afterMorningWarmup": {"back-pain": 5}, "evening": {"back-pain": 6, "energy": 6}, "beforeDaytimeWarmup": {"numb": 7}, "afterDaytimeWarmup": {"numb": 5}, "afterWorkout": {"back-pain": 5}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck"], "wo": {"session": "a", "ex": {"rdl": [{"w": 6, "r": 10, "s": null}, {"w": 6, "r": 10, "s": null}, {"w": 6, "r": 10, "s": null}], "plank": [{"w": null, "r": null, "s": 30}, {"w": null, "r": null, "s": 30}, {"w": null, "r": null, "s": 30}], "glute-bridge-w": [{"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 6214}}, "names": {}},
+  "2026-10-28": {"v": 2, "date": "2026-10-28", "t": {"morning": {"back-pain": 7, "woke": "no", "bp": [112, 81], "pulse": 73}, "afterMorningWarmup": {"back-pain": 5}, "evening": {"back-pain": 7, "energy": 4}, "beforeDaytimeWarmup": {"numb": 7}, "afterDaytimeWarmup": {"numb": 5}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck", "low"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 6680}, "run": {"km": 2.1, "min": 19, "steps": null, "more": [{"km": 1.3, "min": 12, "steps": null}]}}, "names": {}},
+  "2026-10-29": {"v": 2, "date": "2026-10-29", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [115, 79], "pulse": 74}, "afterMorningWarmup": {"back-pain": 5}, "evening": {"back-pain": 6, "energy": 5}, "beforeDaytimeWarmup": {"numb": 7}, "afterDaytimeWarmup": {"numb": 5}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck", "low"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 7659}}, "names": {}},
+  "2026-10-30": {"v": 2, "date": "2026-10-30", "t": {"morning": {"back-pain": 7, "woke": "no", "bp": [119, 76], "pulse": 73}, "afterMorningWarmup": {"back-pain": 6}, "evening": {"back-pain": 5, "energy": 5}, "beforeDaytimeWarmup": {"numb": 6}, "afterDaytimeWarmup": {"numb": 5}, "afterWorkout": {"back-pain": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck"], "wo": {"session": "b", "ex": {"row": [{"w": 6, "r": 10, "s": null}, {"w": 6, "r": 10, "s": null}, {"w": 6, "r": 10, "s": null}], "goblet-squat": [{"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 7770}}, "names": {}},
+  "2026-10-31": {"v": 2, "date": "2026-10-31", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [121, 79], "pulse": 65}, "afterMorningWarmup": {"back-pain": 5}, "evening": {"back-pain": 6, "energy": 5}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": [], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 7736}}, "names": {}},
+  "2026-11-01": {"v": 2, "date": "2026-11-01", "t": {"morning": {"back-pain": 7, "woke": "no", "bp": [116, 78], "pulse": 74}, "afterMorningWarmup": {"back-pain": 4}, "evening": {"back-pain": 6, "energy": 5}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": [], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 6987}, "run": {"km": 2.9, "min": 18, "steps": null, "more": [{"km": 1.6, "min": 11, "steps": null}]}}, "names": {}},
+  "2026-11-02": {"v": 2, "date": "2026-11-02", "t": {"morning": {"back-pain": 6, "woke": "yes", "bp": [114, 79], "pulse": 70}, "afterMorningWarmup": {"back-pain": 5}, "evening": {"back-pain": 6, "energy": 6}, "beforeDaytimeWarmup": {"numb": 7}, "afterDaytimeWarmup": {"numb": 5}, "afterWorkout": {"back-pain": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["sh", "neck"], "wo": {"session": "a", "ex": {"rdl": [{"w": 6, "r": 10, "s": null}, {"w": 6, "r": 10, "s": null}, {"w": 6, "r": 10, "s": null}], "plank": [{"w": null, "r": null, "s": 32}, {"w": null, "r": null, "s": 32}, {"w": null, "r": null, "s": 32}], "glute-bridge-w": [{"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 5879}}, "names": {}},
+  "2026-11-03": {"v": 2, "date": "2026-11-03", "t": {"morning": {"back-pain": 5, "woke": "yes", "bp": [112, 79], "pulse": 73}, "afterMorningWarmup": {"back-pain": 4}, "evening": {"back-pain": 5, "energy": 4}, "beforeDaytimeWarmup": {"numb": 6}, "afterDaytimeWarmup": {"numb": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["sh", "neck", "low"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 5642}}, "names": {}},
+  "2026-11-04": {"v": 2, "date": "2026-11-04", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [124, 80], "pulse": 70}, "afterMorningWarmup": {"back-pain": 4}, "evening": {"back-pain": 5, "energy": 5}, "beforeDaytimeWarmup": {"numb": 7}, "afterDaytimeWarmup": {"numb": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 5630}}, "names": {}},
+  "2026-11-05": {"v": 2, "date": "2026-11-05", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [113, 77], "pulse": 73}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 6, "energy": 6}, "beforeDaytimeWarmup": {"numb": 5}, "afterDaytimeWarmup": {"numb": 3}, "afterWorkout": {"back-pain": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck", "sh"], "wo": {"session": "b", "ex": {"row": [{"w": 7, "r": 10, "s": null}, {"w": 7, "r": 10, "s": null}, {"w": 7, "r": 10, "s": null}], "goblet-squat": [{"w": 9, "r": 10, "s": null}, {"w": 9, "r": 10, "s": null}, {"w": 9, "r": 10, "s": null}]}, "rows": {}, "done": true}, "mv": {"run": {"km": 2.6, "min": 20, "steps": null, "more": [{"km": 1.1, "min": 8, "steps": null}]}}, "names": {}},
+  "2026-11-06": {"v": 2, "date": "2026-11-06", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [125, 74], "pulse": 72}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 6, "energy": 6}, "beforeDaytimeWarmup": {"numb": 6}, "afterDaytimeWarmup": {"numb": 3}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low", "neck", "sh"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 6568}}, "names": {}},
+  "2026-11-07": {"v": 2, "date": "2026-11-07", "t": {"morning": {"back-pain": 5, "woke": "no", "bp": [124, 80], "pulse": 69}, "afterMorningWarmup": {"back-pain": 4}, "evening": {"back-pain": 5, "energy": 6}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": [], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 7161}}, "names": {}},
+  "2026-11-08": {"v": 2, "date": "2026-11-08", "t": {"morning": {"back-pain": 5, "woke": "yes", "bp": [115, 80], "pulse": 71}, "afterMorningWarmup": {"back-pain": 4}, "evening": {"back-pain": 4, "energy": 5}, "afterWorkout": {"back-pain": 3}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": [], "wo": {"session": "a", "ex": {"rdl": [{"w": 7, "r": 10, "s": null}, {"w": 7, "r": 10, "s": null}, {"w": 7, "r": 10, "s": null}], "plank": [{"w": null, "r": null, "s": 35}, {"w": null, "r": null, "s": 35}, {"w": null, "r": null, "s": 35}], "glute-bridge-w": [{"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 8020}}, "names": {}},
+  "2026-11-09": {"v": 2, "date": "2026-11-09", "t": {"morning": {"back-pain": 6, "woke": "no", "bp": [117, 73], "pulse": 67}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 4, "energy": 5}, "beforeDaytimeWarmup": {"numb": 6}, "afterDaytimeWarmup": {"numb": 3}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low", "neck", "sh"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 8382}, "run": {"km": 2.9, "min": 19, "steps": null, "more": [{"km": 1.4, "min": 9, "steps": null}]}}, "names": {}},
+  "2026-11-10": {"v": 2, "date": "2026-11-10", "t": {"morning": {"back-pain": 5, "woke": "yes", "bp": [124, 78], "pulse": 71}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 5, "energy": 6}, "beforeDaytimeWarmup": {"numb": 4}, "afterDaytimeWarmup": {"numb": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 6397}}, "names": {}},
+  "2026-11-11": {"v": 2, "date": "2026-11-11", "t": {"morning": {"back-pain": 5, "woke": "no", "bp": [122, 77], "pulse": 66}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 4, "energy": 5}, "beforeDaytimeWarmup": {"numb": 6}, "afterDaytimeWarmup": {"numb": 2}, "afterWorkout": {"back-pain": 4}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low", "sh", "neck"], "wo": {"session": "b", "ex": {"row": [{"w": 7, "r": 10, "s": null}, {"w": 7, "r": 10, "s": null}, {"w": 7, "r": 10, "s": null}], "goblet-squat": [{"w": 9, "r": 10, "s": null}, {"w": 9, "r": 10, "s": null}, {"w": 9, "r": 10, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 6943}}, "names": {}},
+  "2026-11-12": {"v": 2, "date": "2026-11-12", "t": {"morning": {"back-pain": 4, "woke": "no", "bp": [117, 76], "pulse": 72}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 3, "energy": 7}, "beforeDaytimeWarmup": {"numb": 5}, "afterDaytimeWarmup": {"numb": 4}}, "note": "поперек тягне після сидіння в маршрутці, але менше, ніж минулого тижня", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["sh", "neck"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 6443}}, "names": {}},
+  "2026-11-13": {"v": 2, "date": "2026-11-13", "t": {"morning": {"back-pain": 3, "woke": "no", "bp": [124, 74], "pulse": 73}, "afterMorningWarmup": {"back-pain": 2}, "evening": {"back-pain": 4, "energy": 5}, "beforeDaytimeWarmup": {"numb": 5}, "afterDaytimeWarmup": {"numb": 3}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low", "sh", "neck"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 6069}, "run": {"km": 3.1, "min": 16, "steps": null, "more": [{"km": 1.2, "min": 10, "steps": null}]}}, "names": {}},
+  "2026-11-15": {"v": 2, "date": "2026-11-15", "t": {"morning": {"back-pain": 5, "woke": "yes", "bp": [124, 73], "pulse": 71}, "afterMorningWarmup": {"back-pain": 4}, "evening": {"back-pain": 6, "energy": 7}, "afterWorkout": {"back-pain": 4}, "beforeDaytimeWarmup": {"numb": 6}, "afterDaytimeWarmup": {"numb": 3}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low"], "wo": {"session": "b", "ex": {"row": [{"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}], "goblet-squat": [{"w": 10, "r": 10, "s": null}, {"w": 10, "r": 10, "s": null}, {"w": 10, "r": 10, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 9362}}, "names": {}},
+  "2026-11-16": {"v": 2, "date": "2026-11-16", "t": {"morning": {"back-pain": 5, "woke": "yes", "bp": [123, 80], "pulse": 68}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 4, "energy": 6}, "beforeDaytimeWarmup": {"numb": 5}, "afterDaytimeWarmup": {"numb": 3}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low", "neck"], "wo": null, "mv": {"walk": {"km": null, "min": null, "steps": 5799}}, "names": {}},
+  "2026-11-17": {"v": 2, "date": "2026-11-17", "t": {"morning": {"back-pain": 4, "woke": "yes", "bp": [126, 74], "pulse": 75}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 4, "energy": 6}, "beforeDaytimeWarmup": {"numb": 5}, "afterDaytimeWarmup": {"numb": 3}, "afterWorkout": {"back-pain": 3}}, "note": "поперек тягне після сидіння в маршрутці, але менше, ніж минулого тижня", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["low", "sh"], "wo": {"session": "a", "done": true, "rows": {}, "ex": {"rdl": [{"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}, {"w": 8, "r": 8, "s": null}], "plank": [{"w": null, "r": null, "s": 40}, {"w": null, "r": null, "s": 40}, {"w": null, "r": null, "s": 35}], "glute-bridge-w": [{"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}, {"w": null, "r": 12, "s": null}]}}, "mv": {"walk": {"km": null, "min": null, "steps": 6522}, "run": {"km": 2.8, "min": 24, "steps": null, "more": [{"km": 1.3, "min": 11, "steps": null}]}}, "names": {}},
+  "2026-11-18": {"v": 2, "date": "2026-11-18", "t": {"morning": {"back-pain": 4, "woke": "no", "bp": [117, 72], "pulse": 69}, "afterMorningWarmup": {"back-pain": 3}, "evening": {"back-pain": 3, "energy": 5}, "beforeDaytimeWarmup": {"numb": 4}, "afterDaytimeWarmup": {"numb": 2}}, "note": "поперек тягне після сидіння в маршрутці, але менше, ніж минулого тижня", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck", "low", "sh"], "wo": null, "mv": {}, "names": {}},
+  "2026-11-19": {"v": 2, "date": "2026-11-19", "t": {"morning": {"back-pain": 3, "woke": "yes", "bp": [126, 74], "pulse": 68}, "afterMorningWarmup": {"back-pain": 2}, "evening": {"back-pain": 3, "energy": 8}, "beforeDaytimeWarmup": {"numb": 4}, "afterDaytimeWarmup": {"numb": 2}, "afterWorkout": {"back-pain": 2}}, "note": "", "mw": {"ticks": ["cat-cow", "pelvic-tilt", "bird-dog", "knee-hug", "dead-bug", "glute-bridge", "side-plank", "child-pose"], "times": {"knee-hug": [30]}, "rows": {}}, "dw": ["neck", "low"], "wo": {"session": "b", "ex": {"row": [{"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}, {"w": 8, "r": 10, "s": null}], "goblet-squat": [{"w": 10, "r": 10, "s": null}, {"w": 10, "r": 10, "s": null}, {"w": 10, "r": 10, "s": null}]}, "rows": {}, "done": true}, "mv": {"walk": {"km": null, "min": null, "steps": 7879}}, "names": {}},
+  "2026-11-20": {"v": 2, "date": "2026-11-20", "t": {}, "note": "", "mw": {"ticks": [], "times": {}, "rows": {}}, "dw": [], "wo": null, "mv": {}, "names": {}}
+ }
+}

@@ -113,14 +113,20 @@ export function thanksMemory(storage: KeyValue): { seen(): boolean; mark(): void
   };
 }
 
+export interface SectionMemory {
+  open(id: string): boolean;
+  remember(id: string, open: boolean): void;
+}
+
 /**
- * Which home sections the person opened; a section is closed until then (Olesia, 2026-11-11, as Figma's home).
- * Stored as «closed?» = yes / no. Kept on this phone only, not in the copy.
+ * Which home sections the person opened today. A section is closed until it
+ * is opened, and a new day starts with all of them closed: the stored value
+ * is the day it was opened on. Kept on this phone only, not in the copy.
  */
-export function sectionMemory(storage: KeyValue): { open(id: string): boolean; remember(id: string, open: boolean): void } {
+export function sectionMemory(storage: KeyValue, today: () => string): SectionMemory {
   return {
-    open: (id) => storage.getItem(SECTION_KEY + id) === 'no',
-    remember: (id, open) => setQuietly(storage, SECTION_KEY + id, open ? 'no' : 'yes'),
+    open: (id) => storage.getItem(SECTION_KEY + id) === today(),
+    remember: (id, open) => setQuietly(storage, SECTION_KEY + id, open ? today() : 'closed'),
   };
 }
 

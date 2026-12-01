@@ -65,6 +65,8 @@ describe('every emoticon in the code goes one way', () => {
     '../domain/examples.ts': 'the example phrase → screens/home.ts fillHero',
     '../paste/read.ts': 'refusal titles → screens/paste-result.ts',
     '../app/thanks.ts': 'the thanks paragraphs → ui/toast.ts write',
+    '../help/answers.ts': 'the answers → screens/help.ts rich',
+    '../help/news.ts': 'the changes → screens/help.ts rich',
   };
   const QUOTED = /['`][^'`]*(?:\s|^)(?:<3|>_<|:\(|:\)|:3|:з|;\))(?=$|\s|[.,!?'`])[^'`]*['`]/;
 

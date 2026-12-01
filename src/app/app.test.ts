@@ -37,7 +37,7 @@ function start(over: Partial<AppEnv> = {}, storage: KeyValue = localStorage): vo
     toast: mountToast(document.body),
     onDiary,
     today: () => '2026-11-09' as DayKey,
-    sections: sectionMemory(localStorage),
+    sections: sectionMemory(localStorage, () => 'today'),
     ...fake.env,
     whenHidden: () => {},
     ...over,
