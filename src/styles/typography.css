@@ -5,22 +5,22 @@
  * a component's own font rule. On a control (.ctl) the weight goes through
  * --weight-0, so hover and pressed can still change it.
  */
-.t-h1 { font-size: calc(50px * var(--text-scale)); font-weight: 660; --weight-0: 660; font-stretch: 62.5%; line-height: 1.2; letter-spacing: 1px; }
-.t-h2 { font-size: calc(42px * var(--text-scale)); font-weight: 620; --weight-0: 620; font-stretch: 63%; line-height: 1.2; }
-.t-h3 { font-size: calc(35px * var(--text-scale)); font-weight: 580; --weight-0: 580; font-stretch: 70%; line-height: 1.2; }
-.t-h4 { font-size: calc(29px * var(--text-scale)); font-weight: 700; --weight-0: 700; font-stretch: 80%; line-height: 1.3; }
-.t-h5 { font-size: calc(24px * var(--text-scale)); font-weight: 500; --weight-0: 500; font-stretch: 90%; line-height: 1.3; }
-.t-h6 { font-size: calc(20px * var(--text-scale)); font-weight: 460; --weight-0: 460; font-stretch: 90%; line-height: 1.3; }
+.t-h1 { font-size: calc(50px * var(--text-scale)); font-weight: 660; --weight-0: 660; font-stretch: 62.5%; line-height: var(--lh-50); letter-spacing: 1px; }
+.t-h2 { font-size: calc(42px * var(--text-scale)); font-weight: 620; --weight-0: 620; font-stretch: 63%; line-height: var(--lh-42); }
+.t-h3 { font-size: calc(35px * var(--text-scale)); font-weight: 580; --weight-0: 580; font-stretch: 70%; line-height: var(--lh-35); }
+.t-h4 { font-size: calc(29px * var(--text-scale)); font-weight: 700; --weight-0: 700; font-stretch: 80%; line-height: var(--lh-29); }
+.t-h5 { font-size: calc(24px * var(--text-scale)); font-weight: 500; --weight-0: 500; font-stretch: 90%; line-height: var(--lh-24); }
+.t-h6 { font-size: calc(20px * var(--text-scale)); font-weight: 460; --weight-0: 460; font-stretch: 90%; line-height: var(--lh-20); }
 
 .t-1st-regular,
 .t-1st-semibold,
-.t-1st-bold { font-size: calc(17px * var(--text-scale)); font-stretch: 94%; line-height: 1.3; }
+.t-1st-bold { font-size: calc(17px * var(--text-scale)); font-stretch: 94%; line-height: var(--lh-17); }
 .t-2nd-regular,
 .t-2nd-semibold,
-.t-2nd-bold { font-size: calc(14px * var(--text-scale)); font-stretch: 98%; line-height: 1.3; }
+.t-2nd-bold { font-size: calc(14px * var(--text-scale)); font-stretch: 98%; line-height: var(--lh-14); }
 .t-3rd-regular,
 .t-3rd-semibold,
-.t-3rd-bold { font-size: calc(12px * var(--text-scale)); font-stretch: 100%; line-height: 1.3; }
+.t-3rd-bold { font-size: calc(12px * var(--text-scale)); font-stretch: 100%; line-height: var(--lh-12); }
 
 .t-1st-regular, .t-2nd-regular, .t-3rd-regular { font-weight: 420; --weight-0: 420; }
 .t-1st-semibold, .t-2nd-semibold, .t-3rd-semibold { font-weight: 600; --weight-0: 600; }

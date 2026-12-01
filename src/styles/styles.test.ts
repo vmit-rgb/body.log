@@ -13,6 +13,8 @@ import typography from './typography.css?raw';
 import motion from './motion.css?raw';
 import menu from './menu.css?raw';
 import screens from './screens.css?raw';
+import food from './food.css?raw';
+import glass from './glass.css?raw';
 
 // The cascade can't be seen in jsdom, so these read the stylesheets as text (comments stripped).
 const FILES: Record<string, string> = { './base.css': base, '../main.ts': main, './calendar.css': calendar, './components.css': components, './history.css': history, './settings.css': settings, './home.css': home, './sections.css': sections, './tokens.css': tokens, './typography.css': typography, './motion.css': motion, './menu.css': menu, './screens.css': screens };
@@ -136,7 +138,7 @@ describe('stylesheets', () => {
 
   it('drop the browser’s button padding and keep 8 px inside the settings boxes (п. 27, 32)', () => {
     expect(block(read('./components.css'), '.ctl')).toContain('padding: 0;');
-    expect(read('./settings.css')).toMatch(/\.st-item\.st-box \{[^}]*padding: 4px 8px 8px;/);
+    expect(read('./settings.css')).toMatch(/\.st-item\.st-box \{[^}]*padding: 0 var\(--gap-items\) var\(--gap-inner\);/);
   });
 
   it('draw the noise as overlay/noise: light grain SCREEN and dark grain MULTIPLY, 25 % each (Н11)', () => {
@@ -249,8 +251,8 @@ describe('stylesheets', () => {
 
     it('make the bottom of a section 1.5× its top', () => {
       expect(block(read('./home.css'), '.home-section__body')).toContain('padding: var(--gap-section) var(--pad-screen-x) calc(var(--gap-section) * 1.5);');
-      expect(block(read('./settings.css'), '.st-part__body')).toContain('padding: 0 16px 12px;');
-      expect(block(read('./sections.css'), '.zone')).toContain('padding: var(--gap-items) var(--gap-items) 12px;');
+      expect(block(read('./settings.css'), '.st-part__body')).toContain('padding: 0 var(--gap-group) var(--gap-inner);');
+      expect(block(read('./sections.css'), '.zone')).toContain('padding: var(--gap-items) var(--gap-items) var(--gap-inner);');
     });
 
     it('put every «додати …» on the right, at home too', () => {
@@ -260,7 +262,7 @@ describe('stylesheets', () => {
     it('keep text on the axis of its title: no bare indents', () => {
       const sections = read('./sections.css');
       expect(block(sections, '.wo-ex__sub')).not.toContain('padding-left');
-      expect(sections).toMatch(/\.acc-body--paragraph,\s*\.acc-body--mini \{\s*padding: var\(--gap-items\) 0 0 4px;/);
+      expect(sections).toMatch(/\.acc-body--paragraph,\s*\.acc-body--mini \{\s*padding: var\(--gap-items\) 0 0;/);
       expect(block(sections, '.sub > .accordion--group')).toContain('padding-left: var(--gap-items);');
       const settings = read('./settings.css');
       expect(settings).not.toContain('.st-box__body .st-list > .st-item:not(.st-box)');
@@ -276,16 +278,51 @@ describe('stylesheets', () => {
   });
 });
 
+describe('the 4 px grid', () => {
+  const SHEETS: Record<string, string> = { base, calendar, components, food, glass, history, home, menu, screens, sections, settings };
+  const rulesOf = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  // drawn marks, not layout: the calendar's dots, the bars of a chart, the slider's thumb on its track
+  const DRAWN = /\.legend__key|\.cal-day__|\.food-bars__group|\.slider/;
+
+  it('keeps margins, paddings and gaps on it', () => {
+    const off: string[] = [];
+    for (const [name, css] of Object.entries(SHEETS)) {
+      for (const [, selector, body] of rulesOf(css)) {
+        if (DRAWN.test(selector!)) continue;
+        for (const [line, value] of body!.matchAll(/(?:margin|padding|gap)[\w-]*:([^;]*);/g)) {
+          const numbers = [...value!.matchAll(/(?<![\w.-])-?\d*\.?\d+(?=px)/g)].map(Number);
+          if (numbers.some((px) => px % 4 !== 0)) off.push(`${name} ${selector!.trim()} ${line}`);
+        }
+      }
+    }
+    expect(off).toEqual([]);
+  });
+
+  it('gives every text style a line on it, larger text too', () => {
+    const lines = [...tokens.matchAll(/--lh-(\d+): (\d+)px;/g)];
+    expect(lines).toHaveLength(18);
+    for (const [name, size, line] of lines) {
+      expect(Number(line) % 4, name).toBe(0);
+      expect(Number(line), name).toBeGreaterThanOrEqual(Number(size));
+    }
+    expect(typography).not.toMatch(/line-height: 1\.\d/);
+  });
+
+  it('leaves no browser margin on the help questions', () => {
+    expect(block(menu, '.faq__question')).toContain('margin: 0;');
+  });
+});
+
 describe('wave 5: sections (Olesia, MY-FIXES)', () => {
   it('fills every exercise box and only outlines a group, at home and in the settings', () => {
     const home = read('./sections.css');
     expect(block(home, '.wo-ex')).toBeDefined();
     expect(home).toMatch(/\.wo-ex \{[^}]*background: var\(--surface\);/);
-    expect(block(home, '.wo-group')).toContain('border: var(--stroke-1) solid var(--accent-mid);');
+    expect(block(home, '.wo-group')).toContain('box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);');
     expect(block(home, '.wo-group')).not.toContain('background');
     const settings = read('./settings.css');
     expect(settings).toMatch(/\.st-item\.st-ex,\s*\.st-item\.st-mv \{[^}]*background: var\(--surface\);/);
-    expect(block(settings, '.st-item.st-group')).toContain('border: var(--stroke-1) solid var(--accent-mid);');
+    expect(block(settings, '.st-item.st-group')).toContain('box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);');
     expect(block(settings, '.st-item.st-group')).not.toContain('background');
   });
 

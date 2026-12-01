@@ -33,8 +33,8 @@ export function barHeight(height: number, paddingBottom: number): number {
   return Math.ceil(height - paddingBottom);
 }
 
-/** The space at the end of a page: the bar's height, as 80 px was to 83 before. */
-export const pageEnd = (barH: number): number => barH - 3;
+/** The space at the end of a page: the bar's height. */
+export const pageEnd = (barH: number): number => barH;
 
 /**
  * Keeps every bar that appears under `host` fitted, and --bar-h on `root` in

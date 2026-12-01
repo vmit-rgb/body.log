@@ -36,6 +36,7 @@
    */
   --demo-half: 116px;
   position: relative;
+  line-height: 1.3;
   display: flex;
   justify-content: center;
 }

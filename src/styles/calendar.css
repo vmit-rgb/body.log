@@ -13,7 +13,7 @@
   border-bottom: var(--stroke-4) solid var(--accent);
   box-shadow: 0 2px 12px rgb(0 0 0 / 25%);
   background: var(--panel);
-  padding: var(--gap-items) var(--pad-screen-x);
+  padding: var(--gap-section) var(--pad-screen-x) calc(var(--gap-section) * 1.5);
 }
 .cal-block {
   display: flex;
@@ -50,7 +50,7 @@
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
-  padding: var(--gap-items);
+  padding: var(--gap-items) var(--gap-items) var(--gap-inner);
   background: var(--surface);
 }
 .stat__label {
@@ -64,7 +64,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: 4px;
+  column-gap: var(--gap-micro);
   font-variant-numeric: tabular-nums;
 }
 /* «з 5 днів» moves to the next line as a whole, never word by word */
@@ -100,7 +100,7 @@
   flex-direction: column;
   gap: var(--gap-items);
   margin-top: var(--gap-group);
-  padding: 12px;
+  padding: var(--gap-group);
   background: var(--sunk);
 }
 .cal-block .carousel h3 {
@@ -142,8 +142,8 @@
   justify-content: flex-start;
   min-width: 0;
   max-width: 100%;
-  margin-inline-start: -6px;
-  padding: 0 6px;
+  margin-inline-start: -8px;
+  padding: 0 var(--gap-items);
   text-decoration: underline;
   text-decoration-thickness: var(--stroke-2);
   text-underline-offset: 5px;
@@ -165,7 +165,7 @@
 .avg-card__fill {
   position: relative;
   flex: 1 1 0;
-  min-height: calc(8 * 1.3em);
+  min-height: calc(8 * var(--lh-17));
 }
 .avg-card__list {
   position: absolute;
@@ -194,7 +194,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 6px;
+  gap: var(--gap-items);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -248,13 +248,13 @@
 .chart__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--gap-micro) 14px;
+  gap: var(--gap-micro) var(--gap-group);
   color: var(--muted);
 }
 .chart__legend li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--gap-items);
   white-space: nowrap;
 }
 .chart__key {
@@ -349,7 +349,7 @@
 :root[data-larger-targets] .cal__scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  padding-bottom: 6px;
+  padding-bottom: var(--gap-items);
 }
 :root[data-larger-targets] .cal__weekdays,
 :root[data-larger-targets] .cal__grid {
@@ -474,14 +474,14 @@ button.cal-day--today {
   inset-inline-end: auto;
 }
 .cal__period .tip::before {
-  inset-inline-start: 22px;
+  inset-inline-start: 24px;
   inset-inline-end: auto;
 }
 /* «більші зони» on a phone: 7 × 56 needs 392 px, so the block's sides shrink to 8 */
 @media (max-width: 440px) {
   :root[data-larger-targets] .cal-block,
   :root[data-larger-targets] .cal-sheet__panel .cal-block {
-    padding-inline: 8px;
+    padding-inline: var(--gap-items);
   }
 }
 
@@ -502,7 +502,7 @@ button.cal-day--today {
   bottom: 0;
   left: 0;
   max-height: calc(100vh - 48px);
-  padding-bottom: calc(var(--pad-bottom-bar) + 24px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--pad-bottom-bar) + var(--gap-section) + env(safe-area-inset-bottom));
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--bg);
@@ -511,7 +511,7 @@ button.cal-day--today {
 .cal-sheet__panel .cal-block {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--gap-items) var(--pad-screen-x);
+  padding: var(--gap-group) var(--pad-screen-x);
 }
 
 /* ---- the date in the bar opens the sheet ---- */
@@ -520,7 +520,7 @@ button.cal-day--today {
   --fg-hover: var(--ink);
   --ring-w-hover: 0px;
   min-height: var(--tap);
-  padding: 0 4px;
+  padding: 0 var(--gap-micro);
 }
 .date-nav__date.t-h5 { --weight-0: 500; --weight-hover: 500; }
 .date-nav__date.t-h4 { --weight-0: 700; --weight-hover: 700; }
@@ -537,7 +537,7 @@ button.cal-day--today {
   display: flex;
   flex-direction: column;
   /* wave 7a (Olesia, 2026-11-18): the timer belongs to the field, so it sits closer to it than the next question */
-  gap: var(--gap-nano);
+  gap: var(--gap-micro);
 }
 /*
  * Wave 6 (Olesia, MY-FIXES, 2026-11-15): the field and «уд/хв» on one row,

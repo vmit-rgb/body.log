@@ -34,6 +34,13 @@ interface NewsEntry {
  */
 const NEWS: readonly NewsEntry[] = [
   {
+    version: t('бета 1.3.1 | 01.12.2026'),
+    changes: [
+      t('відступи вирівняно на всіх екранах: тексти, коробки й «+ / −» стоять на одних лініях, а між рядками трохи більше повітря.'),
+      t('«як користуватись»: питання стоять ближче одне до одного.'),
+    ],
+  },
+  {
     // 1.3.0 (Olesia, 2026-11-29): everything from FIXES-1.3; Нитка's draft, Olesia may change it in the PR
     version: t('бета 1.3.0 | 29.11.2026'),
     changes: [

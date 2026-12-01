@@ -37,11 +37,11 @@
 /* the blocks that had no box get some room inside their glass */
 .screen__section,
 .lang {
-  padding-top: 12px;
-  padding-bottom: 12px;
+  padding-top: var(--gap-group);
+  padding-bottom: var(--gap-group);
 }
 .settings__intro {
-  padding-top: 12px;
+  padding-top: var(--gap-group);
 }
 
 /* the start screen: one frame like a home section (accent lines, glass, shadow); nothing inside doubles it */

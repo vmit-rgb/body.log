@@ -11,7 +11,7 @@
   gap: var(--gap-section);
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: max(var(--pad-screen-top), env(safe-area-inset-top)) 0 calc(var(--pad-bottom-bar) + 24px + env(safe-area-inset-bottom));
+  padding: max(var(--pad-screen-top), env(safe-area-inset-top)) 0 calc(var(--pad-bottom-bar) + var(--gap-section) + env(safe-area-inset-bottom));
 }
 .settings p,
 .settings h2,
@@ -23,7 +23,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-items);
-  padding: 0 var(--pad-screen-x) 16px;
+  padding: 0 var(--pad-screen-x) var(--gap-group);
 }
 .settings__parts {
   display: flex;
@@ -35,8 +35,8 @@
 .settings__group {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-items);
-  padding: 12px 0 var(--gap-items);
+  gap: var(--gap-group);
+  padding: var(--gap-inner) 0 var(--gap-group);
 }
 .settings__group-title {
   padding: 0 var(--pad-screen-x);
@@ -51,7 +51,12 @@
   background: var(--surface);
 }
 .st-part__heading .accordion {
-  padding: 0 16px 4px;
+  padding: var(--gap-items) var(--gap-section) var(--gap-group) var(--gap-group);
+}
+/* no line under the title: the same room above and below it */
+.st-part__heading .accordion:is([aria-expanded='true'], :not(:has(> .accordion__meta:not([hidden], :empty)))) {
+  row-gap: 0;
+  padding-bottom: var(--gap-items);
 }
 /* open: the frame runs round the whole part, its trigger and its body (Olesia, MY-FIXES) */
 .st-part:has(> .st-part__heading [aria-expanded='true']) {
@@ -67,7 +72,7 @@
   align-items: stretch;
   gap: var(--gap-group);
   /* the bottom 1.5× the top (Olesia, MY-FIXES) */
-  padding: 0 16px 12px;
+  padding: 0 var(--gap-group) var(--gap-inner);
 }
 .st-part__body[hidden] {
   display: none;
@@ -79,7 +84,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-items);
-  padding-left: calc(17px * var(--text-scale) * 0.6 * 3 + var(--gap-items));
+  padding-left: calc(var(--checkbox-w) + var(--gap-items));
 }
 .st-days {
   display: flex;
@@ -90,7 +95,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--gap-items);
   min-height: 32px;
 }
 .st-days__value {
@@ -188,11 +193,11 @@
   min-width: 0;
 }
 /* .ctl resets the font; the text buttons keep their size from Figma */
-.st-text.t-h6 { --weight-0: 460; font-size: calc(20px * var(--text-scale)); font-stretch: 90%; }
-.st-text.t-1st-semibold { --weight-0: 600; --weight-hover: 720; font-size: calc(17px * var(--text-scale)); }
-.st-text.t-1st-regular { font-size: calc(17px * var(--text-scale)); }
-.st-text.t-2nd-regular { font-size: calc(14px * var(--text-scale)); font-stretch: 98%; }
-.st-text.t-3rd-regular { font-size: calc(12px * var(--text-scale)); }
+.st-text.t-h6 { --weight-0: 460; font-size: calc(20px * var(--text-scale)); line-height: var(--lh-20); font-stretch: 90%; }
+.st-text.t-1st-semibold { --weight-0: 600; --weight-hover: 720; font-size: calc(17px * var(--text-scale)); line-height: var(--lh-17); }
+.st-text.t-1st-regular { font-size: calc(17px * var(--text-scale)); line-height: var(--lh-17); }
+.st-text.t-2nd-regular { font-size: calc(14px * var(--text-scale)); line-height: var(--lh-14); font-stretch: 98%; }
+.st-text.t-3rd-regular { font-size: calc(12px * var(--text-scale)); line-height: var(--lh-12); }
 .st-text--empty {
   color: var(--muted);
 }
@@ -217,15 +222,15 @@
   display: flex;
   flex-direction: column;
   gap: var(--gap-items);
-  padding: 4px 8px 8px;
-  border: var(--stroke-1) solid var(--accent-mid);
+  padding: 0 var(--gap-items) var(--gap-inner);
+  box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);
 }
 .st-box__head {
   align-items: flex-start;
 }
 .st-box__head h4 {
   margin: 0;
-  padding-top: 12px;
+  padding-top: var(--gap-inner);
 }
 .st-box__body {
   display: flex;
@@ -245,7 +250,7 @@
   flex-direction: column;
   /* inside one entry the rows sit closer than the entries (Olesia, 2026-11-21) */
   gap: var(--gap-micro);
-  padding: 4px 0;
+  padding: var(--gap-micro) 0;
   touch-action: pan-y;
   -webkit-user-select: none;
   user-select: none;
@@ -253,7 +258,7 @@
 }
 /* .st-item comes later and would take the box's sides away (п. 27) */
 .st-item.st-box {
-  padding: 4px 8px 8px;
+  padding: 0 var(--gap-items) var(--gap-inner);
 }
 /* C-12: the text buttons in an entry are targets too, apart; 4 px since
    Olesia, 2026-11-21 (the rows are --tap high, so the targets still don't touch) */
@@ -266,7 +271,7 @@
 }
 .st-pair {
   flex-direction: row;
-  gap: 16px;
+  gap: var(--gap-group);
 }
 .st-pair .st-text {
   flex: none;
@@ -281,13 +286,13 @@
    every kind of movement too (Olesia, 2026-11-21) */
 .st-item.st-ex,
 .st-item.st-mv {
-  padding: 4px 8px 12px;
+  padding: 0 var(--gap-items) var(--gap-inner);
   background: var(--surface);
 }
 /* «порядок секцій», «картки підсумків» (FIXES-1.3 items 12, 13): a section or a card
    in a filled box like an exercise; a row is --tap high, so it is easy to hold */
 .st-item.st-ord {
-  padding: 4px 8px;
+  padding: var(--gap-micro) var(--gap-items);
   background: var(--surface);
 }
 .st-item.st-ord > .st-row {
@@ -296,8 +301,8 @@
 }
 /* a group of exercises: an outline, «група вправ» on top; each exercise in it keeps its fill (Olesia, MY-FIXES) */
 .st-item.st-group {
-  padding: 8px 8px 12px;
-  border: var(--stroke-1) solid var(--accent-mid);
+  padding: var(--gap-items) var(--gap-items) var(--gap-inner);
+  box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);
 }
 /* «видалити» under the name it deletes */
 .st-rm-row {
@@ -320,6 +325,12 @@
 .st-item.st-group > .st-actions,
 .st-item.st-box > .st-actions {
   right: 4px;
+}
+/* these boxes have no top padding: their first row is --tap high */
+.st-item.st-ex > .st-actions,
+.st-item.st-mv > .st-actions,
+.st-item.st-box > .st-actions {
+  top: 0;
 }
 .st-actions::before {
   content: '⋯' / '';
@@ -344,7 +355,7 @@
 .st-menu {
   display: flex;
   flex-direction: column;
-  padding: 4px 16px;
+  padding: var(--gap-micro) var(--gap-group);
   border-block: var(--stroke-1) solid var(--accent);
   background: var(--bg);
   box-shadow: 0 2px 12px var(--scrim-shadow, rgb(0 0 0 / 40%));
@@ -366,7 +377,7 @@
   gap: var(--gap-micro) var(--gap-items);
   width: 100%;
   min-height: var(--tap);
-  padding: 8px 4px;
+  padding: var(--gap-items) var(--gap-micro);
   border: var(--stroke-1) solid transparent;
   color: var(--ink);
   text-align: left;
@@ -408,7 +419,7 @@
 .st-proxy {
   position: fixed;
   z-index: 70;
-  padding: 8px 12px;
+  padding: var(--gap-items) var(--gap-inner);
   border: var(--stroke-1) solid var(--accent);
   background: var(--bg);
   color: var(--ink);
@@ -450,9 +461,9 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap-inner);
   width: min(380px, 100%);
-  padding: 16px;
+  padding: var(--gap-group);
   border-block: var(--stroke-4) solid var(--line);
   background: var(--bg);
 }
@@ -550,7 +561,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--gap-items);
-  padding: max(8px, env(safe-area-inset-top)) 16px 0;
+  padding: max(var(--gap-items), env(safe-area-inset-top)) var(--gap-group) 0;
 }
 /* follows the theme: the overlay background is var(--bg) now (light theme audit п. 7) */
 .text-edit__actions .btn--secondary {
@@ -563,8 +574,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 0 24px;
+  gap: var(--gap-inner);
+  padding: 0 var(--gap-section);
 }
 .text-edit__input {
   width: 100%;
@@ -576,7 +587,7 @@
   font-size: calc(24px * var(--text-scale));
   font-weight: 500;
   font-stretch: 90%;
-  line-height: 1.3;
+  line-height: var(--lh-24);
   text-align: center;
   outline: none;
   resize: none;
@@ -594,6 +605,7 @@
   min-height: 0;
   overflow-y: auto;
   font-size: calc(14px * var(--text-scale));
+  line-height: var(--lh-14);
   font-weight: 420;
   font-stretch: 98%;
   text-align: start;
@@ -633,10 +645,10 @@
 .bar__menu--unsaved::after {
   content: '';
   position: absolute;
-  top: 10px;
-  right: 10px;
-  width: 10px;
-  height: 10px;
+  top: 12px;
+  right: 12px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -649,7 +661,7 @@
  */
 .checkbox--hinted {
   align-items: flex-start;
-  padding-top: calc((var(--tap) - 1.3em) / 2);
+  padding-top: calc((var(--tap) - var(--lh-17)) / 2);
 }
 .checkbox__text {
   display: flex;
@@ -663,7 +675,7 @@
 }
 /* a note after a checkbox, lined up with its name ([ ] is three characters and a gap wide) */
 .settings .st-note {
-  padding-left: calc(17px * var(--text-scale) * 0.6 * 3 + var(--gap-items));
+  padding-left: calc(var(--checkbox-w) + var(--gap-items));
 }
 
 /* a description or «як робити» keeps its line breaks and empty lines, as on home */
@@ -683,7 +695,7 @@
 
 /* beta 1.2.2: «n с» and «скільки секунд» apart, so the checkbox and the field don't read as one (Olesia) */
 .st-row--time {
-  gap: 24px;
+  gap: var(--gap-section);
 }
 /* the timer without its seconds (Olesia, 2026-11-23) */
 .st-error {
