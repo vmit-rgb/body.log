@@ -14,12 +14,12 @@ describe('«що нового»', () => {
   it('shows the versions whole down to the last one with large changes, newest on top', () => {
     const entries = [...open().querySelectorAll('.news__entry')];
     expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual([
-      'бета 1.3.1 | 01.12.2026', 'бета 1.3.0 | 29.11.2026',
+      'бета 1.3.2 | 01.12.2026', 'бета 1.3.1 | 01.12.2026', 'бета 1.3.0 | 29.11.2026',
     ]);
-    expect(entries[0]!.querySelectorAll('.help-list li')).toHaveLength(2);
-    expect(entries[1]!.querySelectorAll('.help-change')).toHaveLength(5);
-    expect(entries[1]!.querySelector('.accordion__title')!.textContent).toBe('ще 9 дрібних змін');
-    expect(entries[1]!.textContent).toContain('у PDF тепер є їжа');
+    expect(entries[0]!.querySelectorAll('.help-list li')).toHaveLength(5);
+    expect(entries[2]!.querySelectorAll('.help-change')).toHaveLength(5);
+    expect(entries[2]!.querySelector('.accordion__title')!.textContent).toBe('ще 9 дрібних змін');
+    expect(entries[2]!.textContent).toContain('у PDF тепер є їжа');
   });
 
   it('folds every older version under what it was about', () => {
@@ -33,7 +33,7 @@ describe('«що нового»', () => {
 
   it('makes the words that carry a line bold, and leaves no ** behind', () => {
     const host = open();
-    expect(host.querySelector('.help-key')!.textContent).toBe('відступи вирівняно');
+    expect(host.querySelector('.help-key')!.textContent).toBe('«як користуватись» з анімаціями');
     expect(host.textContent).not.toContain('**');
   });
 });
@@ -51,6 +51,13 @@ describe('«як користуватись»', () => {
     expect(panels).toHaveLength(36);
     for (const panel of panels) expect(panel.querySelector('.help-answer > p:first-child')!.textContent).not.toBe('');
     expect(host.textContent).not.toContain('**');
+  });
+
+  it('keeps the «->» of a path whole, in the install steps too', () => {
+    const host = open();
+    const arrows = [...host.querySelectorAll('.arrow')];
+    expect(arrows.every((arrow) => arrow.textContent === '->')).toBe(true);
+    expect(arrows).toHaveLength(host.textContent!.split('->').length - 1);
   });
 
   it('shows the install steps in the first answer', () => {

@@ -19,6 +19,10 @@
 .help-change h3 {
   margin: 0;
 }
+/* «->» of a path stays whole */
+.arrow {
+  white-space: nowrap;
+}
 .help-key {
   font-weight: 720;
 }

@@ -1,5 +1,6 @@
 import type { Phone } from '../app/start';
 import { installOffer, type InstallOffer } from '../pwa/install-offer';
+import { esc, wholeArrows } from '../ui/html';
 import { VERSION_LABEL } from '../version';
 import { lang, switchLang, t, type Lang } from '../i18n/lang';
 
@@ -153,10 +154,10 @@ export function wireInstallSteps(host: HTMLElement, phone: Phone, offer: Install
     if (button) button.hidden = !withButton;
     steps.replaceChildren(...(withButton ? ANDROID_WITH_BUTTON : INSTALL_STEPS[chosen]).map((text) => {
       const item = document.createElement('li');
-      item.textContent = text;
+      item.innerHTML = wholeArrows(esc(text));
       return item;
     }));
-    note.textContent = INSTALL_NOTES[chosen];
+    note.innerHTML = wholeArrows(esc(INSTALL_NOTES[chosen]));
   };
   const choose = wirePlatformToggles(host, (next) => {
     chosen = next;

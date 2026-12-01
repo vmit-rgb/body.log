@@ -6,7 +6,7 @@ import { phoneMarkup, wireScenes } from '../help/scene-phone';
 import { lang, t } from '../i18n/lang';
 import { wireAccordions } from '../ui/accordion';
 import { emoticonsHtml } from '../ui/emoticons';
-import { esc } from '../ui/html';
+import { esc, wholeArrows } from '../ui/html';
 import { mountInstallDemo, type DemoPlayer } from '../ui/install-demo';
 import { moving } from '../ui/motion';
 import { pagesBarMarkup, wirePagesBar } from './bar';
@@ -27,7 +27,8 @@ export interface HelpActions {
 }
 
 /** A line of the help: emoticons and the name as everywhere, **the words that carry it** in bold. */
-const rich = (text: string) => emoticonsHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong class="help-key">$1</strong>');
+const rich = (text: string) =>
+  wholeArrows(emoticonsHtml(text)).replace(/\*\*(.+?)\*\*/g, '<strong class="help-key">$1</strong>');
 
 const steps = (rows?: readonly string[]) =>
   (rows ? `<ol class="help-steps t-2nd-regular">${rows.map((row) => `<li><span>${rich(row)}</span></li>`).join('')}</ol>` : '');
