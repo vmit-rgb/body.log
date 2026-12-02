@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { confirmDialog, editText } from './dialog';
 import { fakeAnimate } from './test-animate';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeAnimate } from '../ui/test-animate';
 import { menuIn, menuOut } from './menu-motion';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { showWhatsNew } from './help';
 import { emptyMonth } from './history';

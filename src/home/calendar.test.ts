@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDevice, openSections } from '../app/test-env';
 import { SAVE_DELAY_MS, startApp } from '../app/app';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountAnnouncer } from './announce';
 import { mountToast, TOAST_MS, undo, type Toast } from './toast';

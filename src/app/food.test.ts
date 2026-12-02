@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DayKey } from '../domain/dates';
 import { emptyDay, writeDay } from '../domain/day';

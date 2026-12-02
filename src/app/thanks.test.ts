@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import packageJson from '../../package.json?raw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { atLeast, THANKS_FROM, thanksDue, thanksToast } from './thanks';

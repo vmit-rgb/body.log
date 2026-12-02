@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wireTapMotion } from './taps';
 import { fakeAnimate } from './test-animate';

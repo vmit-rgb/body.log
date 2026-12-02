@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import base from '../styles/base.css?raw';
 import html from '../../index.html?raw';

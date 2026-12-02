@@ -110,7 +110,9 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
+    // tests run without a page; a test file that needs one starts with `// @vitest-environment jsdom`
+    // (a page costs about a second per file, and a missing one fails loudly instead of slowing every file)
+    environment: 'node',
     include: ['src/**/*.test.ts'],
     // the test phone speaks Ukrainian, so the app starts in Ukrainian (i18n/lang.ts reads the phone's language)
     setupFiles: ['src/i18n/test-phone.ts'],
