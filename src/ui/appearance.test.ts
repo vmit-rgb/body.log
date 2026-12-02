@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import tokens from '../styles/tokens.css?raw';
 import settings from '../styles/settings.css?raw';

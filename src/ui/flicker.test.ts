@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accentFlicker, dimmed, rgbOf, TV_KEYFRAMES, tvFlicker } from './flicker';
 import { fakeAnimate } from './test-animate';

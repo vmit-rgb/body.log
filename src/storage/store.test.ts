@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readDay } from '../domain/day';
 import { parseDiary, serializeDiary } from '../domain/diary';

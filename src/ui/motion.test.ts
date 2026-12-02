@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decode, fadeShown, GLYPHS, glyphs, MS, play, pop, scrambleTo, stagger, typeIn, whenDone } from './motion';
 import { fakeAnimate } from './test-animate';

@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import schema from '../format/profile.schema.json';
 import { EN, EN_PLURALS } from './en';

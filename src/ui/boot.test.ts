@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import index from '../../index.html?raw';
 import { leaveLoading } from './boot';
