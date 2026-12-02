@@ -31,7 +31,7 @@ function start(diary: Diary, tips = true): void {
     toast: mountToast(document.body),
     onDiary: () => {},
     today: () => TODAY,
-    sections: sectionMemory(localStorage),
+    sections: sectionMemory(localStorage, () => 'today'),
     ...(tips ? { tips: tipMemory(localStorage) } : {}),
     whenHidden: () => {},
     ...fake.env,
@@ -119,7 +119,7 @@ describe('home: «хороша робота <3» and «згорнути секц
     const title = host.querySelector<HTMLButtonElement>('#sec-wo-title')!;
     expect(title.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(title);
-    expect(sectionMemory(localStorage).open('wo')).toBe(false);
+    expect(sectionMemory(localStorage, () => 'today').open('wo')).toBe(false);
   });
 });
 

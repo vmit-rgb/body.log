@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeDevice, openSections } from './test-env';
 import type { DayKey } from '../domain/dates';
 import { readDay } from '../domain/day';
-import { serializeDiary, type Diary } from '../domain/diary';
+import { serializeDiary, type Diary, type JsonObject } from '../domain/diary';
 import { EXAMPLE_DIARY } from '../domain/examples';
 import { PROMPT } from '../prompt/prompt';
 import PASTED from '../format/example-profile.json';
@@ -38,7 +38,7 @@ function start(over: Partial<AppEnv> = {}, storage: KeyValue = localStorage): vo
     toast: mountToast(document.body),
     onDiary,
     today: () => '2026-11-09' as DayKey,
-    sections: sectionMemory(localStorage),
+    sections: sectionMemory(localStorage, () => 'today'),
     ...fake.env,
     whenHidden: () => {},
     ...over,
@@ -72,7 +72,7 @@ describe('first launch in the installed app', () => {
     expect(heading()).toBe('привіт! почнімо з налаштувань :)');
     expect(host.querySelector('[data-restore]')!.textContent).toBe('відновити з копії');
     expect(host.querySelector('[data-start-without-ai]')!.textContent).toBe('почати без ШІ');
-    expect(host.querySelector('footer')!.textContent).toContain('бета 1.3.1');
+    expect(host.querySelector('footer')!.textContent).toContain('бета 1.3.2');
   });
 
   it('shows the paste field at once, with no choice of phone (wave 7a)', () => {
@@ -757,6 +757,116 @@ describe('home', () => {
   it('opens the menu from ≡', () => {
     click('.bar__menu');
     expect(heading()).toBe('меню');
+  });
+});
+
+describe('text from a paste, a copy or the settings stays text', () => {
+  const HOSTILE = '<img src=x onerror=alert(1)>" onfocus="x';
+  const HOSTILE_URL = 'https://x.test/" onfocus="x"><img src=x onerror=alert(1)>';
+  const FREE_TEXT = new Set(['name', 'hint', 'how', 'reps', 'duration', 'portion']);
+  const LISTS_OF_TEXT = new Set(['encouragement', 'units']);
+
+  /** Every free-text field of a profile replaced with markup that would run if it were not escaped. */
+  function hostile(value: unknown, key = ''): unknown {
+    if (Array.isArray(value)) return value.map((item) => (LISTS_OF_TEXT.has(key) && typeof item === 'string' ? HOSTILE : hostile(item)));
+    if (!value || typeof value !== 'object') return value;
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => {
+      if (name === 'url') return [name, HOSTILE_URL];
+      if (typeof item === 'string' && FREE_TEXT.has(name)) return [name, HOSTILE];
+      return [name, hostile(item, name)];
+    }));
+  }
+
+  const meal = { t: '08:30', items: [{ name: HOSTILE, portion: 1, p: 1, f: 1, c: 1, kcal: 17 }] };
+  const day = (date: string) => readDay({
+    note: `${HOSTILE}\n\n${HOSTILE}`,
+    food: [meal],
+    names: { 'gone-exercise': HOSTILE },
+    wo: { session: 'gone-session', ex: { 'gone-exercise': [{ w: 5, r: 10 }] } },
+  }, date as DayKey);
+  const profile = {
+    ...(hostile(PASTED) as JsonObject),
+    food: { enabled: true, macros: true, names: true, dishes: [{ name: HOSTILE, portion: HOSTILE, p: 1, f: 1, c: 1, kcal: null }] },
+  };
+  const DIARY = {
+    profile,
+    days: { ['2026-11-09' as DayKey]: day('2026-11-09'), ['2026-11-08' as DayKey]: day('2026-11-08') },
+  } as Diary;
+
+  const injected = () => document.querySelector('img[src="x"], [onerror], [onfocus]');
+  const named = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('button')]
+    .find((b) => (b.getAttribute('aria-label') ?? b.textContent!.trim()) === name);
+  /** Opens every closed accordion and inner fold, again and again while new ones appear. */
+  function openAll(): void {
+    for (let round = 0; round < 6; round++) {
+      const closed = [...host.querySelectorAll<HTMLButtonElement>('button[aria-expanded="false"]')]
+        .filter((b) => !b.closest('.bar') && !b.matches('[data-act="menu"], [aria-haspopup]'));
+      if (!closed.length) return;
+      for (const button of closed) if (button.isConnected) button.click();
+    }
+  }
+  function startWith(diary: Diary): void {
+    diaryStore(localStorage, () => new Date()).save(diary);
+    start({ sections: openSections });
+  }
+  function openPage(name: string): void {
+    click('.bar__menu');
+    named(name)!.click();
+  }
+
+  it('on home, with every section and fold open', () => {
+    startWith(DIARY);
+    expect(heading()).toBe('головна');
+    openAll();
+    expect(host.textContent).toContain('onerror=alert(1)');
+    expect(injected()).toBeNull();
+    click('[aria-label="попередній день"]');
+    openAll();
+    expect(injected()).toBeNull();
+  });
+
+  it('in the history and the search', () => {
+    startWith(DIARY);
+    openPage('історія');
+    expect(heading()).toBe('історія');
+    openAll();
+    expect(host.textContent).toContain('onerror=alert(1)');
+    expect(injected()).toBeNull();
+    startWith(DIARY);
+    openPage('пошук у нотатках');
+    const input = host.querySelector<HTMLInputElement>('.search__input')!;
+    // a match cut through the middle of a tag is marked around text, never around markup
+    for (const words of ['img', 'src=x on', '" onfocus']) {
+      input.value = words;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(host.querySelector('mark')!.textContent).toBe(words);
+      expect(injected()).toBeNull();
+    }
+  });
+
+  it('in the settings, with every part open', () => {
+    startWith(DIARY);
+    openPage('налаштування');
+    expect(heading()).toBe('налаштування');
+    openAll();
+    expect(host.textContent).toContain('onerror=alert(1)');
+    expect(injected()).toBeNull();
+  });
+
+  it('in what a paste from the AI brings, valid or not', () => {
+    start();
+    const field = host.querySelector<HTMLTextAreaElement>('[data-paste-field]')!;
+    for (const text of [
+      JSON.stringify(hostile(PASTED)),
+      JSON.stringify({ ...PASTED, exercises: [{ id: HOSTILE, name: HOSTILE }], lang: HOSTILE }),
+      `${HOSTILE} {"format": "${HOSTILE}"}`,
+    ]) {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      click('[data-apply]');
+      expect(host.querySelector<HTMLElement>('[data-paste-result]')!.hidden).toBe(false);
+      expect(injected()).toBeNull();
+    }
   });
 });
 

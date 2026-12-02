@@ -5,6 +5,11 @@ export function esc(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ENTITIES[char]!);
 }
 
+/** Marked text in which the «->» of a path never breaks between its two signs. */
+export function wholeArrows(html: string): string {
+  return html.replaceAll('-&gt;', '<span class="arrow">-&gt;</span>');
+}
+
 /*
  * The separator between the parts of a line is «|», never «·» (Olesia, 2026-11-29,
  * FIXES-1.3 item 14: «всюди-всюди»). In markup it is in the accent; screen readers skip it,

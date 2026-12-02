@@ -35,7 +35,7 @@ function start(diary: Diary | null = WITH_A_DAY): void {
     toast: mountToast(document.body),
     onDiary: () => {},
     today: () => TODAY,
-    sections: sectionMemory(localStorage),
+    sections: sectionMemory(localStorage, () => 'today'),
     whenHidden: () => {},
     ...fake.env,
   });

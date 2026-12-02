@@ -159,22 +159,39 @@ describe('browserChoice («подивитися тут, без встановл�
   });
 });
 
-describe('sectionMemory (closed home sections)', () => {
-  beforeEach(() => localStorage.clear());
+describe('sectionMemory (home sections opened today)', () => {
+  let today = '2026-11-09';
+  const memory = () => sectionMemory(localStorage, () => today);
+  beforeEach(() => {
+    localStorage.clear();
+    today = '2026-11-09';
+  });
 
-  it('keeps a section closed until it is opened, and remembers both (Olesia, 2026-11-11: closed by default)', () => {
-    const memory = sectionMemory(localStorage);
-    expect(memory.open('mw')).toBe(false);
-    memory.remember('mw', true);
-    expect(sectionMemory(localStorage).open('mw')).toBe(true);
-    expect(sectionMemory(localStorage).open('wo')).toBe(false);
-    memory.remember('mw', false);
-    expect(sectionMemory(localStorage).open('mw')).toBe(false);
+  it('keeps a section closed until it is opened, and remembers both for the day', () => {
+    expect(memory().open('mw')).toBe(false);
+    memory().remember('mw', true);
+    expect(memory().open('mw')).toBe(true);
+    expect(memory().open('wo')).toBe(false);
+    memory().remember('mw', false);
+    expect(memory().open('mw')).toBe(false);
+  });
+
+  it('starts a new day with every section closed, even in an app left open overnight', () => {
+    const leftOpen = memory();
+    leftOpen.remember('mw', true);
+    today = '2026-11-10';
+    expect(leftOpen.open('mw')).toBe(false);
+    expect(memory().open('mw')).toBe(false);
+  });
+
+  it('takes a section opened before days were kept as closed', () => {
+    localStorage.setItem('phys-activity-tracking-app/section-closed/mw', 'no');
+    expect(memory().open('mw')).toBe(false);
   });
 
   it('only forgets when the phone is full', () => {
     const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); }, removeItem: () => {} };
-    expect(() => sectionMemory(full).remember('mw', false)).not.toThrow();
+    expect(() => sectionMemory(full, () => today).remember('mw', false)).not.toThrow();
   });
 });
 
