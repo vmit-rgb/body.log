@@ -1,0 +1,220 @@
+/* «як користуватись» and «що нового»: the answers, the changes and the phones that play their scenes */
+
+/* the air after an open answer is inside it, so folding clips it without a jump */
+.help-panel {
+  width: 100%;
+  padding-bottom: 4px;
+}
+.help-panel[hidden] {
+  display: none;
+}
+.help-panel,
+.help-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-group);
+}
+.help-panel p,
+.help-change p,
+.help-change h3 {
+  margin: 0;
+}
+/* «->» of a path stays whole */
+.arrow {
+  white-space: nowrap;
+}
+.help-key {
+  font-weight: 720;
+}
+
+/* steps: numbers in the accent */
+.help-steps,
+.help-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.help-steps {
+  counter-reset: step;
+}
+.help-steps li {
+  display: grid;
+  grid-template-columns: 3ch 1fr;
+  overflow-wrap: anywhere;
+  counter-increment: step;
+}
+.help-steps li::before {
+  content: counter(step) '.';
+  color: var(--accent);
+  font-weight: 720;
+}
+.help-list li {
+  padding-left: 2ch;
+  overflow-wrap: anywhere;
+  text-indent: -2ch;
+}
+
+/* the changes of a version */
+.help-version {
+  gap: var(--gap-group);
+}
+.help-change {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+  padding-bottom: var(--gap-group);
+}
+.help-past {
+  width: 100%;
+}
+
+/* the phone of the install animation, larger: the app in it has to be read */
+.help-scene {
+  width: 100%;
+}
+.help-answer.install-how .install-demo .stage {
+  zoom: 1.207;
+}
+/* the app's own .screen (a page) leaves room for the bar; this one is a phone's glass */
+.help-scene .phone > .screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+}
+/* sizes, not zoom: browsers disagree about a frame inside a zoomed box */
+.help-scene .phone {
+  width: 280px;
+  height: 570px;
+  padding: 7px;
+  border-radius: 46px;
+}
+.help-scene .phone > .screen {
+  border-radius: 38px;
+}
+.help-scene .status {
+  flex: none;
+  height: 29px;
+  font-size: 11px;
+}
+.help-scene__glass {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* a short screen (iPhone 12 mini): the whole phone fits over the bar */
+@media (max-height: 720px) {
+  .help-answer.install-how .install-demo .stage {
+    zoom: 1;
+  }
+  .help-scene .phone {
+    width: 232px;
+    height: 472px;
+    padding: 6px;
+    border-radius: 38px;
+  }
+  .help-scene .phone > .screen {
+    border-radius: 32px;
+  }
+  .help-scene .status {
+    height: 24px;
+    font-size: 9px;
+  }
+}
+.help-scene__glass iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 360px;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 0 0;
+  transition: opacity 240ms;
+}
+.help-scene__glass .help-scene__frame--on {
+  opacity: 1;
+}
+
+/* in the help the iPhone switch stands over the phone */
+.help-answer.install-how .install-demo {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.help-answer.install-how .demo-seg {
+  position: relative;
+  top: auto;
+  left: auto;
+  flex-direction: row;
+  transform: none;
+  border-radius: 24px;
+}
+.help-answer.install-how .demo-seg button {
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.help-answer.install-how .demo-seg button:first-child {
+  border-radius: 23px 0 0 23px;
+}
+.help-answer.install-how .demo-seg button:last-child {
+  border-radius: 0 23px 23px 0;
+}
+.help-answer.install-how .demo-seg button:first-child::after,
+.help-answer.install-how .demo-seg button:last-child::after {
+  top: 0;
+  bottom: 0;
+}
+.help-answer.install-how .demo-stripes {
+  border-radius: 23px;
+}
+
+/* inside a scene's frame */
+.scene-frame {
+  scrollbar-width: none;
+}
+.scene-frame::-webkit-scrollbar {
+  display: none;
+}
+.scene-frame .to-top {
+  display: none;
+}
+/* the finger of the install animation (30 px on its phone), in the app's pixels */
+.scene-finger {
+  position: fixed;
+  z-index: 2147483600;
+  top: -24px;
+  left: -24px;
+  width: 48px;
+  height: 48px;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition: opacity 180ms linear;
+}
+/* the circle is inside, so a press never disturbs the move */
+.scene-finger::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  background: rgb(var(--accent-rgb) / 22%);
+  transition: transform 240ms cubic-bezier(0.2, 0.8, 0.2, 1), background 120ms;
+}
+.scene-finger--on {
+  opacity: 1;
+}
+.scene-finger--down::before {
+  background: rgb(var(--accent-rgb) / 45%);
+  transform: scale(1.15);
+}
+[data-scene-still] .scene-finger {
+  display: none;
+}

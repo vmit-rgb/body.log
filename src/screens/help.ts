@@ -1,15 +1,21 @@
+import { detectPlatform, type Phone } from '../app/start';
+import { plural } from '../domain/numbers';
+import { ANSWERS, type Answer, type AnswerGroup } from '../help/answers';
+import { NEWS, type Change, type Version } from '../help/news';
+import { phoneMarkup, wireScenes } from '../help/scene-phone';
+import { lang, t } from '../i18n/lang';
 import { wireAccordions } from '../ui/accordion';
 import { emoticonsHtml } from '../ui/emoticons';
+import { esc, wholeArrows } from '../ui/html';
+import { mountInstallDemo, type DemoPlayer } from '../ui/install-demo';
+import { moving } from '../ui/motion';
 import { pagesBarMarkup, wirePagesBar } from './bar';
-import { FOOTER } from './parts';
-import { t } from '../i18n/lang';
+import { FOOTER, part, platformToggles, wireInstallSteps } from './parts';
 
 /*
- * The two pages from the menu's help links (Figma, service map 2026-11-08):
- * screen/whats-new (391:9237) and screen/how-to-use (391:9276), both with the
- * bar variant `history` (≡ 🔍 ✕). Figma's «що нового» entries are placeholders
- * and only the first answer of «як користуватись» is written there: the rest
- * are Нитка's drafts (COPY.md).
+ * The two pages from the menu's help links, both with the bar of the history
+ * (≡ 🔍 ✕). Their texts are in help/answers.ts and help/news.ts, the scenes in
+ * the phones are demo/scenes.ts.
  */
 
 export interface HelpActions {
@@ -20,195 +26,128 @@ export interface HelpActions {
   close(): void;
 }
 
-interface NewsEntry {
-  readonly version: string;
-  readonly changes: readonly string[];
-}
+/** A line of the help: emoticons and the name as everywhere, **the words that carry it** in bold. */
+const rich = (text: string) =>
+  wholeArrows(emoticonsHtml(text)).replace(/\*\*(.+?)\*\*/g, '<strong class="help-key">$1</strong>');
 
-/**
- * Newest on top. The 0.x entries were deleted at beta 1.0 (copy fix A9,
- * Olesia, 2026-11-21: they were never written up properly); the text of
- * the 1.0 entry is Нитка's draft, approved by Olesia on 2026-11-21.
- * 1.0.1: Нитка's draft (FIXES-1.0.1.md, A5), Olesia may change it in the PR.
- * 1.1.1: Нитка's draft (HEALTH-IMPORT.md, A7); «кроки й км», not workouts: the shortcut v1 sends only these.
- */
-const NEWS: readonly NewsEntry[] = [
-  {
-    version: t('бета 1.3.1 | 01.12.2026'),
-    changes: [
-      t('відступи вирівняно на всіх екранах: тексти, коробки й «+ / −» стоять на одних лініях, а між рядками трохи більше повітря.'),
-      t('«як користуватись»: питання стоять ближче одне до одного.'),
-    ],
-  },
-  {
-    // 1.3.0 (Olesia, 2026-11-29): everything from FIXES-1.3; Нитка's draft, Olesia may change it in the PR
-    version: t('бета 1.3.0 | 29.11.2026'),
-    changes: [
-      t('історія: кругла кнопка під календарем відкриває фільтри, щоб лишити лише нотатки, рух чи будь-яке питання. блоки в картці дня тепер згортаються, а під назвою видно коротко, що в них.'),
-      t('експорт: перед «зберегти PDF», «зберегти JSON» і «скопіювати для ШІ» можна вибрати період і ті самі фільтри, що в історії. у PDF тепер є їжа.'),
-      t('порядок секцій на головній і карток підсумків можна змінити, а картки — сховати з головної: налаштування, «вигляд і доступність».'),
-      t('денна розминка: секундомір і таймер для вправ із секундами. «ще раз» додає ще один замір, а час зберігається в дні, як у ранковій.'),
-      t('їжа: секція по-новому. кругла кнопка з пером відкриває поле для відповіді ШІ без копіювання запиту, а біля порцій — поле для своєї порції, наприклад 2,5. першу страву теж можна видалити.'),
-      t('підсумки «так / ні» рахуються від разів, коли момент був: «так у 3 з 20 ранкових розминок».'),
-      t('тости змахуються вбік, рівні й секції закриваються плавно. ≡ відкриває меню поверх сторінки, а ✕ повертає на ту саму сторінку. пошук у нотатках стоїть над клавіатурою. на айфоні сторінка більше не стрибає вгору після «зберегти».'),
-      t('нові ASCII-сцени в шапці на кожен місяць. «тактильний відгук» замість «вібрації», «|» замість «·». код відкритий під ліцензією AGPL-3.0.'),
-    ],
-  },
-  {
-    // 1.2.4 (Olesia, 2026-11-23): pasting food from AI, the keyboard, bold emoticons; Нитка's draft
-    version: t('бета 1.2.4 | 23.11.2026'),
-    changes: [
-      t('їжа: «вставити від ШІ» одразу копіює запит, про це скаже підказка внизу. клавіатура відкривається, лише коли натиснеш на поле, а лист прийому з нею видно цілим.'),
-      t('смайлики в текстах тепер не лише кольорові, а й жирні.'),
-    ],
-  },
-  {
-    // 1.2.3 (Olesia, 2026-11-23): the food sums wrap a field whole; Нитка's draft
-    version: t('бета 1.2.3 | 23.11.2026'),
-    changes: [
-      t('їжа: підсумки дня й прийому переносяться на новий рядок цілими полями, наприклад «ж 33 / 60», а не шматками.'),
-    ],
-  },
-  {
-    // 1.2.2 (Olesia, 2026-11-23): the workout timer and exercises added in the workout; Нитка's draft
-    version: t('бета 1.2.2 | 23.11.2026'),
-    changes: [
-      t('таймер у вправах тренування й ранкової розминки: у налаштуваннях біля «n с» обери «таймер» і впиши, скільки секунд. на головній час піде від них до нуля, а в кінці буде сигнал.'),
-      t('вправу можна додати прямо в тренуванні: «додати вправу» внизу. у неї є кг, повтори й секундомір — зайве прибирається, потрібне повертається.'),
-    ],
-  },
-  {
-    // 1.2.1 (Olesia, 2026-11-23): «їжа»; Нитка's draft
-    version: t('бета 1.2.1 | 23.11.2026'),
-    changes: [
-      t('їжа: що й коли їси, а за бажанням — білки, жири й вуглеводи. калорії рахуються самі, без норм і оцінок. секція вмикається в налаштуваннях, розділ «їжа».'),
-      t('«мої страви» допоможе скласти твій ШІ за окремим запитом, а в листі прийому є «вставити від ШІ». графіки їжі — у середньому за 7 днів.'),
-    ],
-  },
-  {
-    version: t('бета 1.1.1 | 22.11.2026'),
-    changes: [
-      t('айфон: кроки й км зі «Здоровʼя». у секції «рух» натисни «підключити Здоровʼя» і додай команду, далі — «синхронізувати» і «вставити дані». дані йдуть через буфер обміну й лишаються на телефоні.'),
-      t('кроки зі «Здоровʼя» видно в русі, в історії, у середньому за 7 днів і в PDF. рух і тижневу ціль вони не зараховують.'),
-    ],
-  },
-  {
-    version: t('бета 1.0.1 | 22.11.2026'),
-    changes: [
-      t('кнопка «встановити» на андроїді.'),
-      t('простіша інструкція для айфона.'),
-      t('попередження, коли застосунок відкрито всередині Instagram чи месенджера.'),
-    ],
-  },
-  {
-    version: t('бета 1.0 | 21.11.2026'),
-    changes: [
-      t('перша версія body.log, яку не соромно показати. налаштувати можна все: твій ШІ розпитає тебе й складе розминки, тренування, рух і питання самопочуття під тебе.'),
-      t('у календарі й історії видно, як усе змінюється тиждень за тижнем. записи лишаються тільки на твоєму телефоні, і їх можна зберегти в PDF.'),
-      t('але це все ще бета: щось може зламатися. побачиш — напиши у відгук :)'),
-    ],
-  },
-];
+const steps = (rows?: readonly string[]) =>
+  (rows ? `<ol class="help-steps t-2nd-regular">${rows.map((row) => `<li><span>${rich(row)}</span></li>`).join('')}</ol>` : '');
 
-/*
- * Rewritten 2026-11-18 (E-12, wave 10, `app/how-to`) against what `main`
- * does at 0e1d4cb: Нитка's drafts in Olesia's voice, to be proofread
- * (COPY.md «як користуватись, rewrite»). Glossary: «натисни», not «тапни»;
- * «затисни» where the app itself says it. Health data and the AI link stay
- * without emoticons; no gendered forms.
- * Later the same day (Olesia: «проведи аудит застосунку та впиши … будь-які
- * неочевидні питання»): 15 more answers from an audit of the code, and the
- * questions in five groups with headings, since 34 in one list is too many.
- */
-type Answer = readonly [question: string, answer: string];
+const list = (rows?: readonly string[]) =>
+  (rows ? `<ul class="news__changes help-list t-2nd-regular">${rows.map((row) => `<li>${rich(row)}</li>`).join('')}</ul>` : '');
 
-interface FaqGroup {
-  readonly title: string;
-  readonly items: readonly Answer[];
-}
-
-const FAQ: readonly FaqGroup[] = [{
-  title: t('перший раз'),
-  items: [
-  [t('як встановити застосунок?'), t('на андроїді: відкрий сторінку в Chrome і натисни «встановити» або меню ⋮ -> «встановити застосунок». на айфоні: відкрий сторінку в Safari, ⋯ (на старіших айфонах — ⍐ унизу) -> «поділитися» -> «на початковий екран», перемикач «відкрити як вебзастосунок» лиши увімкненим -> «додати». далі відкривай застосунок з головного екрана. назви пунктів залежать від версії браузера й системи. з інших браузерів теж може вийти (на андроїді — Firefox, на айфоні — Chrome, Firefox чи Edge), але не завжди. з Instagram чи месенджера не встановиться: спершу відкрий посилання в Chrome або Safari.')],
-  [t('чим вкладка браузера відрізняється від застосунку?'), t('у вкладці браузера записи не тримаються: закриєш її — і вони зникнуть. на айфоні браузер і встановлений застосунок ще й зберігають дані окремо, тож налаштування з Safari в застосунок не перейдуть. тому налаштовуй і записуй уже у встановленому застосунку.')],
-  [t('хто бачить мої записи?'), t('тільки ти. застосунок нікуди їх не відправляє: записи лежать лише на цьому телефоні. коли копіюєш їх для ШІ чи надсилаєш PDF, їх бачить той, кому ти їх даєш.')],
-  [t('чи потрібен інтернет?'), t('встановлений застосунок працює без інтернету. коли виходить нова версія, внизу зʼявиться «є нова версія :)» — натисни «оновити».')],
-  [t('як замінити приклади своїми вправами?'), t('приклади з «почати без ШІ» — це звичайні налаштування. зміни їх у налаштуваннях вручну або через ШІ: налаштування -> «налаштування через ШІ».')],
-  ],
-}, {
-  title: t('щодня'),
-  items: [
-  [t('як позначити вправу?'), t('натисни на вправу — зʼявиться [x]. натисни ще раз, щоб зняти позначку. «позначити весь рівень» ставить [x] усім вправам рівня одразу. коли позначено всі вправи, рівень стає «готово». усе зберігається одразу.')],
-  [t('як засікти час на вправі?'), t('у вправи на час є секундомір (якщо його не видно, натисни + праворуч від вправи). натисни ▶: після «3, 2, 1» піде відлік, а ■ зупинить його й запише час. «ще раз» додає ще одне коло. зайве прибирає ×: натисни ×, а потім ✓.')],
-  [t('як записати денну розминку?'), t('натисни на групу, яку вже зроблено, наприклад «для шиї». виділена група — це і є запис. натисни ще раз, щоб зняти. що робити в кожній групі, написано в «як робити».')],
-  [t('як записати тренування?'), t('обери тренування в секції «тренування». у кожному підході впиши вагу й повторення або засічи час — усе зберігається одразу. «минулого разу» підкаже, скільки було попереднього разу. «додати підхід» додає ще один, а зайвий прибирає ×: натисни ×, а потім ✓. наприкінці натисни «закінчити тренування». обрано не те тренування? «прибрати з цього дня» вгорі секції.')],
-  [t('як записати рух?'), t('впиши кілометри, хвилини чи кроки — що є в налаштуваннях. кілька прогулянок за день? «додати коло» — і запиши кожну окремо. зайве коло прибирає ×, а потім ✓.')],
-  // beta 1.1.1 (HEALTH-IMPORT.md, A6): Нитка's draft
-  [t('як додати кроки зі «Здоровʼя»?'), t('на айфоні: у секції «рух» натисни «підключити Здоровʼя» й додай команду «body.log health». при першому запуску дозволь їй доступ до «Здоровʼя». далі натискай «синхронізувати»: команда скопіює кроки й км за останні 7 днів, а ти повернись у застосунок і натисни «вставити дані». нова синхронізація замінює ці дні, а не додає. дані йдуть через буфер обміну й лишаються на телефоні. рух і тижневу ціль ці кроки не зараховують. на андроїді так не вийде: кроки можна подивитися в Health Connect, Google Fit чи Samsung Health і вписати в поле «кроки» в русі, якщо воно є в налаштуваннях.')],
-  // «їжа» (FOOD-SECTION.md, 2026-11-23): Нитка's draft
-  [t('як записати їжу?'), t('спершу ввімкни секцію: налаштування -> «їжа». там же обираєш, що записувати: білки, жири й вуглеводи, лише назви страв чи тільки час. на головній натисни «+ прийом», впиши страви й натисни «зберегти». калорії рахуються самі, а своє число з етикетки можна вписати в поле ккал. 🔍 шукає в «моїх стравах»; скласти їх допоможе твій ШІ, для цього в налаштуваннях їжі є окремий запит. орієнтир — лише лінія на графіку: застосунок нічого не оцінює.')],
-  [t('як записати самопочуття?'), t('повзунок записується, тільки коли натиснеш «зберегти» під ним. −/+ посувають його на крок. щоб змінити збережене значення, натисни «скинути». числа, так / ні й нотатки зберігаються самі.')],
-  [t('як виміряти пульс таймером?'), t('натисни ▶ біля поля для пульсу. є 3 секунди, щоб приготуватися, потім рахуй удари, поки йде таймер. коли він закінчиться, впиши число ударів і натисни «готово» — застосунок сам перерахує в уд/хв. ■ або «скасувати» — і нічого не запишеться. таймер вмикається в налаштуваннях, розділ «самопочуття»: там же обираєш 15, 30 чи 60 секунд.')],
-  [t('що означає ✓ біля назви секції?'), t('секцію на цей день зроблено: у ранковій розминці пройдено хоч один рівень, у денній — хоч одну групу, у тренуванні записано хоч один підхід, у русі — хоч одне коло. тоді під назвою стоїть «хороша робота <3», а внизу секції — «згорнути секцію».')],
-  [t('як повернути те, що видалено?'), t('після видалення внизу на кілька секунд зʼявляється повідомлення зі «скасувати» — натисни, і все повернеться. воно зникає, щойно зробиш щось інше. щоб повідомлення не зникали самі, увімкни це в «доступності». після 💾 у налаштуваннях теж є «скасувати».')],
-  [t('як записати день, який уже минув?'), t('стрілками біля дати внизу, свайпом по даті або натисни на дату й обери день у календарі. ще можна натиснути на день у календарі внизу головної. зверху буде написано, за який день запис.')],
-  [t('чи можна заповнити день наперед?'), t('ні: відкрити можна тільки сьогодні й дні, що вже минули. майбутні дні в календарі не натискаються.')],
-  [t('куди зникла нижня панель?'), t('вона ховається, коли гортаєш униз, і повертається, щойно гортаєш трохи вгору. кнопка ↑ повертає на початок сторінки.')],
-  ],
-}, {
-  title: t('календар і статистика'),
-  items: [
-  [t('що означають точки в календарі?'), t('точки під числом — скільки рівнів ранкової розминки виконано, над числом — скільки груп денної. з 6 замість точок стоїть число. кружечок ліворуч від числа — рух, крапка праворуч — тренування. пояснення є і під календарем. місяць гортається стрілками або свайпом по днях.')],
-  [t('як подивитися середнє за період?'), t('меню -> «історія», натисни «обрати період» під календарем, а потім перший і останній день. швидше: затисни перший день, а потім натисни останній. «скинути період» повертає місяць. середнє за останні 7 днів є і внизу головної.')],
-  [t('як працює тижнева ціль?'), t('внизу видно, скільки днів цього тижня вже є, наприклад «цей тиждень: 2 з 4 днів». що рахується як день, обираєш у налаштуваннях, розділ «тижнева ціль»: усе обране або, з галочкою «будь-яка активність зараховує день», хоч щось одне з нього. там же — скільки днів на тиждень. ціль можна й вимкнути — без неї теж ок :)')],
-  [t('що означає «з 5 днів» у картках «цей тиждень»?'), t('у кожної секції своя ціль: скільки днів на тиждень хочеш її робити. її ставиш у налаштуваннях, у самій секції («ціль: днів на тиждень»). тижнева ціль внизу рахує дні, а картки — кожну секцію окремо.')],
-  [t('як знайти щось у нотатках?'), t('меню -> «пошук у нотатках». в історії те саме відкриває 🔍 внизу.')],
-  ],
-}, {
-  title: t('налаштування'),
-  items: [
-  [t('як змінити вправи, ціль чи колір?'), t('меню -> «налаштування». натисни на текст, який хочеш змінити. порядок вправ, рівнів і питань міняється перетягуванням: затисни запис і веди. а якщо затиснути й відпустити — відкриються дії із записом. коли закінчиш, натисни 💾 внизу: тільки так зміни збережуться. якщо вийти без 💾, застосунок перепитає.')],
-  [t('як змінити налаштування через ШІ?'), t('налаштування -> «налаштування через ШІ». скопіюй промпт і свої налаштування, встав обидва в чат зі своїм ШІ й напиши, що змінити. його відповідь встав у поле й натисни «застосувати». записи лишаться як були.')],
-  [t('що робити, якщо застосунок не приймає налаштування від ШІ?'), t('натисни «скопіювати для ШІ», встав це в той самий чат — ШІ виправить. потім встав його нову відповідь. якщо застосунок не прочитав лише кілька полів, можна «продовжити без цього». налаштування російською застосунок не приймає. перед збереженням він покаже, що додасться, зміниться чи прибереться.')],
-  [t('що буде із записами, якщо видалити вправу?'), t('записи лишаться: у минулих днях вправа буде з тією самою назвою. з налаштувань вона зникне тільки на майбутнє.')],
-  [t('звідки фраза на головній?'), t('з налаштувань, розділ «підбадьорлива фраза». якщо фраз кілька, вони міняються щодня по черзі. там же можна додати свою чи видалити зайву.')],
-  [t('чому застосунок саме такого кольору?'), t('якщо колір не обрано, застосунок бере один з 11 навмання. змінити його можна в налаштуваннях, розділ «акцентний колір». світла чи темна тема — ☼ / ☾ у меню.')],
-  [t('що означає * біля посилання?'), t('таке посилання дав ШІ, коли складав налаштування. ми його не перевіряли: подивись, куди воно веде, перш ніж повторювати вправу.')],
-  [t('як збільшити текст чи вимкнути анімації?'), t('налаштування -> «доступність». там можна збільшити текст і зони натискання, вимкнути всі анімації чи тільки фонові, тактильний відгук і звук, віддзеркалити нижню панель під іншу руку, зробити так, щоб повідомлення не зникали самі, і показати ⋯ біля пунктів, які відкриваються затисканням.')],
-  ],
-}, {
-  title: t('копія й дані'),
-  items: [
-  [t('навіщо зберігати копію?'), t('записи живуть тільки на цьому телефоні. якщо телефон загубиться чи зламається, без копії вони зникнуть. копія — це файл із записами про твоє здоровʼя: поклади його туди, де ти довіряєш. зберегти її можна в меню або в налаштуваннях, розділ «копія й експорт».')],
-  [t('як переїхати на новий телефон?'), t('на старому: меню -> «зберегти копію». перекинь файл на новий телефон, встанови там застосунок і на першому екрані натисни «відновити з копії».')],
-  [t('як показати записи лікарю чи тренерові?'), t('налаштування -> «копія й експорт». обери «записи» або «вправи» й натисни «зберегти PDF». записи — це дані про твоє здоровʼя: надсилай їх лише тим, кому довіряєш.')],
-  [t('як стерти свої дані?'), t('налаштування -> «видалення». можна видалити тільки записи або стерти все разом з налаштуваннями. спершу збережи копію, якщо записи ще знадобляться.')],
-  ],
-}];
-
-const faqId = (group: number, item: number) => `faq-${group}-${item}`;
-
-const faqItem = (group: number) => ([question, answer]: Answer, item: number) => `
+/** A row that opens: `body` is markup. */
+const folded = (id: string, title: string, body: string) => `
   <div class="faq__item">
     <h3 class="faq__question">
-      <button type="button" class="ctl accordion accordion--paragraph" aria-expanded="false" aria-controls="${faqId(group, item)}"><span class="accordion__title">${question}</span></button>
+      <button type="button" class="ctl accordion accordion--paragraph" aria-expanded="false" aria-controls="${id}">
+        <span class="accordion__title">${esc(title)}</span>
+      </button>
     </h3>
-    <p class="t-2nd-regular" id="${faqId(group, item)}" hidden>${emoticonsHtml(answer)}</p>
+    <div class="help-panel" id="${id}" hidden>${body}</div>
   </div>`;
 
-const faqGroup = ({ title, items }: FaqGroup, group: number) => `
+/* ---- «як користуватись» ---- */
+
+/** The app's own install steps, switch and animation, as in the «як?» of the tab note. */
+const installHow = () => `
+  ${platformToggles()}
+  <ol class="steps t-2nd-regular" data-steps></ol>
+  <div data-install-demo></div>
+  <p class="t-3rd-regular muted" data-steps-note></p>`;
+
+function answerBody({ lead, scene, install, steps: inOrder, more }: Answer): string {
+  return `
+    <div class="help-answer${install ? ' install-how' : ''}"${install ? ' data-help-install' : ''}>
+      <p class="t-1st-semibold">${rich(lead)}</p>
+      ${scene ? phoneMarkup(scene) : ''}
+      ${install ? installHow() : ''}
+      ${steps(inOrder)}
+      ${list(more)}
+    </div>`;
+}
+
+const answerGroup = ({ title, items }: AnswerGroup, group: number) => `
   <section class="screen__section faq" aria-labelledby="faq-group-${group}">
-    <h2 id="faq-group-${group}" class="t-h5">${title}</h2>
-    ${items.map(faqItem(group)).join('')}
+    <h2 id="faq-group-${group}" class="t-h5">${esc(title)}</h2>
+    ${items.map((answer, i) => folded(`faq-${group}-${i}`, answer.question, answerBody(answer))).join('')}
   </section>`;
+
+/** The install animation is drawn once its answer is on screen, and plays only there. */
+function wireInstall(root: ParentNode): void {
+  const panel = part<HTMLElement>(root, '[data-help-install]');
+  let which: Phone = detectPlatform(navigator) === 'iphone' ? 'iphone' : 'android';
+  wireInstallSteps(panel, which);
+  const place = part<HTMLElement>(panel, '[data-install-demo]');
+  if (!moving() || typeof IntersectionObserver !== 'function') {
+    place.remove();
+    return;
+  }
+  let player: DemoPlayer | null = null;
+  const draw = () => {
+    player?.show(false);
+    player = mountInstallDemo(place, which, { lang: lang(), icon: `${import.meta.env.BASE_URL}icons/icon-192.png` });
+  };
+  for (const toggle of panel.querySelectorAll<HTMLElement>('[data-platform]')) {
+    toggle.addEventListener('click', () => {
+      which = toggle.dataset.platform === 'iphone' ? 'iphone' : 'android';
+      draw();
+    });
+  }
+  new IntersectionObserver(([entry]) => {
+    if (!player && entry!.isIntersecting) draw();
+    else player?.show(entry!.isIntersecting);
+  }).observe(panel);
+}
+
+/* ---- «що нового» ---- */
+
+const SMALL_CHANGES = ['дрібна зміна', 'дрібні зміни', 'дрібних змін'] as const;
+
+const change = ({ title, text, where, scene }: Change) => `
+  <article class="help-change">
+    <h3 class="t-1st-bold">${esc(title)}</h3>
+    <p class="t-2nd-regular">${rich(text)}</p>
+    ${scene ? phoneMarkup(scene) : ''}
+    <p class="t-3rd-regular muted">${rich(where)}</p>
+  </article>`;
+
+function openVersion({ version, large, changes }: Version, i: number): string {
+  const small = t('ще {what}', { what: `${changes.length} ${plural(changes.length, SMALL_CHANGES)}` });
+  const body = large
+    ? `${large.map(change).join('')}<div class="faq">${folded(`news-small-${i}`, small, list(changes))}</div>`
+    : list(changes);
+  return `
+    <article class="news__entry help-version">
+      <h2 class="t-2nd-bold">${esc(version)}</h2>
+      ${body}
+    </article>`;
+}
+
+const pastVersion = ({ version, about, changes }: Version, i: number) =>
+  folded(`news-${i}`, about ?? version, `<p class="t-3rd-regular muted">${esc(version)}</p>${list(changes)}`);
+
+function newsBody(): string {
+  // open: down to the last version with large changes
+  const last = NEWS.findIndex((version) => version.large);
+  return `
+    <section class="screen__section news" aria-label="${esc(t('оновлення'))}">
+      ${NEWS.slice(0, last + 1).map(openVersion).join('')}
+      <div class="faq help-past">
+        <h2 class="t-h5">${esc(t('раніше'))}</h2>
+        ${NEWS.slice(last + 1).map(pastVersion).join('')}
+      </div>
+    </section>`;
+}
+
+/* ---- the pages ---- */
 
 function page(title: string, description: string, body: string): string {
   return `
     <div class="screen page">
       <section class="screen__section" aria-labelledby="page-title">
-        <h1 id="page-title" class="t-h3">${title}</h1>
-        <p class="t-2nd-regular muted">${description}</p>
+        <h1 id="page-title" class="t-h3">${esc(title)}</h1>
+        <p class="t-2nd-regular muted">${esc(description)}</p>
       </section>
       ${body}
       ${FOOTER}
@@ -219,20 +158,16 @@ function page(title: string, description: string, body: string): string {
 function show(host: HTMLElement, markup: string, actions: HelpActions): void {
   host.innerHTML = markup;
   wirePagesBar(host, actions);
+  for (const group of host.querySelectorAll<HTMLElement>('.faq')) wireAccordions(group);
+  wireScenes(host);
 }
 
-const newsEntry = ({ version, changes }: NewsEntry) => `
-  <article class="news__entry">
-    <h2 class="t-2nd-bold">${version}</h2>
-    <ul class="news__changes t-2nd-regular">${changes.map((change) => `<li>${emoticonsHtml(change)}</li>`).join('')}</ul>
-  </article>`;
-
 export function showWhatsNew(host: HTMLElement, actions: HelpActions): void {
-  show(host, page(t('що нового'), t('усі оновлення, найновіші зверху.'), `
-    <section class="screen__section news" aria-label="${t('оновлення')}">${NEWS.map(newsEntry).join('')}</section>`), actions);
+  show(host, page(t('що нового'), t('усі оновлення, найновіші зверху.'), newsBody()), actions);
 }
 
 export function showHowToUse(host: HTMLElement, actions: HelpActions): void {
-  show(host, page(t('як користуватись'), t('коротко про те, що де лежить.'), FAQ.map(faqGroup).join('')), actions);
-  for (const group of host.querySelectorAll<HTMLElement>('.faq')) wireAccordions(group);
+  const body = ANSWERS.map(answerGroup).join('');
+  show(host, page(t('як користуватись'), t('коротко про те, що де лежить.'), body), actions);
+  wireInstall(host);
 }
