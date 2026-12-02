@@ -15,6 +15,12 @@ async function sha256(text: string): Promise<string> {
   return btoa(String.fromCharCode(...new Uint8Array(digest)));
 }
 
+describe('search engines', () => {
+  it('are asked to leave the app out of results, so search leads to the landing page', () => {
+    expect(index).toContain('<meta name="robots" content="noindex" />');
+  });
+});
+
 describe('content security policy', () => {
   it('lets the page talk only to its own address and run only its own scripts', () => {
     const csp = directives(policy(['abc']));
