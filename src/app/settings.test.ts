@@ -481,7 +481,7 @@ describe('settings: the pulse timer', () => {
   beforeEach(async () => {
     await openSettings();
     await openPart('самопочуття');
-    await tap('розгорнути: одне число');
+    await tap('одне число');
   });
 
   it('shows the timer of each one-number question, with its length', async () => {
@@ -1055,7 +1055,7 @@ describe('settings: less common paths', () => {
   it('has no timer when no question takes a number', async () => {
     await openSettings({ profile: { ...EXAMPLE_DIARY.profile, trackers: [] }, days: {} });
     await openPart('самопочуття');
-    await tap('розгорнути: одне число');
+    await tap('одне число');
     expect(host.textContent).toContain('наприклад, пульс');
     expect(host.textContent).not.toContain('таймер для пульсу');
     expect(meta('доступність')).toBe('стандартно');
@@ -1064,7 +1064,7 @@ describe('settings: less common paths', () => {
   it('turns a timer on at 30 s on an unnamed question', async () => {
     await openSettings({ profile: { ...EXAMPLE_DIARY.profile, trackers: [{ id: 'n', name: '', kind: 'number', ask: ['morning'] }] }, days: {} });
     await openPart('самопочуття');
-    await tap('розгорнути: одне число');
+    await tap('одне число');
     expect(button('видалити поле: без назви')).toBeTruthy();
     await tick('таймер для пульсу');
     expect(button('30 с').getAttribute('aria-pressed')).toBe('true');

@@ -247,7 +247,15 @@ function trackerKind(ctx: Ctx, [kind, title, hint, add, placeholder]: (typeof TR
   const body = () => `${hint ? `<p class="t-2nd-regular muted">${hint}</p>` : ''}
         ${list(`tk-${kind}`, TRACKERS, mine.map((index) => trackerMarkup(ctx, ctx.settings.trackers[index]!, index, placeholder)), end)}
         <div class="st-end">${tertiary(add, act('add', `data-what="tracker" data-kind="${kind}"`))}</div>`;
-  return `<div class="st-box">${box(`<h4 class="t-h6 st-grow">${title}</h4>`, open, toggle(id, title, open), count(mine.length, QUESTIONS), body)}</div>`;
+  return kindPart(id, title, open, count(mine.length, QUESTIONS), body);
+}
+
+/** A tracker kind opens as a part does: the whole title row is the button, the count under it while closed. */
+function kindPart(id: string, title: string, open: boolean, meta: string, body: () => string): string {
+  const trigger = `<button type="button" class="ctl accordion accordion--group" ${act('inner', `data-id="${esc(id)}"`)} aria-expanded="${open}">
+          <span class="accordion__title">${title}</span><span class="accordion__icon">${iconSvg(open ? 'remove' : 'add')}</span>${
+  open ? '' : `<span class="accordion__meta">${esc(meta)}</span>`}</button>`;
+  return `<div class="st-kind"><h4 class="st-kind__heading">${trigger}</h4>${open ? `<div class="st-kind__body">${body()}</div>` : ''}</div>`;
 }
 
 export function wellbeingBody(ctx: Ctx): string {

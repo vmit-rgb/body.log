@@ -274,7 +274,7 @@ describe('where exactly things move', () => {
     await tap('налаштування');
     await tap('самопочуття');
     // «пульс» is the only «одне число»: no neighbour to step to, nowhere to move
-    await tap('розгорнути: одне число');
+    await tap('одне число');
     // B-06: no ⋯ that would open an empty menu
     expect(host.querySelector('.st-item[data-family="tk-number"] .st-actions')).toBeNull();
     expect(host.querySelector('.st-item[data-family="tk-number"]')!.classList.contains('st-item--movable')).toBe(false);
