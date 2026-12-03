@@ -5,7 +5,7 @@ import { MOMENTS, type ActivityKind, type Moment, type Settings, type Tracker } 
 import { MOMENT_SHORT } from './stats';
 import { t } from '../i18n/lang';
 import { healthAverages, HEALTH_NAME } from '../health/health';
-import { foodCards, type FoodCard } from '../food/food-cards';
+import { foodCards, type CardsAt, type FoodCard } from '../food/food-cards';
 
 /*
  * The carousel «середнє за 7 днів» (wave 9, Olesia 2026-11-18; FIXES-PLAN
@@ -158,11 +158,11 @@ function healthCard(keys: readonly DayKey[], dayAt: (key: DayKey) => Day): Track
 }
 
 /** A card for every question but the notes, in the order of the settings; «зі Здоровʼя», then «їжа» last. */
-export function trackerCards(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: Settings): TrackerCard[] {
+export function trackerCards(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: Settings, at: CardsAt = {}): TrackerCard[] {
   return [
     ...settings.trackers.filter((tracker) => tracker.kind !== 'note').map((tracker) => card(tracker, keys, dayAt, settings)),
     ...healthCard(keys, dayAt),
-    ...foodCards(keys, dayAt, settings.food),
+    ...foodCards(keys, dayAt, settings.food, at),
   ];
 }
 
