@@ -88,11 +88,17 @@ export const THINGS: Record<Thing, readonly [word: string, it: string]> = {
  * and a workout have it right under their name or title; an exercise says
  * just «видалити» (Olesia, MY-FIXES; until then at the end of the entry,
  * 2026-11-12). The voice name starts with the seen text and adds which one.
+ * It always sits at the right edge.
  */
-function removeButton(slot: Slot, name: string, thing: Thing): string {
+function removeOnly(slot: Slot, name: string, thing: Thing): string {
   const label = `${t('видалити')} ${THINGS[thing][0]}`;
   const seen = thing === 'exercise' ? t('видалити') : label;
-  return `<div class="st-rm-row"><button type="button" class="ctl btn btn--destructive st-rm" ${act('rm', slotData(slot))} aria-label="${label}: ${esc(shown(name))}">${seen}</button></div>`;
+  return `<button type="button" class="ctl btn btn--destructive st-rm" ${act('rm', slotData(slot))}
+    aria-label="${label}: ${esc(shown(name))}">${seen}</button>`;
+}
+
+function removeButton(slot: Slot, name: string, thing: Thing): string {
+  return `<div class="st-rm-row">${removeOnly(slot, name, thing)}</div>`;
 }
 
 function toggle(id: string, name: string, open: boolean): string {
@@ -218,11 +224,11 @@ export const EVERY_DAYS_LABEL = t('раз на скільки днів пита�
  * «питати щодня» or «питати раз на 7 днів»: a tertiary button in the accent,
  * so it reads as something to tap; it opens the number field.
  */
-function everyField(tracker: Tracker, path: string): string {
+function everyButton(tracker: Tracker, path: string): string {
   const every = tracker.everyDays;
   const label = every === undefined ? t('питати щодня') : `${t('питати раз на')} ${every} ${plural(every, DAYS)}`;
   const data = act('edit', `data-path="${esc(`${path}.everyDays`)}" data-edit="number" data-label="${esc(EVERY_DAYS_LABEL)}"`);
-  return `<div class="st-row st-every">${tertiary(esc(label), data)}</div>`;
+  return tertiary(esc(label), data);
 }
 
 function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: string): string {
@@ -238,9 +244,8 @@ function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: s
         ${ed(`${path}.hint`, tracker.hint, t('підказка (наприклад, 0 — не болить, 10 — дуже)'), t('підказка'), 'text', 't-2nd-regular')}
         ${trackerValues(tracker, path)}
         <div class="st-asks">${asks.join('')}</div>
-        ${everyField(tracker, path)}
         ${tracker.kind === 'number' ? timerBlock(tracker) : ''}
-        ${removeButton(slot, tracker.name, tracker.kind)}`;
+        <div class="st-row st-every">${everyButton(tracker, path)}${removeOnly(slot, tracker.name, tracker.kind)}</div>`;
   return entry(ctx, `tk-${tracker.kind}`, slot, tracker.id, tracker.name, inner);
 }
 

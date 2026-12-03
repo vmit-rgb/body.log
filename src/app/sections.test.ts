@@ -143,10 +143,10 @@ describe('deleting in the settings: one look everywhere (Olesia, 2026-11-12)', (
     ]));
   });
 
-  it('sits under the name or title of what it deletes (Olesia, MY-FIXES); the questions keep it at their end; never next to the name', async () => {
+  it('sits under the name or title of what it deletes; a question has it at its end, on the line of «питати щодня»; never next to the name', async () => {
     await openEverything();
     for (const b of removes()) {
-      expect(b.closest('.st-row')).toBeNull();
+      expect(b.closest('.st-row:not(.st-every)')).toBeNull();
       const item = b.closest('.st-item')!;
       const own = [...item.querySelectorAll('[data-act="rm"]')].filter((x) => x.closest('.st-item') === item);
       expect(own).toEqual([b]);
@@ -160,7 +160,9 @@ describe('deleting in the settings: one look everywhere (Olesia, 2026-11-12)', (
         expect(row.previousElementSibling!.matches('.st-row')).toBe(true);
         expect(row.previousElementSibling!.querySelector('[data-path$=".name"]')).not.toBeNull();
       } else {
-        // the questions keep it at their end
+        // a question: at its end, on one line with «питати щодня»
+        expect(row.matches('.st-every')).toBe(true);
+        expect(row.firstElementChild!.matches('[data-path$=".everyDays"]')).toBe(true);
         const after = [...item.querySelectorAll('*')].filter((x) => b.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING
           && !b.contains(x) && x.closest('.st-item') === item && !x.closest('.st-menu'));
         expect(after.filter((x) => x.matches('button, input, p, label'))).toEqual([]);

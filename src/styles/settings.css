@@ -304,9 +304,17 @@
   padding: var(--gap-items) var(--gap-items) var(--gap-inner);
   box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);
 }
-/* «видалити» under the name it deletes */
+/* «видалити» under the name it deletes, at the right edge */
 .st-rm-row {
   display: flex;
+  justify-content: flex-end;
+}
+/* a question's «питати щодня» and «видалити …» on one line; on a narrow phone «видалити» wraps, still on the right */
+.st-every {
+  flex-wrap: wrap;
+}
+.st-every .st-rm {
+  margin-left: auto;
 }
 .st-group--off {
   opacity: 0.6;
