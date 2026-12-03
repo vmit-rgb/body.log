@@ -47,7 +47,7 @@ export interface DeviceEnv extends Pick<SettingsEnv, 'look' | 'motionReduced'> {
   now(): Date;
   /** The browser's history, which the phone's «назад» moves through (A-05). */
   history: BrowserSteps;
-  /** Tips for newcomers; the settings have «затисни, щоб відкрити дії» (wave 7a). */
+  /** Tips for newcomers. */
   tips?: TipMemory | undefined;
 }
 

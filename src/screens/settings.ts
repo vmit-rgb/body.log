@@ -105,8 +105,6 @@ export interface SettingsActions {
   restore(file: File): void;
   /** A dragged entry is up: a short vibration, if allowed. */
   lifted(): void;
-  /** A tap anywhere hid the «затисни» tip until the settings are opened again. */
-  tipHushed?(): void;
 }
 
 /* COPY.md: accent names; blue is «синій» since sky took «блакитний» (2026-11-12). */
@@ -322,11 +320,11 @@ function markup(state: SettingsState): string {
     <div class="settings">
       <h1 class="visually-hidden">${t('налаштування')}</h1>
       <div class="settings__intro">
-        <p class="t-2nd-regular">${t('натисни на будь-який текст, щоб змінити його. коли закінчиш — збережи внизу.')}</p>
-        <p class="t-2nd-regular muted">${t('усе всередині розділів можна перетягувати: вправи, рівні, питання. затисни запис і веди: так міняється порядок, а вправа може переїхати в інший рівень чи тренування.')}</p>
+        <p class="t-2nd-regular">${t('натисни на текст, щоб змінити його. збережи внизу.')}</p>
+        <p class="t-2nd-regular muted">${t('щоб змінити порядок або перенести вправу, затисни запис і веди.')}</p>
         <p class="t-2nd-regular muted">${state.settings.accessibility.showDots
-    ? t('без перетягування: натисни ⋯ біля запису або затисни запис.')
-    : t('без перетягування: затисни запис.')}</p>
+    ? t('без перетягування: натисни ⋯ біля запису.')
+    : t('без перетягування: затисни й відпусти запис.')}</p>
       </div>
       <div class="settings__parts">${GROUPS.map(group).join('')}</div>
       ${FOOTER}
@@ -448,13 +446,6 @@ function wire(host: HTMLElement, actions: SettingsActions, state: SettingsState)
     if (input.dataset.input === 'food-ref') actions.act({ act: 'food-ref', key: d(input, 'ref') as FoodNumber, value: input.value });
   });
   host.addEventListener('input', (event) => typed(host, event.target as HTMLInputElement, actions));
-  // the «затисни» tip is a bubble that a tap anywhere hides, as on home; the tap still does what it was for
-  host.addEventListener('pointerdown', () => {
-    const tips = host.querySelectorAll('.tip');
-    if (!tips.length) return;
-    tips.forEach((tip) => tip.remove());
-    actions.tipHushed?.();
-  }, { capture: true });
   // an open menu closes with Escape
   host.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && state.sections.menu) actions.act({ act: 'menu-item', key: 'cancel' });

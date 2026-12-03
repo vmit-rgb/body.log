@@ -33,8 +33,6 @@ export interface DraftHost {
   replace(profile: JsonObject): void;
   redraw(): void;
   say(message: ToastMessage): void;
-  /** A menu opened: one success of the «затисни» tip (wave 7a). */
-  menuOpened?(): void;
 }
 
 type Obj = Record<string, unknown>;
@@ -348,7 +346,6 @@ export class SectionsEditor {
       this.menuStep = null;
       this.menuItem('cancel');
     });
-    this.draft.menuOpened?.();
     this.draft.redraw();
   }
 

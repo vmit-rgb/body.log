@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { DayKey } from '../domain/dates';
 import type { Diary } from '../domain/diary';
 import { EXAMPLE_DIARY } from '../domain/examples';
-import { browserChoice, diaryStore, sectionMemory, tipMemory, TIP_SUCCESSES } from '../storage/store';
+import { browserChoice, diaryStore, sectionMemory, tipMemory } from '../storage/store';
 import { mountToast } from '../ui/toast';
 import { startApp } from './app';
 import { fakeDevice } from './test-env';
@@ -58,7 +58,6 @@ async function openSettings(diary: Diary = EXAMPLE_DIARY): Promise<void> {
 
 const intro = () => host.querySelector('.settings__intro')!.textContent!;
 const menuItems = () => [...host.querySelectorAll('.st-menu button')].map((b) => b.textContent);
-const tipText = () => host.querySelector('.tip')?.textContent?.trim();
 
 beforeEach(() => {
   localStorage.clear();
@@ -70,7 +69,7 @@ describe('⋯ in «доступність» (wave 7a, Olesia 2026-11-18)', () =>
     await openSettings();
     expect(host.querySelector('.st-actions')).toBeNull();
     expect(host.querySelector('.st-item--movable')).not.toBeNull();
-    expect(intro()).toContain('без перетягування: затисни запис.');
+    expect(intro()).toContain('без перетягування: затисни й відпусти запис.');
     expect(intro()).not.toContain('⋯');
   });
 
@@ -94,33 +93,10 @@ describe('⋯ in «доступність» (wave 7a, Olesia 2026-11-18)', () =>
   });
 });
 
-describe('the «затисни, щоб відкрити дії» tip (wave 7a)', () => {
-  it('stands under the first entry with a menu, once, while ⋯ are off', async () => {
-    await openSettings();
-    expect(host.querySelectorAll('.tip')).toHaveLength(1);
-    expect(tipText()).toBe('затисни, щоб відкрити дії.');
-  });
-
-  it('is not there with ⋯ on', async () => {
-    await openSettings(withDots(true));
-    expect(host.querySelector('.tip')).toBeNull();
-  });
-
-  it('a tap anywhere hides it until the settings are opened again', async () => {
-    await openSettings();
-    host.querySelector('.settings-screen')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
-    expect(host.querySelector('.tip')).toBeNull();
-    await tap('тренування');
-    expect(host.querySelector('.tip')).toBeNull();
-  });
-
-  it('goes for good after the menu was opened three times', async () => {
-    await openSettings(withDots(true));
-    for (let i = 0; i < TIP_SUCCESSES; i++) {
-      await tap('дії: рівень 1');
-      await tap('скасувати');
-    }
+describe('settings without the «затисни» tip', () => {
+  it('has no tip: the intro says how to drag and open the actions', async () => {
     await openSettings();
     expect(host.querySelector('.tip')).toBeNull();
+    expect(intro()).toContain('затисни запис і веди');
   });
 });

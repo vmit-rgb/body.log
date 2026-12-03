@@ -102,7 +102,7 @@ describe('settings: the page (Figma screen/edit-profile 186:3278)', () => {
     expect(button('тижнева ціль').getAttribute('aria-expanded')).toBe('false');
     expect(button('зберегти налаштування')).toBeTruthy();
     expect(button('закрити налаштування')).toBeTruthy();
-    expect(host.textContent).toContain('натисни на будь-який текст, щоб змінити його. коли закінчиш — збережи внизу.');
+    expect(host.textContent).toContain('натисни на текст, щоб змінити його. збережи внизу.');
   });
 
   it('E-14: puts the parts in three groups that never fold, a group titled for the screen reader', () => {
