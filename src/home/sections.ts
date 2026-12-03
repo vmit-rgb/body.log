@@ -390,7 +390,7 @@ function stopwatch(ctx: SectionContext, target: string, saved: number | null, n:
   const key = dayKey(ctx, target);
   const state = stopwatchState(ctx.session, key, saved);
   const started = ctx.session.running.get(key);
-  const now = performance.now();
+  const now = Date.now();
   const idle = formatStopwatch((saved ?? countdown ?? 0) * 1000);
   const time = started === undefined ? idle : runningTime(started, now, countdown);
   const label = started !== undefined && now < started ? SW_READY_LABEL : countdown !== null && state === 'default' ? TIMER_START_LABEL : SW_LABELS[state];

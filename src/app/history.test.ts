@@ -96,6 +96,11 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
     expect(host.querySelector('footer')).toBeTruthy();
   });
 
+  it('gives the calendar its own second-level heading, so headings go in order for screen readers', () => {
+    expect(host.querySelector('#cal-title-history')!.tagName).toBe('H2');
+    expect(host.querySelector('.cal-block')!.getAttribute('aria-labelledby')).toBe('cal-title-history');
+  });
+
   it('counts the month open: the cards «за листопад» and the carousel in place of «середнє за період» (wave 9)', () => {
     expect(host.querySelector('.history__averages')).toBeNull();
     expect(texts('.history .cal-block h3')).toEqual(['за листопад', 'середнє за листопад', 'листопад']);

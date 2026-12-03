@@ -405,13 +405,14 @@ button.cal-day {
   --weight-0: 420;
   --weight-hover: 420;
 }
+/* muted, not disabled: the numbers stay readable (4.5:1) and still step back from the month's own days */
 .cal-day--out {
   background: none;
-  color: var(--disabled);
+  color: var(--muted);
 }
 .cal-day--future {
   box-shadow: inset 0 0 0 var(--stroke-4) var(--disabled);
-  color: var(--disabled);
+  color: var(--muted);
 }
 /* dots above the number: daytime groups; under it: morning levels; from 6 a number */
 .cal-day__dots {

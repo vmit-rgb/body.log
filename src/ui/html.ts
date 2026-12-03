@@ -1,3 +1,5 @@
+import { t } from '../i18n/lang';
+
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /** Text from the settings or the log, safe inside HTML text and quoted attributes. */
@@ -5,9 +7,13 @@ export function esc(text: string): string {
   return text.replace(/[&<>"']/g, (char) => ENTITIES[char]!);
 }
 
-/** Marked text in which the «->» of a path never breaks between its two signs. */
+/**
+ * Marked text in which the «->» of a path never breaks between its two signs.
+ * A screen reader hears «далі» in its place, not the signs.
+ */
 export function wholeArrows(html: string): string {
-  return html.replaceAll('-&gt;', '<span class="arrow">-&gt;</span>');
+  const arrow = '<span class="arrow" aria-hidden="true">-&gt;</span>';
+  return html.replaceAll('-&gt;', `${arrow}<span class="visually-hidden">${esc(t('далі'))}</span>`);
 }
 
 /*

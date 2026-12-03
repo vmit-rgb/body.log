@@ -49,6 +49,8 @@ export interface AppEnv extends DeviceEnv {
   onDiary(diary: Diary): void;
   /** Runs `save` when the app is hidden or closed, so nothing typed is lost. */
   whenHidden(save: () => void): void;
+  /** Runs `check` each time the app comes back on screen. */
+  whenShown?(check: () => void): void;
   /** The page is open in a browser inside another app (in-app.ts, by the user agent). */
   inApp?: boolean;
   /** Whether the installed app said «встановлено :)» yet (storage/store.ts welcomeMemory); none: never says it. */
@@ -330,6 +332,19 @@ export function startApp(env: AppEnv): void {
   }
 
   env.whenHidden(() => log.saveNow());
+  // an app left open overnight comes back on the new day, unless the person was looking at another day
+  let lastToday = env.today();
+  env.whenShown?.(() => {
+    const today = env.today();
+    if (today === lastToday) return;
+    const wasToday = date === lastToday;
+    lastToday = today;
+    if (!wasToday) return;
+    if (onHome && diary) {
+      log.saveNow();
+      showDay(diary, today);
+    } else date = today;
+  });
   if (diary) {
     env.onDiary(diary);
     followToasts(diary.profile);

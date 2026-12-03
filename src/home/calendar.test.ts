@@ -96,7 +96,15 @@ afterEach(() => {
 describe('calendar block on home', () => {
   it('comes after the sections, before the footer', () => {
     const order = [...$('.home').children].map((child) => child.className.split(' ')[0]);
-    expect(order.indexOf('cal-block')).toBe(order.indexOf('home__sections') + 1);
+    // between them only its heading, for screen readers
+    expect(order.indexOf('cal-block')).toBe(order.indexOf('home__sections') + 2);
+    expect($('#cal-title-home').textContent).toBe('календар');
+    expect(block().getAttribute('aria-labelledby')).toBe('cal-title-home');
+  });
+
+  it('names a day starting with the number it shows, for voice control', () => {
+    const monday = $('[data-day="2026-11-09"]', block());
+    expect(monday.getAttribute('aria-label')!.startsWith(`${$('.cal-day__n', monday).textContent}, `)).toBe(true);
   });
 
   it('always takes six weeks of room, the missing ones hidden (no jump on the iPhone, 2026-11-18)', () => {
@@ -131,6 +139,8 @@ describe('calendar block on home', () => {
     expect(texts('.avg', pain)).toEqual(['зранку 3,5']);
     expect(pain!.querySelector('.chart')).not.toBeNull();
     expect(texts('.chart__legend li', pain)).toEqual(['зранку']);
+    // the list above already says each moment with its value
+    expect($('.chart__legend', pain).getAttribute('aria-hidden')).toBe('true');
     expect($('.avg-card__empty', pulse).textContent).toBe('записів немає');
   });
 
@@ -179,13 +189,13 @@ describe('calendar block on home', () => {
 
   it('shows the month: dots for levels, markers, today and the day shown', () => {
     expect($('h3.cal__month', block()).textContent).toBe('листопад');
-    const monday = byLabel('понеділок, 09.11.2026, ранкова розминка: 2 рівні', block());
+    const monday = byLabel('9, понеділок, 09.11.2026, ранкова розминка: 2 рівні', block());
     expect(monday.querySelectorAll('.cal-day__dots--bottom i')).toHaveLength(2);
     expect(monday.className).not.toMatch(/--lv/);
-    const tuesday = byLabel('вівторок, 10.11.2026, тренування, рух', block());
+    const tuesday = byLabel('10, вівторок, 10.11.2026, тренування, рух', block());
     expect(tuesday.querySelector('.cal-day__mark--workout')).not.toBeNull();
     expect(tuesday.querySelector('.cal-day__mark--movement')).not.toBeNull();
-    const today = byLabel('середа, 11.11.2026', block());
+    const today = byLabel('11, середа, 11.11.2026', block());
     expect(today.className).toContain('cal-day--today');
     expect(today.className).toContain('cal-day--shown');
     expect(today.getAttribute('aria-current')).toBe('date');
@@ -199,7 +209,7 @@ describe('calendar block on home', () => {
       daytimeWarmup: { enabled: true, groups: [{ id: 'neck', name: 'шия' }, { id: 'back', name: 'спина' }] },
     };
     start({ [TODAY]: readDay({ mw: { ticks: ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'] }, dw: ['neck', 'back'] }, TODAY) }, lots);
-    const today = byLabel('середа, 11.11.2026, ранкова розминка: 6 рівнів, денна розминка: 2 групи', block());
+    const today = byLabel('11, середа, 11.11.2026, ранкова розминка: 6 рівнів, денна розминка: 2 групи', block());
     expect($('.cal-day__dots--bottom', today).textContent).toBe('6');
     expect(today.querySelectorAll('.cal-day__dots--top i')).toHaveLength(2);
     expect(texts('.legend li', block())[1]).toBe('над числом: виконані групи денної розминки');
@@ -226,7 +236,7 @@ describe('calendar block on home', () => {
   });
 
   it('opens a day from the calendar', () => {
-    byLabel('понеділок, 09.11.2026, ранкова розминка: 2 рівні', block()).click();
+    byLabel('9, понеділок, 09.11.2026, ранкова розминка: 2 рівні', block()).click();
     expect(shownDate()).toBe('понеділок, 09.11.2026');
     expect($('.hero__text').textContent).toContain('це запис за пн, 09.11.2026.');
   });
@@ -244,7 +254,7 @@ describe('calendar block on home', () => {
 
   it('shows the month of the day picked', () => {
     byLabel('попередній місяць', block()).click();
-    byLabel('пʼятниця, 30.10.2026', block()).click();
+    byLabel('30, пʼятниця, 30.10.2026', block()).click();
     expect($('h3.cal__month', block()).textContent).toBe('жовтень');
     byLabel('наступний день').click();
     byLabel('наступний день').click();
@@ -268,7 +278,7 @@ describe('calendar sheet from the date', () => {
     expect(sheet()!.getAttribute('role')).toBe('dialog');
     expect(date().getAttribute('aria-expanded')).toBe('true');
     expect(texts('h3', sheet()!)).toEqual(['цей тиждень', 'середнє за 7 днів', 'листопад']);
-    expect(document.activeElement).toBe(byLabel('середа, 11.11.2026', sheet()!));
+    expect(document.activeElement).toBe(byLabel('11, середа, 11.11.2026', sheet()!));
   });
 
   it('closes with Escape, a tap beside it or the date, and gives the focus back to the date', () => {
@@ -287,7 +297,7 @@ describe('calendar sheet from the date', () => {
 
   it('opens a day and closes', () => {
     date().click();
-    byLabel('вівторок, 10.11.2026, тренування, рух', sheet()!).click();
+    byLabel('10, вівторок, 10.11.2026, тренування, рух', sheet()!).click();
     expect(sheet()).toBeNull();
     expect(shownDate()).toBe('вівторок, 10.11.2026');
   });

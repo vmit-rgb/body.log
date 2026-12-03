@@ -10,6 +10,16 @@ export type NumberRead =
 /** Digits with at most one decimal part: «12», «1.5», «.5», «5.». */
 const DIGITS = /^(?:\d+\.?\d*|\.\d+)$/;
 const MINUS = /^[-−–—]/;
+/** «10,000» and «1,234.5»: how English writes thousands. */
+const COMMA_THOUSANDS = /^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/;
+
+/**
+ * In English a comma between groups of three digits separates thousands;
+ * otherwise a comma is the decimal point, as in Ukrainian.
+ */
+function withPoint(typed: string): string {
+  return lang() === 'en' && COMMA_THOUSANDS.test(typed) ? typed.replaceAll(',', '') : typed.replace(',', '.');
+}
 
 /**
  * Reads what the person typed (D-01, Olesia 2026-11-14): «10 000» with any
@@ -17,7 +27,7 @@ const MINUS = /^[-−–—]/;
  * and any text are not accepted, and nothing is guessed from them.
  */
 export function readNumber(input: string): NumberRead {
-  const typed = input.replace(/\s/g, '').replace(',', '.');
+  const typed = withPoint(input.replace(/\s/g, ''));
   if (typed === '') return { kind: 'empty' };
   if (DIGITS.test(typed)) {
     const value = Number(typed);

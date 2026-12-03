@@ -191,7 +191,8 @@ function content(state: HistoryState, view: View, tips: TipMemory | undefined): 
         ${summary === null ? '' : `<p class="history__summary t-3rd-regular">${summary}</p>`}
       </div>
     </section>
-    <section class="cal-block" data-place="history" aria-label="${t('календар')}">${calendar}</section>
+    <h2 class="visually-hidden" id="cal-title-history">${t('календар')}</h2>
+    <section class="cal-block" data-place="history" aria-labelledby="cal-title-history">${calendar}</section>
     ${filterButton(view.filter)}
     <section class="history__days" aria-label="${t('дні')}">
       ${keys.length

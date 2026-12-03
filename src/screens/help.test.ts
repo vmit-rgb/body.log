@@ -59,6 +59,16 @@ describe('«як користуватись»', () => {
     expect(arrows).toHaveLength(host.textContent!.split('->').length - 1);
   });
 
+  it('says «далі» to a screen reader in place of each «->»', () => {
+    const arrows = [...open().querySelectorAll('.arrow')];
+    expect(arrows.length).toBeGreaterThan(0);
+    for (const arrow of arrows) {
+      expect(arrow.getAttribute('aria-hidden')).toBe('true');
+      expect(arrow.nextElementSibling!.className).toBe('visually-hidden');
+      expect(arrow.nextElementSibling!.textContent).toBe('далі');
+    }
+  });
+
   it('shows the install steps in the first answer', () => {
     const first = open().querySelector('.help-panel')!;
     expect(first.querySelectorAll('[data-steps] li').length).toBeGreaterThan(2);

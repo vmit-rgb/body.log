@@ -171,8 +171,8 @@ function tapStopwatch(c: SectionControls, target: string): void {
   const started = c.session.running.get(key);
   if (started === undefined) return startStopwatch(c, key, target, savedTime(c.day(), target));
   c.session.running.delete(key);
-  if (performance.now() < started) return c.render();
-  c.edit(timeEdit(target, Math.round((performance.now() - started) / 1000)), true);
+  if (Date.now() < started) return c.render();
+  c.edit(timeEdit(target, Math.round((Date.now() - started) / 1000)), true);
 }
 
 /** The time a stopwatch already saved: a round of either warm-up, or a workout set. */
@@ -198,7 +198,7 @@ function startStopwatch(c: SectionControls, key: string, target: string, saved: 
   if (saved != null && !c.session.retry.has(key)) c.session.retry.add(key);
   else {
     c.session.retry.delete(key);
-    const started = performance.now() + READY_MS;
+    const started = Date.now() + READY_MS;
     c.session.running.set(key, started);
     prepareSound();
     announce(PULSE_SAYS.ready);

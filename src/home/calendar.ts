@@ -133,8 +133,9 @@ const LEVELS = ['рівень', 'рівні', 'рівнів'] as const;
 const GROUPS = ['група', 'групи', 'груп'] as const;
 
 function dayLabel(key: DayKey, marks: DayMarks, inPeriod: boolean): string {
+  // the visible number first, so voice control finds the day by what it shows
   return [
-    formatLong(key),
+    `${Number(key.slice(8))}, ${formatLong(key)}`,
     ...(marks.morning ? [`${t('ранкова розминка:')} ${marks.morning} ${plural(marks.morning, LEVELS)}`] : []),
     ...(marks.daytime ? [`${t('денна розминка:')} ${marks.daytime} ${plural(marks.daytime, GROUPS)}`] : []),
     ...(marks.workout ? [t('тренування')] : []),

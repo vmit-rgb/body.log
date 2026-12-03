@@ -83,7 +83,7 @@ afterEach(() => {
 
 describe('F-05: a stopwatch starts with «3 | 2 | 1», then counts up as before', () => {
   it('shows 3, 2, 1, then counts up from zero; ■ saves whole seconds', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1_000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000);
     button().click();
     expect(round().dataset.state).toBe('running');
     expect(time()).toBe('3');
