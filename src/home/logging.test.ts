@@ -125,7 +125,7 @@ describe('morning warm-up', () => {
   });
 
   it('times a round of a timed exercise and adds another with «ще раз»', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     byLabel('запустити секундомір, 1').click();
     now.mockReturnValue(35_400);
     // F-05: «3 | 2 | 1» first; the count starts 3 s after ▶
@@ -190,7 +190,7 @@ describe('daytime warm-up', () => {
 
   it('▶ / ■ saves the time in the day, apart from the morning one of the same exercise; «ще раз» adds a round', () => {
     start({}, timedDaytime);
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     daytime('[data-sw="dw|t|0"]').click();
     now.mockReturnValue(16_000);
     vi.advanceTimersByTime(3_000);
@@ -275,7 +275,7 @@ describe('workout', () => {
   });
 
   it('a stopwatch set: ▶ starts, ■ saves, ✓ asks, ↻ starts again', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
     $('.wo-group [aria-label="запустити секундомір, 1"]').click();
     vi.advanceTimersByTime(100);
     // F-05: «3 | 2 | 1» first, then the count from zero

@@ -45,9 +45,18 @@ const NUMBER_KEYS: Readonly<Record<NumberKey, number>> = { steps: 0, km: 2, exmi
 
 const isNumberKey = (key: string): key is NumberKey => Object.hasOwn(NUMBER_KEYS, key);
 
-/** «8432», «8 432», «2.15», «2,15»; null for anything else (a minus too). */
-export function healthNumber(text: string): number | null {
-  const typed = text.replace(/[\s  ]/g, '').replace(',', '.');
+/** A count written with commas between thousands, as an iPhone in English writes it: «8,432», «12,345,678». */
+const COMMA_THOUSANDS = /^\d{1,3}(?:,\d{3})+$/;
+
+/**
+ * «8432», «8 432», «2.15», «2,15»; null for anything else (a minus too).
+ * With `whole` (steps, minutes, floors, kcal) «8,432» is eight thousand:
+ * the phone groups thousands with a comma in English, and these values
+ * never need three decimals.
+ */
+export function healthNumber(text: string, whole = false): number | null {
+  const bare = text.replace(/[\s  ]/g, '');
+  const typed = whole && COMMA_THOUSANDS.test(bare) ? bare.replaceAll(',', '') : bare.replace(',', '.');
   if (!/^(?:\d+\.?\d*|\.\d+)$/.test(typed)) return null;
   const value = Number(typed);
   return Number.isFinite(value) ? value : null;
@@ -59,7 +68,7 @@ export const EMPTY_HEALTH: HealthLog = { steps: null, km: null, exmin: null, kca
 
 /** `<min> [km] <name>`: the name may be missing too. */
 function readWorkout(parts: readonly string[]): HealthWorkout | null {
-  const min = healthNumber(parts[0] ?? '');
+  const min = healthNumber(parts[0] ?? '', true);
   if (min === null) return null;
   const km = healthNumber(parts[1] ?? '');
   const name = parts.slice(km === null ? 1 : 2).join(' ').trim();
@@ -86,7 +95,7 @@ export function parseHealth(text: string, today: DayKey): HealthPaste {
     const day = days[date] ?? EMPTY_HEALTH;
     if (isNumberKey(key)) {
       // «8 432»: the spaces between thousands split the value into parts
-      const value = healthNumber(rest.join(''));
+      const value = healthNumber(rest.join(''), NUMBER_KEYS[key] === 0);
       if (value !== null) days[date] = { ...day, [key]: rounded(value, NUMBER_KEYS[key]) };
     } else if (key === 'workout') {
       const workout = readWorkout(rest);

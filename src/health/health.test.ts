@@ -41,6 +41,22 @@ describe('the text from the shortcut (A1)', () => {
     });
   });
 
+  it('reads commas between thousands from a phone in English, but keeps a comma in km decimal', () => {
+    const text = [
+      'body.log health 1',
+      '2026-11-20 steps 12,345',
+      '2026-11-20 km 5,234',
+      '2026-11-20 kcal 1,204',
+      '2026-11-20 workout 1,020 5,1 Walk',
+    ].join('\n');
+    expect(days(text)['2026-11-20' as DayKey]).toEqual(log({
+      steps: 12345,
+      km: 5.23,
+      kcal: 1204,
+      workouts: [{ min: 1020, km: 5.1, name: 'Walk' }],
+    }));
+  });
+
   it('the same day and key twice: the last one counts', () => {
     expect(days('body.log health 1\n2026-11-21 steps 100\n2026-11-21 steps 200')['2026-11-21' as DayKey]!.steps).toBe(200);
   });
@@ -79,6 +95,9 @@ describe('the text from the shortcut (A1)', () => {
   it('a number is digits with one dot or comma', () => {
     expect(healthNumber('8 432')).toBe(8432);
     expect(healthNumber('2,5')).toBe(2.5);
+    expect(healthNumber('8,432')).toBe(8.432);
+    expect(healthNumber('8,432', true)).toBe(8432);
+    expect(healthNumber('2,5', true)).toBe(2.5);
     expect(healthNumber('1e3')).toBeNull();
     expect(healthNumber('')).toBeNull();
   });

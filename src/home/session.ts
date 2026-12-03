@@ -12,7 +12,8 @@ import { t } from '../i18n/lang';
  * - armed: a × tapped once; it turns into ✓, and the second tap removes (ACCESSIBILITY.md, deleting).
  * - draft: a slider value moved but not saved; only «зберегти» saves it (wave 5c).
  * - retry: a saved stopwatch tapped once; the next tap starts it again from zero.
- * - running: when each stopwatch counts from, as performance.now(): 3 s after ▶ (F-05, «3 · 2 · 1» first).
+ * - running: when each stopwatch counts from, as Date.now(): 3 s after ▶, «3 · 2 · 1» first.
+ *   The wall clock, because the phone's monotonic clock can stand still while the phone sleeps.
  */
 export interface HomeSession {
   readonly open: Map<string, boolean>;

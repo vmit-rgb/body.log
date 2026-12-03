@@ -109,7 +109,7 @@ describe('the workout timer (beta 1.2.2)', () => {
   });
 
   it('at zero saves the whole time by itself', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
     start(withTimer());
     host.querySelector<HTMLButtonElement>('#sec-wo-title')!.click();
     await vi.advanceTimersByTimeAsync(10);
@@ -180,7 +180,7 @@ describe('the morning warm-up timer (beta 1.2.2)', () => {
   it('shows its seconds, counts down and saves the round at zero', async () => {
     expect(warmupCountdown(readSettings(warmupTimer().profile), 'exercise-2')).toBe(30);
     expect(warmupCountdown(readSettings(EXAMPLE_PROFILE), 'exercise-2')).toBeNull();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance'] });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] });
     start(warmupTimer());
     host.querySelector<HTMLButtonElement>('#sec-mw-title')!.click();
     await vi.advanceTimersByTimeAsync(10);

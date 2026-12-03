@@ -179,7 +179,8 @@ function markup(state: HomeState, actions: HomeActions): string {
       <h1 class="visually-hidden">${t('головна')}</h1>
       ${HERO_FADE}<header class="hero">${SCENE}<div class="hero__words"><p class="hero__text"></p></div></header>${state.inTab ? tabNote() : ''}
       <div class="home__sections">${sections.join('')}</div>
-      <section class="cal-block" aria-label="${t('календар')}">${calendarMarkup(calendarView(state, 'home'))}</section>
+      <h2 class="visually-hidden" id="cal-title-home">${t('календар')}</h2>
+      <section class="cal-block" aria-labelledby="cal-title-home">${calendarMarkup(calendarView(state, 'home'))}</section>
       ${FOOTER}
     </div>
     ${barMarkup('menu')}${TO_TOP}`;
@@ -480,7 +481,7 @@ function tickStopwatches(host: HTMLElement, state: HomeState, signal: AbortSigna
       const started = state.session.running.get(String(time.dataset.swTime));
       // not while its old digits dissolve («знову»)
       const left = time.dataset.swLeft === undefined ? null : Number(time.dataset.swLeft);
-      if (started !== undefined && time.dataset.busy === undefined) time.textContent = runningTime(started, performance.now(), left);
+      if (started !== undefined && time.dataset.busy === undefined) time.textContent = runningTime(started, Date.now(), left);
     }
   }, 50);
   signal.addEventListener('abort', () => clearInterval(timer));

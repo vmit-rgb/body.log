@@ -471,7 +471,7 @@ describe('the stopwatch', () => {
   });
 
   it('turns ■ into ✓ by frames and the saved time re-forms', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     button().click();
     // F-05: the count starts 3 s after ▶
     now.mockReturnValue(35_400);
@@ -485,7 +485,7 @@ describe('the stopwatch', () => {
   });
 
   it('dissolves the old digits on «знову» before counting from zero', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     button().click();
     now.mockReturnValue(32_400);
     button().click();
@@ -502,7 +502,7 @@ describe('the stopwatch', () => {
   });
 
   it('changes a reset timer by a run of glyphs, the row stays', () => {
-    const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
     button().click();
     now.mockReturnValue(32_400);
     button().click();

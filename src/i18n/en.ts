@@ -952,6 +952,7 @@ export const EN: Readonly<Record<string, string>> = {
   "ще {what}": "{what} more",
   "раніше": "earlier",
   "пауза анімації": "pause the animation",
+  "далі": "then",
   "встанови з Chrome на андроїді або з Safari на айфоні.": "install it from Chrome on android or from Safari on iphone.",
   "з Instagram чи месенджера не встановиться: спершу відкрий посилання в Chrome або Safari.": "it won't install from Instagram or a messenger: open the link in Chrome or Safari first.",
   "у вкладці записи не тримаються: закриєш її — і вони зникнуть.": "a browser tab doesn't keep entries: close it, and they're gone.",

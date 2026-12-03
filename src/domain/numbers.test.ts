@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { useLang } from '../i18n/lang';
 import { countLabel, formatNumber, parseNumber, plural, readNumber } from './numbers';
 
 describe('parseNumber', () => {
@@ -50,6 +51,24 @@ describe('readNumber: why a field is not a number (D-01)', () => {
 
   it('gives the value of a number', () => {
     expect(readNumber('10 000')).toEqual({ kind: 'number', value: 10000 });
+  });
+});
+
+describe('commas between thousands', () => {
+  afterEach(() => useLang('uk'));
+
+  it('in English are thousands: «10,000» is ten thousand, «1,234.5» is read too', () => {
+    useLang('en');
+    expect(parseNumber('10,000')).toBe(10000);
+    expect(parseNumber('1,234,567')).toBe(1234567);
+    expect(parseNumber('1,234.5')).toBe(1234.5);
+    expect(parseNumber('2,5')).toBe(2.5);
+    expect(parseNumber('10,00')).toBe(10);
+  });
+
+  it('in Ukrainian a comma stays the decimal point', () => {
+    expect(parseNumber('10,000')).toBe(10);
+    expect(parseNumber('1,234.5')).toBeNull();
   });
 });
 

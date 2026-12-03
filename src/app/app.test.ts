@@ -54,6 +54,12 @@ const toastSays = () => {
   return check + shown.querySelector('.toast__message')!.textContent;
 };
 const click = (selector: string) => host.querySelector<HTMLElement>(selector)!.click();
+/** The text as seen on screen: without what only a screen reader hears (the «далі» behind each «->»). */
+function seen(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  copy.querySelectorAll('.visually-hidden').forEach((hidden) => hidden.remove());
+  return copy.textContent!;
+}
 const stored = () => diaryStore(localStorage, () => new Date()).load();
 
 async function restoreFile(text: string, file: File = new File([text], 'trekr-kopiya.json')): Promise<void> {
@@ -338,7 +344,7 @@ describe('a phone in the browser', () => {
 
   it('names the browsers to use under the steps, with the note for the chosen phone (here and in «як?»)', () => {
     start({ platform: 'iphone', installed: false });
-    const note = () => host.querySelector('[data-steps-note]')!.textContent;
+    const note = () => seen(host.querySelector('[data-steps-note]')!);
     expect(note()).toBe(INSTALL_NOTES.iphone);
     click('[data-platform="android"]');
     expect(note()).toBe(INSTALL_NOTES.android);
@@ -367,7 +373,7 @@ describe('in a browser tab the app says that records will not stay (A-04)', () =
   const NOTE = 'це вкладка браузера: закриєш її — і записи зникнуть. встанови застосунок, щоб вони лишилися.';
   const note = () => host.querySelector('.tab-note p')?.textContent;
   const popup = () => document.querySelector<HTMLElement>('.install-how');
-  const steps = () => [...popup()!.querySelectorAll('[data-steps] li')].map((li) => li.textContent);
+  const steps = () => [...popup()!.querySelectorAll('[data-steps] li')].map(seen);
   afterEach(() => popup()?.remove());
 
   it('«як?» opens the install steps with the android / iphone toggle, and they close', () => {
@@ -377,7 +383,7 @@ describe('in a browser tab the app says that records will not stay (A-04)', () =
     expect(steps()[0]).toBe('відкрий цю сторінку в Chrome.');
     popup()!.querySelector<HTMLElement>('[data-platform="iphone"]')!.click();
     expect(steps()[1]).toBe('натисни ⋯ (на старіших айфонах — ⍐ унизу) -> «поділитися» -> «на початковий екран».');
-    expect(popup()!.querySelector('[data-steps-note]')!.textContent).toBe(INSTALL_NOTES.iphone);
+    expect(seen(popup()!.querySelector('[data-steps-note]')!)).toBe(INSTALL_NOTES.iphone);
     expect(popup()!.querySelector('[data-platform="iphone"]')!.getAttribute('aria-pressed')).toBe('true');
     popup()!.querySelector<HTMLElement>('.btn[data-close]')!.click();
     // gone, or fading out and taking no taps
@@ -449,7 +455,7 @@ describe('beta 1.0.1: installing (FIXES-1.0.1.md)', () => {
     let seen = false;
     return { seen: () => seen, mark: vi.fn(() => { seen = true; }) };
   };
-  const steps = () => [...host.querySelectorAll('[data-steps] li')].map((li) => li.textContent);
+  const steps = () => [...host.querySelectorAll('[data-steps] li')].map(seen);
   const installButton = () => host.querySelector<HTMLButtonElement>('[data-install-now]')!;
 
   describe('A2a: «встановлено :)» on the first start of the installed app', () => {
@@ -757,6 +763,45 @@ describe('home', () => {
   it('opens the menu from ≡', () => {
     click('.bar__menu');
     expect(heading()).toBe('меню');
+  });
+});
+
+describe('an app left open overnight', () => {
+  let today: DayKey;
+  let comeBack: () => void;
+  const spokenDate = () => host.querySelector('.date-nav__date .visually-hidden')!.textContent;
+
+  beforeEach(() => {
+    diaryStore(localStorage, () => new Date()).save(EXAMPLE_DIARY);
+    today = '2026-11-09' as DayKey;
+    start({ today: () => today, whenShown: (check) => (comeBack = check) });
+  });
+
+  it('comes back on the new day', () => {
+    today = '2026-11-10' as DayKey;
+    comeBack();
+    expect(spokenDate()).toBe('вівторок, 10.11.2026');
+  });
+
+  it('stays on a past day the person was looking at', () => {
+    click('[aria-label="попередній день"]');
+    today = '2026-11-10' as DayKey;
+    comeBack();
+    expect(spokenDate()).toBe('неділя, 08.11.2026');
+  });
+
+  it('opens home on the new day after the menu', () => {
+    click('.bar__menu');
+    today = '2026-11-10' as DayKey;
+    comeBack();
+    expect(heading()).toBe('меню');
+    host.querySelector<HTMLElement>('.bar__menu')!.click();
+    expect(spokenDate()).toBe('вівторок, 10.11.2026');
+  });
+
+  it('changes nothing on the same day', () => {
+    comeBack();
+    expect(spokenDate()).toBe('понеділок, 09.11.2026');
   });
 });
 

@@ -115,6 +115,13 @@ function startOnThisPhone(): void {
         if (document.visibilityState === 'hidden') save();
       });
     },
+    whenShown: (check) => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+      // a page restored from the back-forward cache gets no visibilitychange
+      addEventListener('pageshow', check);
+    },
     theme: {
       shown: () => (root.dataset.theme === 'light' ? 'light' : 'dark'),
       choose(theme) {

@@ -72,9 +72,12 @@ function chartData(chart: Chart): ChartData {
   return { min: chart.min, max: chart.max, lines: chart.lines.map((line) => line.points), x, ends };
 }
 
-/** The legend under the chart (Olesia, 2026-11-18): each line's look and its moment. */
+/**
+ * The legend under the chart: each line's look and its moment. Hidden from
+ * screen readers like the chart itself: the card's list already says each moment with its value.
+ */
 function chartLegend(chart: Chart): string {
-  return `<ul class="chart__legend t-3rd-regular" role="list">${chart.lines.map((line, i) => `
+  return `<ul class="chart__legend t-3rd-regular" aria-hidden="true">${chart.lines.map((line, i) => `
     <li><svg class="chart__key" viewBox="0 0 26 10" aria-hidden="true"><line class="chart__line" x1="1" x2="25" y1="5" y2="5"${dash(i)}/>${shape(i, 13, 5)}</svg>${esc(line.label)}</li>`).join('')}</ul>`;
 }
 
