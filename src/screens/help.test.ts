@@ -17,7 +17,7 @@ describe('«що нового»', () => {
     expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.0 | 02.12.2026']);
     expect(entries[0]!.querySelectorAll('.help-change')).toHaveLength(1);
     expect(entries[0]!.querySelector('.help-change h3')!.textContent).toBe('питання не щодня');
-    expect(entries[0]!.querySelector('.accordion__title')).toBeNull();
+    expect(entries[0]!.querySelector('.accordion__title')!.textContent).toBe('ще 1 дрібна зміна');
   });
 
   it('folds every older version under what it was about', () => {
@@ -32,7 +32,7 @@ describe('«що нового»', () => {
 
   it('makes the words that carry a line bold, and leaves no ** behind', () => {
     const host = open();
-    expect(host.querySelector('.help-key')!.textContent).toBe('«як користуватись» з анімаціями');
+    expect(host.querySelector('.help-key')!.textContent).toBe('самопочуття зранку й ввечері');
     expect(host.textContent).not.toContain('**');
   });
 });

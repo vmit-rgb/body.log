@@ -97,6 +97,16 @@ describe('home: «хороша робота <3» and «згорнути секц
     expect(leads('dw')[0]).toBe('слухай тіло. якщо щось не так — зупинись <3');
   });
 
+  it('wellbeing in the morning and evening says «записано», not praise, under the title and before it', () => {
+    const t = { morning: { energy: 6 }, evening: { tired: 3 } };
+    start({ ...EXAMPLE_DIARY, days: { ...EXAMPLE_DIARY.days, [TODAY]: readDay({ t }, TODAY) } });
+    for (const id of ['ck-morning', 'ck-evening']) {
+      expect(leads(id)).toEqual(['записано', 'записано']);
+      expect(section(id).querySelector('.accordion__done .visually-hidden')!.textContent).toBe('записано: ');
+      expect(collapse(id).hidden).toBe(false);
+    }
+  });
+
   it('typing a lap changes the line and the tick at once, without drawing home anew', async () => {
     start(EXAMPLE_DIARY);
     await tap('рух');

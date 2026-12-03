@@ -88,7 +88,7 @@ const answered = (day: Day, moment: Moment) => Object.values(day.t[moment] ?? {}
 
 /**
  * Something is done in a section: then its header gets a tick and its line
- * says «хороша робота <3» (Olesia, MY-FIXES; wave 5b, 2026-11-17). The
+ * says «хороша робота <3», in the wellbeing sections «записано» (Olesia, MY-FIXES; wave 5b, 2026-11-17). The
  * morning warm-up counts from a finished level; the workout from
  * «закінчити тренування» (`wo.done`, in the day since wave 5c); daytime from the
  * first zone, movement from the first lap, a check-in from the first answer.

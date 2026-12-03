@@ -100,12 +100,17 @@ const BODIES: Record<SectionId, (ctx: SectionContext) => string> = {
 
 /* Olesia, MY-FIXES: the line of a section where something is done; <3 in the accent, as every emoticon (E-17). */
 const GOOD_JOB = `${t('хороша робота')} <3`;
+/* in wellbeing nothing is done, the person only wrote how they feel: «записано», not praise */
+const LOGGED = t('записано');
+const CHECK_INS: ReadonlySet<SectionId> = new Set(['ck-morning', 'ck-evening']);
 
-/** The section's line as HTML: its description, or «хороша робота <3» once something in it is done. */
-const leadOf = (description: string, done: boolean) => emoticonsHtml(done ? GOOD_JOB : description);
+/** The section's line as HTML: its description, or «хороша робота <3» («записано» in wellbeing) once something in it is done. */
+const leadOf = (id: SectionId, description: string, done: boolean) =>
+  emoticonsHtml(done ? (CHECK_INS.has(id) ? LOGGED : GOOD_JOB) : description);
 
-/* Olesia, 2026-11-17: a done section has a tick at the start of its header; said as «зроблено» before the title. */
-const TICK = `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${t('зроблено:')} </span></span>`;
+/* a done section has a tick at the start of its header; said before the title as «зроблено», in wellbeing «записано» */
+const tickOf = (id: SectionId) =>
+  `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${CHECK_INS.has(id) ? t('записано:') : t('зроблено:')} </span></span>`;
 
 /** «їжа»: the day's sum stands in the header while the section is closed (FOOD-SECTION.md, «Головна»); one line, as markup. */
 function headerLine(id: SectionId, ctx: SectionContext): string | null {
@@ -123,13 +128,13 @@ function sectionMarkup({ id, title, description }: SectionSpec, open: boolean, c
     <section class="home-section${done ? ' home-section--done' : ''}" aria-labelledby="sec-${id}-title" data-description="${esc(description)}">
       <h2 class="home-section__heading">
         <button type="button" class="ctl accordion accordion--section" id="sec-${id}-title" data-section="${id}"
-          aria-expanded="${open}" aria-controls="sec-${id}">${TICK}<span class="accordion__title">${title}</span></button>
+          aria-expanded="${open}" aria-controls="sec-${id}">${tickOf(id)}<span class="accordion__title">${title}</span></button>
       </h2>
       ${header === null
-    ? `<p class="home-section__hint t-3rd-regular" aria-hidden="true" data-lead>${leadOf(description, done)}</p>`
+    ? `<p class="home-section__hint t-3rd-regular" aria-hidden="true" data-lead>${leadOf(id, description, done)}</p>`
     : `<p class="home-section__hint t-3rd-regular">${header}</p>`}
       <div class="home-section__body" id="sec-${id}"${open ? '' : ' hidden'}>
-        ${sectionTop(id, ctx)}<p class="${leadClass(id)}" data-lead>${leadOf(description, done)}</p>
+        ${sectionTop(id, ctx)}<p class="${leadClass(id)}" data-lead>${leadOf(id, description, done)}</p>
         ${BODIES[id](ctx)}
         <div class="home-section__end"${done ? '' : ' hidden'}><button type="button" class="ctl btn btn--tertiary" data-collapse="${id}" aria-label="${t('згорнути секцію:')} ${title}">${t('згорнути секцію')}</button></div>
       </div>
@@ -143,7 +148,7 @@ function refreshDone(host: HTMLElement, day: Day, settings: Settings): void {
     if (!id) continue;
     const done = sectionDone(id, day, settings);
     section.classList.toggle('home-section--done', done);
-    const lead = leadOf(String(section.dataset.description), done);
+    const lead = leadOf(id, String(section.dataset.description), done);
     for (const line of section.querySelectorAll<HTMLElement>('[data-lead]')) if (line.innerHTML !== lead) line.innerHTML = lead;
     section.querySelector<HTMLElement>('.home-section__end')!.hidden = !done;
   }
