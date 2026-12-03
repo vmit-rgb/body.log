@@ -83,7 +83,7 @@ For items 1, 2 or 3, ask whether they have their own exercises: best a programme
 ### Step 4. Details of the chosen items
 Only what you can't do without, 1–3 questions at a time; decide the rest sensibly and say so in the summary:
 - days a week for each section (a number, not weekdays);
-- well-being: what to track and when to ask (morning, before or after a warm-up, workout or movement, evening). Kinds: a slider (0–10), yes / no, one number (weight; pulse with a timer: count beats for 15, 30 or 60 s, the app gives beats per minute), two numbers (blood pressure), a note;
+- well-being: what to track and when to ask (morning, before or after a warm-up, workout or movement, evening). Kinds: a slider (0–10), yes / no, one number (weight; pulse with a timer: count beats for 15, 30 or 60 s, the app gives beats per minute), two numbers (blood pressure), a note. Not needed daily (weight)? Ask how often: "everyDays" (7 = weekly); daily ones go without it;
 - weekly goal: how many days and what makes a day count; with more than one section, ask whether one is enough (any) or all are needed (all);
 - phrases: suggest 2–3; they can change them;
 - food (item 6): first say gently that counting food helps some and harms others; with an eating disorder now or in the past, or if counting brings anxiety, better leave it off or keep only meal times, and talk to a specialist. Don't push either way. Ask what to record: protein, fat and carbs; only names and time (macros: false); or only time (macros: false, names: false). Their dishes («мої страви») are set up later in the app, «налаштування» -> «їжа», with a separate request. Never targets, norms or diets;

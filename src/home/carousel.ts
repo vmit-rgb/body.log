@@ -68,7 +68,7 @@ function chartData(chart: Chart): ChartData {
   const ends = n > 7;
   const x = ends
     ? [dayMonth(chart.starts[0]!), `${chart.weekly ? t('по тижнях | ') : ''}${dayMonth(chart.end)}`]
-    : chart.starts.map(weekday);
+    : chart.starts.map(chart.dated ? dayMonth : weekday);
   return { min: chart.min, max: chart.max, lines: chart.lines.map((line) => line.points), x, ends };
 }
 
@@ -131,6 +131,28 @@ export function chartSvg(data: ChartData, width: number, textScale: number): str
 
 /* ---- the cards ---- */
 
+/** «+0,4», «−0,6», «0»: a real minus sign, and a plus so the change reads as one. */
+function signed(change: number): string {
+  const sign = change > 0 ? '+' : change < 0 ? '−' : '';
+  return `${sign}${formatNumber(Math.abs(change))}`;
+}
+
+function avgRow(label: string, value: string): string {
+  return `
+        <li class="avg"><span class="avg__label t-3rd-semibold">${pipes(esc(label))}</span> <b class="avg__value t-1st-bold">${value}</b></li>`;
+}
+
+/** A question asked every few days: «останнє | 28.11  62,4», «зміна від 21.11  −0,6», the chart. */
+function latestBody(card: TrackerCard & { kind: 'latest' }): string {
+  const { last, before } = card;
+  const rows = [avgRow(`${t('останнє')} | ${dayMonth(last.date)}`, formatNumber(last.value))];
+  if (before) {
+    const change = Math.round((last.value - before.value) * 100) / 100;
+    rows.push(avgRow(`${t('зміна від')} ${dayMonth(before.date)}`, signed(change)));
+  }
+  return `<ul class="avgs" role="list">${rows.join('')}</ul>${card.chart ? chartMarkup(card.chart) : ''}`;
+}
+
 function body(card: TrackerCard): string {
   if (card.kind === 'food-macros' || card.kind === 'food-times' || card.id === 'food-macros' || card.id === 'food-times') return foodCardBody(card as FoodCard);
   switch (card.kind) {
@@ -142,6 +164,8 @@ function body(card: TrackerCard): string {
     case 'pairs':
       return `<div class="avg-card__fill"><ul class="avg-card__list t-2nd-regular" role="list" tabindex="0" aria-label="${t('записи:')} ${esc(card.name)}">${card.entries.map((entry) => `
         <li><span class="muted">${weekday(entry.date)} ${dayMonth(entry.date)} ${SEP_HTML} ${esc(entry.label)}</span> <b class="t-2nd-bold">${formatNumber(entry.a) || '—'}/${formatNumber(entry.b) || '—'}</b></li>`).join('')}</ul></div>`;
+    case 'latest':
+      return latestBody(card);
     case 'averages':
       return `<ul class="avgs" role="list">${card.rows.map((row) => `
         <li class="avg"><span class="avg__label t-3rd-semibold">${pipes(esc(row.label))}</span> <b class="avg__value t-1st-bold">${row.value === null ? '—' : formatNumber(row.value)}</b></li>`).join('')}</ul>${

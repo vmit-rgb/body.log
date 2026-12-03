@@ -515,3 +515,34 @@ describe('pulse timer (wave 6: field on one row, timer on the next, «готов
     expect(pulse().textContent).not.toContain('удари за');
   });
 });
+
+describe('a question asked every few days', () => {
+  const weekly = {
+    ...profile,
+    trackers: [...profile.trackers, { id: 'weight', name: 'вага', kind: 'number', units: ['кг'], ask: ['morning'], everyDays: 7 }],
+  };
+  const EARLIER = '2026-11-02' as DayKey;
+  const days: Diary['days'] = {
+    [EARLIER]: readDay({ t: { morning: { weight: 62.8 } } }, EARLIER),
+    [MONDAY]: readDay({ t: { morning: { pain: 3, weight: 62.4 } } }, MONDAY),
+  };
+
+  it('is not asked on home until its days have passed, and is asked on the day of its answer', () => {
+    start(days, weekly);
+    expect(host.querySelector('[data-tracker="weight"]')).toBeNull();
+    expect(host.querySelector('[data-tracker="pain"]')).not.toBeNull();
+    byLabel('попередній день').click();
+    byLabel('попередній день').click();
+    expect(host.querySelector('[data-tracker="weight"]')).not.toBeNull();
+  });
+
+  it('shows its last answer and the change since the one before on its card', () => {
+    start(days, weekly);
+    const card = all('.avg-card', block()).find((c) => c.querySelector('.avg-card__title')!.textContent === 'вага')!;
+    expect(card.textContent).toContain('останнє');
+    expect(card.textContent).toContain('09.11');
+    expect(card.textContent).toContain('62,4');
+    expect(card.textContent).toContain('зміна від 02.11');
+    expect(card.textContent).toContain('−0,4');
+  });
+});

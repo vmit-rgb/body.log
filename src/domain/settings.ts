@@ -82,7 +82,21 @@ export interface MovementKind { readonly id: string; readonly name: string; read
 export const PULSE_SECONDS = [15, 30, 60] as const;
 export type PulseSeconds = (typeof PULSE_SECONDS)[number];
 
-interface TrackerBase { readonly id: string; readonly name: string; readonly hint: string; readonly ask: readonly Moment[] }
+/** How rarely a question may be asked: once in this many days at most. */
+export const EVERY_DAYS_MIN = 2;
+export const EVERY_DAYS_MAX = 365;
+
+interface TrackerBase {
+  readonly id: string;
+  readonly name: string;
+  readonly hint: string;
+  readonly ask: readonly Moment[];
+  /**
+   * Asked once in this many days, counted from the last answer; none: every day.
+   * A yes / no question stores only «yes», so after a «no» it is asked again the next day.
+   */
+  readonly everyDays?: number;
+}
 export type Tracker = TrackerBase & (
   | { readonly kind: 'scale'; readonly min: number; readonly max: number }
   | { readonly kind: 'yesno' }
@@ -199,8 +213,17 @@ function readTimer(value: unknown): PulseSeconds | null {
   return PULSE_SECONDS.find((seconds) => seconds === timer.seconds) ?? 30;
 }
 
+/** `everyDays` that can be kept: a whole number of days in range. */
+function readEveryDays(entry: Raw): { everyDays?: number } {
+  const days = entry.everyDays;
+  if (typeof days !== 'number' || !Number.isInteger(days)) return {};
+  return days >= EVERY_DAYS_MIN && days <= EVERY_DAYS_MAX ? { everyDays: days } : {};
+}
+
 function readTracker(entry: Raw, trackerId: string): Tracker {
-  const base = { id: trackerId, name: text(entry.name), hint: text(entry.hint), ask: pick(MOMENTS, entry.ask) };
+  const base = {
+    id: trackerId, name: text(entry.name), hint: text(entry.hint), ask: pick(MOMENTS, entry.ask), ...readEveryDays(entry),
+  };
   const units = list(entry.units).map(text);
   switch (entry.kind) {
     case 'yesno':

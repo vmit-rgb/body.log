@@ -7,7 +7,6 @@ import {
 } from '../domain/settings';
 import { esc } from '../ui/html';
 import { iconSvg } from '../ui/icons';
-import { tip } from '../home/sections';
 import { act, checkbox, daysSlider, iconButton, tertiary } from './settings-bits';
 import { t } from '../i18n/lang';
 
@@ -42,8 +41,6 @@ export interface SectionsView {
   readonly picking: Picking | null;
   /** Whether an entry's «дії» menu has anything in it (then its ⋯ shows). Without it: always. */
   readonly movable?: ((slot: Slot, family: string) => boolean) | undefined;
-  /** The «затисни, щоб відкрити дії» tip under the first entry with a menu (wave 7a). */
-  readonly holdTip?: boolean;
 }
 
 /** How a value is typed in the full-screen field. */
@@ -52,8 +49,6 @@ export type EditKind = 'text' | 'long' | 'number' | 'url' | 'rx';
 export interface Ctx {
   readonly settings: Settings;
   readonly view: SectionsView;
-  /** Set once the «затисни» tip is drawn, so it shows under one entry only. */
-  tipDrawn?: boolean;
 }
 
 export const KIND_NAMES: Record<ActivityKind, string> = {
@@ -88,11 +83,17 @@ export const THINGS: Record<Thing, readonly [word: string, it: string]> = {
  * and a workout have it right under their name or title; an exercise says
  * just «видалити» (Olesia, MY-FIXES; until then at the end of the entry,
  * 2026-11-12). The voice name starts with the seen text and adds which one.
+ * It always sits at the right edge.
  */
-function removeButton(slot: Slot, name: string, thing: Thing): string {
+function removeOnly(slot: Slot, name: string, thing: Thing): string {
   const label = `${t('видалити')} ${THINGS[thing][0]}`;
   const seen = thing === 'exercise' ? t('видалити') : label;
-  return `<div class="st-rm-row"><button type="button" class="ctl btn btn--destructive st-rm" ${act('rm', slotData(slot))} aria-label="${label}: ${esc(shown(name))}">${seen}</button></div>`;
+  return `<button type="button" class="ctl btn btn--destructive st-rm" ${act('rm', slotData(slot))}
+    aria-label="${label}: ${esc(shown(name))}">${seen}</button>`;
+}
+
+function removeButton(slot: Slot, name: string, thing: Thing): string {
+  return `<div class="st-rm-row">${removeOnly(slot, name, thing)}</div>`;
 }
 
 function toggle(id: string, name: string, open: boolean): string {
@@ -115,8 +116,7 @@ export const entryKey = (family: string, id: string) => `${family}:${id}`;
  * menu opens two ways, a long press without moving and a visible ⋯ at the
  * top right (drawn by CSS; its name stays «дії: …»). No ⋯ when the menu
  * would be empty. Wave 7a (Olesia, 2026-11-18): ⋯ only with «показувати ⋯
- * біля пунктів, що потребують затискання» in «доступність»; without it the
- * first entry with a menu has the tip «затисни, щоб відкрити дії».
+ * біля пунктів, що потребують затискання» in «доступність».
  */
 export function entry(ctx: Ctx, family: string, slot: Slot, id: string, name: string, inner: string, cls = '', attrs = ''): string {
   const movable = ctx.view.movable?.(slot, family) ?? true;
@@ -126,16 +126,7 @@ export function entry(ctx: Ctx, family: string, slot: Slot, id: string, name: st
   return `
       <div class="st-item${cls}${movable ? ' st-item--movable' : ''}" data-family="${family}" data-key="${esc(entryKey(family, id))}" data-name="${esc(shown(name))}" ${slotData(slot)}${attrs}>
         ${dots}${inner}${menuMarkup(ctx, slot, name)}
-      </div>${movable && !dots ? holdTip(ctx) : ''}`;
-}
-
-export const HOLD_TIP = 'hold';
-const HOLD_TIP_TEXT = t('затисни, щоб відкрити дії.');
-
-function holdTip(ctx: Ctx): string {
-  if (!ctx.view.holdTip || ctx.tipDrawn) return '';
-  ctx.tipDrawn = true;
-  return tip(HOLD_TIP, HOLD_TIP_TEXT);
+      </div>`;
 }
 
 export function list(family: string, path: string, items: string[], end = ''): string {
@@ -209,6 +200,22 @@ function trackerValues(tracker: Tracker, path: string): string {
   }
 }
 
+const DAYS = ['день', 'дні', 'днів'] as const;
+
+/** The label of the full-screen field for «раз на N днів». */
+export const EVERY_DAYS_LABEL = t('раз на скільки днів питати? порожньо — щодня');
+
+/**
+ * «питати щодня» or «питати раз на 7 днів»: a tertiary button in the accent,
+ * so it reads as something to tap; it opens the number field.
+ */
+function everyButton(tracker: Tracker, path: string): string {
+  const every = tracker.everyDays;
+  const label = every === undefined ? t('питати щодня') : `${t('питати раз на')} ${every} ${plural(every, DAYS)}`;
+  const data = act('edit', `data-path="${esc(`${path}.everyDays`)}" data-edit="number" data-label="${esc(EVERY_DAYS_LABEL)}"`);
+  return tertiary(esc(label), data);
+}
+
 function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: string): string {
   const path = `${TRACKERS}.${index}`;
   const slot = { list: TRACKERS, index };
@@ -223,7 +230,7 @@ function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: s
         ${trackerValues(tracker, path)}
         <div class="st-asks">${asks.join('')}</div>
         ${tracker.kind === 'number' ? timerBlock(tracker) : ''}
-        ${removeButton(slot, tracker.name, tracker.kind)}`;
+        <div class="st-row st-every">${everyButton(tracker, path)}${removeOnly(slot, tracker.name, tracker.kind)}</div>`;
   return entry(ctx, `tk-${tracker.kind}`, slot, tracker.id, tracker.name, inner);
 }
 
@@ -240,7 +247,15 @@ function trackerKind(ctx: Ctx, [kind, title, hint, add, placeholder]: (typeof TR
   const body = () => `${hint ? `<p class="t-2nd-regular muted">${hint}</p>` : ''}
         ${list(`tk-${kind}`, TRACKERS, mine.map((index) => trackerMarkup(ctx, ctx.settings.trackers[index]!, index, placeholder)), end)}
         <div class="st-end">${tertiary(add, act('add', `data-what="tracker" data-kind="${kind}"`))}</div>`;
-  return `<div class="st-box">${box(`<h4 class="t-h6 st-grow">${title}</h4>`, open, toggle(id, title, open), count(mine.length, QUESTIONS), body)}</div>`;
+  return kindPart(id, title, open, count(mine.length, QUESTIONS), body);
+}
+
+/** A tracker kind opens as a part does: the whole title row is the button, the count under it while closed. */
+function kindPart(id: string, title: string, open: boolean, meta: string, body: () => string): string {
+  const trigger = `<button type="button" class="ctl accordion accordion--group" ${act('inner', `data-id="${esc(id)}"`)} aria-expanded="${open}">
+          <span class="accordion__title">${title}</span><span class="accordion__icon">${iconSvg(open ? 'remove' : 'add')}</span>${
+  open ? '' : `<span class="accordion__meta">${esc(meta)}</span>`}</button>`;
+  return `<div class="st-kind"><h4 class="st-kind__heading">${trigger}</h4>${open ? `<div class="st-kind__body">${body()}</div>` : ''}</div>`;
 }
 
 export function wellbeingBody(ctx: Ctx): string {

@@ -27,7 +27,7 @@ const SWITCHES: Record<FoodSwitch, string> = {
   macros: t('рахувати білки, жири, вуглеводи й калорії'),
   names: t('записувати назви страв'),
   cardMacros: t('картка «білки, жири, вуглеводи» в середньому за 7 днів'),
-  cardTimes: t('картка «час прийомів» в середньому за 7 днів'),
+  cardTimes: t('картка «коли я їла» в середньому за 7 днів'),
 };
 
 const HINTS: Partial<Record<FoodSwitch, string>> = {

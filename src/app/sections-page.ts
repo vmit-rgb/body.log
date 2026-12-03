@@ -6,7 +6,9 @@ import {
   freeId, joinGroup, linkSource, LIST_OF, newTracker, TRACKERS, valueAt, withActivity, withAdded, withChoice, withExercise, withGroup, withLeft,
   withMoved, withNewExercise, withPrescription, withRemoved, withTimed, withValue, type Place, type Slot,
 } from '../domain/sections-edit';
-import { MOMENTS, type ActivityKind, type Moment, type Settings, type Tracker } from '../domain/settings';
+import {
+  EVERY_DAYS_MAX, EVERY_DAYS_MIN, MOMENTS, type ActivityKind, type Moment, type Settings, type Tracker,
+} from '../domain/settings';
 import type { DropTarget } from '../screens/drag';
 import type { AddWhat } from '../screens/settings';
 import { THINGS, type ActionMenu, type EditKind, type Picking, type SectionsView, type Thing } from '../screens/settings-sections';
@@ -31,8 +33,6 @@ export interface DraftHost {
   replace(profile: JsonObject): void;
   redraw(): void;
   say(message: ToastMessage): void;
-  /** A menu opened: one success of the «затисни» tip (wave 7a). */
-  menuOpened?(): void;
 }
 
 type Obj = Record<string, unknown>;
@@ -46,6 +46,7 @@ const REMOVED: ToastMessage = { message: t('видалено'), showIcon: true }
 const FULL: ToastMessage = { message: `${t('у групі вже 3 вправи — більше не влізе')} >_<`, error: true };
 const NOT_A_NUMBER: ToastMessage = { message: `${t('тут потрібне число')} >_<`, error: true }; // draft
 const NEGATIVE: ToastMessage = { message: `${NUMBER_ERRORS.negative} >_<`, error: true }; // draft
+const TOO_RARE: ToastMessage = { message: `${t('не рідше ніж раз на')} ${EVERY_DAYS_MAX} ${t('днів')} >_<`, error: true };
 const ONE_FIELD: ToastMessage = { message: `${t('хоч одне поле має лишитися')} >_<`, error: true, brief: true }; // draft; goes in 4 s (Olesia, 2026-11-23)
 
 const MAX: Record<EditKind, number> = { text: 120, long: 500, url: 500, number: 12, rx: 60 };
@@ -157,6 +158,7 @@ export class SectionsEditor {
     if (kind === 'url') return withValue(path, linkSource(typed));
     if (kind === 'rx') return withPrescription(path.slice(0, -'.@rx'.length), typed);
     if (kind !== 'number') return withValue(path, typed);
+    if (path.endsWith('.everyDays')) return this.everyDays(path, typed);
     // «45 с», «10 000»: the unit and the spaces are dropped; below zero is refused (D-01)
     const read = readNumber(typed.replace(/[^\d,.\-−]/g, ''));
     if (read.kind === 'number') return withValue(path, read.value);
@@ -164,6 +166,22 @@ export class SectionsEditor {
     // an empty weight or workout time means «none»; a warm-up time or a scale end stays
     else if (/^workout\..*\.(weight|seconds)$/.test(path)) return withValue(path, undefined);
     return null;
+  }
+
+  /** «раз на N днів»: empty, 0 or 1 is every day (the key goes); a fraction is rounded; over the most, refused. */
+  private everyDays(path: string, typed: string): ProfileEdit | null {
+    if (typed.trim() === '') return withValue(path, undefined);
+    const read = readNumber(typed.replace(/[^\d,.\-−]/g, ''));
+    if (read.kind !== 'number') {
+      this.draft.say(read.kind === 'negative' ? NEGATIVE : NOT_A_NUMBER);
+      return null;
+    }
+    const days = Math.round(read.value);
+    if (days > EVERY_DAYS_MAX) {
+      this.draft.say(TOO_RARE);
+      return null;
+    }
+    return withValue(path, days < EVERY_DAYS_MIN ? undefined : days);
   }
 
   ask(path: string, moment: Moment, on: boolean): void {
@@ -328,7 +346,6 @@ export class SectionsEditor {
       this.menuStep = null;
       this.menuItem('cancel');
     });
-    this.draft.menuOpened?.();
     this.draft.redraw();
   }
 

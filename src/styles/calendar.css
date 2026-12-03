@@ -91,6 +91,15 @@
 .avgs--column {
   grid-template-columns: minmax(0, 1fr);
 }
+/* «коли я їла»: the first meal, the last one, meals a day side by side; the label over the value, the values on one line */
+.avgs--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.avgs--three .avg {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
 
 /* ---- «середнє за 7 днів»: the carousel (wave 9, home/carousel.ts) ----
    One filled block; the heading never changes; every card is as tall as

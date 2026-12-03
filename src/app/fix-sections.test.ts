@@ -97,6 +97,28 @@ describe('home: «хороша робота <3» and «згорнути секц
     expect(leads('dw')[0]).toBe('слухай тіло. якщо щось не так — зупинись <3');
   });
 
+  it('wellbeing and the note say «записано <3», not praise, under the title and before it', () => {
+    const t = { morning: { energy: 6 }, evening: { tired: 3 } };
+    start({ ...EXAMPLE_DIARY, days: { ...EXAMPLE_DIARY.days, [TODAY]: readDay({ t, note: 'спала добре' }, TODAY) } });
+    for (const id of ['ck-morning', 'ck-evening', 'note']) {
+      expect(leads(id)).toEqual(['записано <3', 'записано <3']);
+      expect(section(id).querySelector('.accordion__done .visually-hidden')!.textContent).toBe('записано: ');
+      expect(collapse(id).hidden).toBe(false);
+    }
+  });
+
+  it('a note gets its tick from the first letter and loses it when emptied, as it is typed', async () => {
+    start({ ...EXAMPLE_DIARY, days: { ...EXAMPLE_DIARY.days, [TODAY]: readDay({}, TODAY) } });
+    expect(section('note').classList.contains('home-section--done')).toBe(false);
+    await tap('нотатка');
+    const field = section('note').querySelector<HTMLTextAreaElement>('textarea')!;
+    for (const [text, done] of [['т', true], ['  ', false]] as const) {
+      field.value = text;
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(section('note').classList.contains('home-section--done')).toBe(done);
+    }
+  });
+
   it('typing a lap changes the line and the tick at once, without drawing home anew', async () => {
     start(EXAMPLE_DIARY);
     await tap('рух');
@@ -235,7 +257,7 @@ describe('settings: deleting, ⋯ and boxes (Olesia, MY-FIXES; B-06)', () => {
 
   it('⋯ opens the same menu as a long press, and says how in small text (with ⋯ on, wave 7a)', async () => {
     await openSettings({ ...EXAMPLE_DIARY, profile: { ...EXAMPLE_DIARY.profile, accessibility: { showDots: true } } } as Diary);
-    expect(host.querySelector('.settings__intro')!.textContent).toContain('натисни ⋯ біля запису або затисни запис');
+    expect(host.querySelector('.settings__intro')!.textContent).toContain('без перетягування: натисни ⋯ біля запису.');
     await tap('ранкова розминка');
     const dots = buttons('дії: рівень 1')[0]!;
     expect(dots.classList.contains('st-actions')).toBe(true);

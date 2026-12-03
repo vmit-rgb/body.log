@@ -347,41 +347,71 @@
 
 /* ---- card: the time of meals ---- */
 .food-times {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-micro);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.food-times__row {
+  position: relative;
   display: grid;
-  grid-template-columns: 3.5em 1fr;
+  grid-template-columns: calc(64px * var(--text-scale)) minmax(0, 1fr);
+  column-gap: var(--gap-items);
+  row-gap: var(--gap-micro);
   align-items: center;
-  min-height: 20px;
+  /* «24» stands centred on the last line: half of it past the line */
+  padding-right: var(--gap-items);
+}
+/* the hour lines behind the rows: absolute in the second column, as tall as the rows */
+.food-times__hours {
+  position: absolute;
+  inset: 0;
+  grid-column: 2;
+  pointer-events: none;
+}
+.food-times__hour {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--sunk);
+  transform: translateX(-50%);
 }
 .food-times__day {
   color: var(--muted);
+  white-space: nowrap;
 }
-.food-times__line {
+/* today, not over yet, reads as the main text */
+.food-times__day--today {
+  color: var(--ink);
+}
+.food-times__track {
   position: relative;
   height: 20px;
-  border-bottom: 1px solid var(--sunk);
+}
+/* from the first meal to the last, under the dots */
+.food-times__span {
+  position: absolute;
+  top: 50%;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.45;
+  transform: translateY(-50%);
 }
 .food-times__dot {
   position: absolute;
   top: 50%;
-  width: var(--size);
-  height: var(--size);
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--accent);
   transform: translate(-50%, -50%);
 }
+/* the labels stand centred on their lines */
 .food-times__axis {
-  display: flex;
-  justify-content: space-between;
-  margin-left: 3.5em;
+  position: relative;
+  height: var(--lh-12);
   color: var(--muted);
+}
+.food-times__tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
 }
 
 /* «мої страви»: five dishes in sight, then a scroll; no frame (Olesia, 2026-11-23) */

@@ -1,3 +1,4 @@
+import { askedAt as askedOn } from '../domain/asking';
 import type { DayKey } from '../domain/dates';
 import type { AddedExercise, Day, MovementLog } from '../domain/day';
 import { formatLaps, formatSets, lastLaps, lastSets } from '../domain/history';
@@ -333,7 +334,10 @@ function trackerMarkup(ctx: SectionContext, moment: Moment, tracker: Tracker): s
   }
 }
 
-const askedAt = (ctx: SectionContext, moment: Moment) => ctx.settings.trackers.filter((tracker) => tracker.ask.includes(moment));
+/** The diary as this screen sees it: the day shown as it is now, the others as stored. */
+const dayAtOf = (ctx: SectionContext) => (key: DayKey) => (key === ctx.day.date ? ctx.day : ctx.days[key]);
+
+const askedAt = (ctx: SectionContext, moment: Moment) => askedOn(ctx.settings, moment, ctx.day.date, dayAtOf(ctx));
 
 /** The questions of a moment, as the body of the morning and evening sections. */
 export function checkInBody(ctx: SectionContext, moment: Moment): string {

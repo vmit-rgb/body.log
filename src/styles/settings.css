@@ -225,6 +225,30 @@
   padding: 0 var(--gap-items) var(--gap-inner);
   box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);
 }
+/* a tracker kind: an accordion like a part, smaller; open, a thin frame runs round it and its questions */
+.st-kind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+}
+.st-kind:has(> .st-kind__heading [aria-expanded='true']) {
+  padding-bottom: var(--gap-inner);
+  box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);
+}
+.st-kind__heading .accordion {
+  padding: var(--gap-items);
+  font-size: calc(20px * var(--text-scale));
+  line-height: var(--lh-20);
+}
+.st-kind__heading .accordion[aria-expanded='true'] {
+  --ring-w-0: 0px;
+}
+.st-kind__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+  padding: 0 var(--gap-items);
+}
 .st-box__head {
   align-items: flex-start;
 }
@@ -304,9 +328,28 @@
   padding: var(--gap-items) var(--gap-items) var(--gap-inner);
   box-shadow: inset 0 0 0 var(--stroke-1) var(--accent-mid);
 }
-/* «видалити» under the name it deletes */
+/* «видалити» under the name it deletes, at the right edge */
 .st-rm-row {
   display: flex;
+  justify-content: flex-end;
+}
+/* a question's «питати щодня» and «видалити …» on one line; on a narrow phone «видалити» wraps, still on the right */
+.st-every {
+  flex-wrap: wrap;
+}
+.st-every .st-rm {
+  margin-left: auto;
+}
+/* an optical nudge, not a gap: «[» of the checkboxes above has 3 px of air before its ink (17 px mono),
+   so «питати щодня» (12 px) starts 0.25em in, where the ink does */
+.st-every > :first-child {
+  margin-inline-start: 0.25em;
+}
+/* text buttons at the right edge end where the +/− glyphs above them end, not against the frame */
+.st-rm-row,
+.st-every,
+.st-end {
+  padding-inline-end: var(--gap-group);
 }
 .st-group--off {
   opacity: 0.6;

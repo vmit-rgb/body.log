@@ -82,6 +82,17 @@ describe('readSettings: groups of exercises and every kind of question', () => {
     expect(timer({ enabled: false, seconds: 15 })).toBeNull();
     expect(timer(undefined)).toBeNull();
   });
+
+  it('reads how rarely a question is asked: whole days from 2 to 365, on every kind of question', () => {
+    const every = (kind: string, value: unknown) =>
+      readSettings({ trackers: [{ id: 'q', kind, everyDays: value }] }).trackers[0]!.everyDays;
+    expect(every('number', 7)).toBe(7);
+    expect(every('scale', 365)).toBe(365);
+    expect(every('note', 2)).toBe(2);
+    expect(every('numbers', 14)).toBe(14);
+    for (const odd of [1, 0, 366, 7.5, '7', null]) expect(every('number', odd)).toBeUndefined();
+    expect(every('yesno', 7)).toBe(7);
+  });
 });
 
 describe('readSettings: exercises by time and links', () => {

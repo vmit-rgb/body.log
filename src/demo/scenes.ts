@@ -31,6 +31,8 @@ const HOLD_MS = 750;
 const SCREEN_MS = 420;
 
 const input = (selector: string) => need<HTMLInputElement>(selector);
+/** «питати щодня» of the sample's weight, the last of its questions. */
+const WEIGHT_EVERY = '#st-wellbeing [data-path="trackers.7.everyDays"]';
 const exercise = (id: string) => need(`.ex-check [data-input="tick"][data-ex="${id}"]`).closest<HTMLElement>('.ex-check')!;
 
 async function menuTo(name: string): Promise<void> {
@@ -338,6 +340,26 @@ export const scenesOn = (phone: ScenePhone): Record<SceneName, Scene> => ({
       await rest(900);
       await tap(need('.dw-timers [data-act="more-dw"]'));
       await rest(1400);
+    },
+  },
+  every: {
+    async prepare() {
+      await toSettings();
+      await openPart('wellbeing');
+      need('#st-wellbeing [data-act="inner"][data-id="k:number"]').click();
+      await sleep(SCREEN_MS);
+      top(need(WEIGHT_EVERY), 220);
+    },
+    async play() {
+      await tap(need(WEIGHT_EVERY));
+      await rest(600);
+      await type(need<HTMLTextAreaElement>('.text-edit__input'), '7');
+      await rest(300);
+      await tap(need('.text-edit [data-answer="done"]'));
+      await rest(800);
+      await settle();
+      await tap(need('[data-act="save"]'));
+      await rest(1500);
     },
   },
 });

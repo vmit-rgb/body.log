@@ -25,6 +25,18 @@ describe('homeSections', () => {
     expect(homeSections(settings).map((section) => section.id)).toEqual(['wo', 'ck-evening', 'note']);
   });
 
+  it('leaves out a check-in on a day that asks none of its questions', () => {
+    const settings = readSettings({
+      trackers: [{ id: 'w', kind: 'number', ask: ['morning'], everyDays: 7 }, { id: 'e', ask: ['evening'] }],
+    });
+    const answered = readDay({ t: { morning: { w: 62 } } }, key('2026-11-30'));
+    const dayAt = (at: DayKey) => (at === answered.date ? answered : undefined);
+    const on = (date: string) => homeSections(settings, { date: key(date), dayAt }).map((section) => section.id);
+    expect(on('2026-12-02')).toEqual(['ck-evening', 'note']);
+    expect(on('2026-11-30')).toEqual(['ck-morning', 'ck-evening', 'note']);
+    expect(on('2026-12-07')).toEqual(['ck-morning', 'ck-evening', 'note']);
+  });
+
   it('gives the sections with exercises the same reminder (Olesia, 2026-11-08)', () => {
     const settings = readSettings({ morningWarmup: { enabled: true }, daytimeWarmup: { enabled: true }, movement: { enabled: true }, trackers: [{ id: 'm', ask: ['morning'] }] });
     expect(homeSections(settings).map((section) => section.description)).toEqual([
@@ -78,9 +90,10 @@ describe('sectionDone (waves 5 and 5b: the tick and «хороша робота 
   const settings = readSettings(EXAMPLE_DIARY.profile);
   const day = (raw: Record<string, unknown>) => readDay(raw, '2026-11-09' as DayKey);
 
-  it('nothing done on an empty day, and the note never counts', () => {
+  it('nothing done on an empty day; the note counts from its first letter, not from spaces', () => {
     for (const id of ['ck-morning', 'mw', 'dw', 'wo', 'mv', 'ck-evening', 'note'] as const) expect(sectionDone(id, day({}), settings)).toBe(false);
-    expect(sectionDone('note', day({ note: 'було добре' }), settings)).toBe(false);
+    expect(sectionDone('note', day({ note: '  ' }), settings)).toBe(false);
+    expect(sectionDone('note', day({ note: 'було добре' }), settings)).toBe(true);
   });
 
   it('one zone, one lap, one answer count; the morning warm-up needs a finished level, the workout «закінчити тренування»', () => {

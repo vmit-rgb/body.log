@@ -6,6 +6,7 @@ import type { Settings } from '../domain/settings';
 import { wireSections, type SectionControls } from '../home/controls';
 import { HERO_STYLES, heroStyle, type HeroStyle } from '../home/hero-fit';
 import { dayArrives, popShownDay, reward, sheetIn, sheetOut, swapMonth } from '../home/home-motion';
+import { MS } from '../ui/motion';
 import { completed } from '../domain/progress';
 import { heroFor, homeSections, sectionDone, type SectionId, type SectionSpec } from '../home/home-view';
 import {
@@ -99,12 +100,17 @@ const BODIES: Record<SectionId, (ctx: SectionContext) => string> = {
 
 /* Olesia, MY-FIXES: the line of a section where something is done; <3 in the accent, as every emoticon (E-17). */
 const GOOD_JOB = `${t('хороша робота')} <3`;
+/* in wellbeing and the note nothing is done, the person only wrote something down: «записано <3», not praise */
+const LOGGED = `${t('записано')} <3`;
+const WRITTEN: ReadonlySet<SectionId> = new Set(['ck-morning', 'ck-evening', 'note']);
 
-/** The section's line as HTML: its description, or «хороша робота <3» once something in it is done. */
-const leadOf = (description: string, done: boolean) => emoticonsHtml(done ? GOOD_JOB : description);
+/** The section's line as HTML: its description, or «хороша робота <3» («записано <3» in wellbeing and the note) once something in it is done. */
+const leadOf = (id: SectionId, description: string, done: boolean) =>
+  emoticonsHtml(done ? (WRITTEN.has(id) ? LOGGED : GOOD_JOB) : description);
 
-/* Olesia, 2026-11-17: a done section has a tick at the start of its header; said as «зроблено» before the title. */
-const TICK = `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${t('зроблено:')} </span></span>`;
+/* a done section has a tick at the start of its header; said before the title as «зроблено», in wellbeing and the note «записано» */
+const tickOf = (id: SectionId) =>
+  `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${WRITTEN.has(id) ? t('записано:') : t('зроблено:')} </span></span>`;
 
 /** «їжа»: the day's sum stands in the header while the section is closed (FOOD-SECTION.md, «Головна»); one line, as markup. */
 function headerLine(id: SectionId, ctx: SectionContext): string | null {
@@ -122,13 +128,13 @@ function sectionMarkup({ id, title, description }: SectionSpec, open: boolean, c
     <section class="home-section${done ? ' home-section--done' : ''}" aria-labelledby="sec-${id}-title" data-description="${esc(description)}">
       <h2 class="home-section__heading">
         <button type="button" class="ctl accordion accordion--section" id="sec-${id}-title" data-section="${id}"
-          aria-expanded="${open}" aria-controls="sec-${id}">${TICK}<span class="accordion__title">${title}</span></button>
+          aria-expanded="${open}" aria-controls="sec-${id}">${tickOf(id)}<span class="accordion__title">${title}</span></button>
       </h2>
       ${header === null
-    ? `<p class="home-section__hint t-3rd-regular" aria-hidden="true" data-lead>${leadOf(description, done)}</p>`
+    ? `<p class="home-section__hint t-3rd-regular" aria-hidden="true" data-lead>${leadOf(id, description, done)}</p>`
     : `<p class="home-section__hint t-3rd-regular">${header}</p>`}
       <div class="home-section__body" id="sec-${id}"${open ? '' : ' hidden'}>
-        ${sectionTop(id, ctx)}<p class="${leadClass(id)}" data-lead>${leadOf(description, done)}</p>
+        ${sectionTop(id, ctx)}<p class="${leadClass(id)}" data-lead>${leadOf(id, description, done)}</p>
         ${BODIES[id](ctx)}
         <div class="home-section__end"${done ? '' : ' hidden'}><button type="button" class="ctl btn btn--tertiary" data-collapse="${id}" aria-label="${t('згорнути секцію:')} ${title}">${t('згорнути секцію')}</button></div>
       </div>
@@ -142,7 +148,7 @@ function refreshDone(host: HTMLElement, day: Day, settings: Settings): void {
     if (!id) continue;
     const done = sectionDone(id, day, settings);
     section.classList.toggle('home-section--done', done);
-    const lead = leadOf(String(section.dataset.description), done);
+    const lead = leadOf(id, String(section.dataset.description), done);
     for (const line of section.querySelectorAll<HTMLElement>('[data-lead]')) if (line.innerHTML !== lead) line.innerHTML = lead;
     section.querySelector<HTMLElement>('.home-section__end')!.hidden = !done;
   }
@@ -166,7 +172,8 @@ function markup(state: HomeState, actions: HomeActions): string {
     settings: state.settings, day: dayOf(state), days: state.days, session: state.session, tipOpen: (id) => tipShows(state, actions, id),
     health: actions.health ? { connected: actions.health.connected() } : undefined,
   };
-  const sections = homeSections(state.settings).map((section) => sectionMarkup(section, actions.sectionOpen(section.id), ctx));
+  const shown = { date: state.date, dayAt: (key: DayKey) => state.days[key] };
+  const sections = homeSections(state.settings, shown).map((section) => sectionMarkup(section, actions.sectionOpen(section.id), ctx));
   return `
     <div class="home">
       <h1 class="visually-hidden">${t('головна')}</h1>
@@ -288,6 +295,17 @@ function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) =>
   const sheet = () => host.querySelector<HTMLElement>('.cal-sheet:not(.cal-sheet--closing)');
   /** While the sheet is open: its step of «назад» and Escape anywhere. */
   let open: { done(): void; keys: AbortController } | null = null;
+  /*
+   * The header's scene re-forms once the new month's days have flown apart: its
+   * first frames are heavy and would make the days stutter. After quick turns,
+   * only for the month they stop at.
+   */
+  let sceneLater = 0;
+  const sceneFollows = (month: MonthKey) => {
+    clearTimeout(sceneLater);
+    sceneLater = window.setTimeout(() => turned(month), MS.s);
+  };
+  signal.addEventListener('abort', () => clearTimeout(sceneLater));
 
   /** The screen under the sheet takes taps and the focus again. */
   function letGo(): void {
@@ -333,7 +351,7 @@ function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) =>
   /** The month `by` away, drawn in the same block (arrows and the swipe). */
   function turnMonth(container: HTMLElement, by: number): HTMLElement {
     state.session.month = shiftMonth(calendarView(current, '').month, by);
-    turned(state.session.month);
+    sceneFollows(state.session.month);
     container.innerHTML = calendarMarkup(calendarView(current, container.dataset.place ?? 'home'));
     mountCarousels(container, state.session.carousel);
     return container;

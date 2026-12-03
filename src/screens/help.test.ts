@@ -14,27 +14,25 @@ describe('«що нового»', () => {
 
   it('shows the versions whole down to the last one with large changes, newest on top', () => {
     const entries = [...open().querySelectorAll('.news__entry')];
-    expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual([
-      'бета 1.3.2 | 01.12.2026', 'бета 1.3.1 | 01.12.2026', 'бета 1.3.0 | 29.11.2026',
-    ]);
-    expect(entries[0]!.querySelectorAll('.help-list li')).toHaveLength(5);
-    expect(entries[2]!.querySelectorAll('.help-change')).toHaveLength(5);
-    expect(entries[2]!.querySelector('.accordion__title')!.textContent).toBe('ще 9 дрібних змін');
-    expect(entries[2]!.textContent).toContain('у PDF тепер є їжа');
+    expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.0 | 02.12.2026']);
+    expect(entries[0]!.querySelectorAll('.help-change')).toHaveLength(1);
+    expect(entries[0]!.querySelector('.help-change h3')!.textContent).toBe('питання не щодня');
+    expect(entries[0]!.querySelector('.accordion__title')!.textContent).toBe('ще 1 дрібна зміна');
   });
 
   it('folds every older version under what it was about', () => {
     const past = [...open().querySelectorAll('.help-past .faq__item')];
-    expect(past).toHaveLength(7);
+    expect(past).toHaveLength(10);
     expect(past.every((item) => item.querySelector<HTMLElement>('.help-panel')!.hidden)).toBe(true);
-    expect(past[0]!.querySelector('.accordion__title')!.textContent).toBe('вставка їжі від ШІ');
-    expect(past[0]!.textContent).toContain('бета 1.2.4 | 23.11.2026');
-    expect(past[6]!.textContent).toContain('але це все ще бета: щось може зламатися.');
+    expect(past[0]!.querySelector('.accordion__title')!.textContent).toBe('довідка з анімаціями');
+    expect(past[0]!.textContent).toContain('бета 1.3.2 | 01.12.2026');
+    expect(past[3]!.querySelector('.accordion__title')!.textContent).toBe('вставка їжі від ШІ');
+    expect(past[9]!.textContent).toContain('але це все ще бета: щось може зламатися.');
   });
 
   it('makes the words that carry a line bold, and leaves no ** behind', () => {
     const host = open();
-    expect(host.querySelector('.help-key')!.textContent).toBe('«як користуватись» з анімаціями');
+    expect(host.querySelector('.help-key')!.textContent).toBe('самопочуття й нотатка');
     expect(host.textContent).not.toContain('**');
   });
 });
@@ -49,7 +47,7 @@ describe('«як користуватись»', () => {
   it('has an answer to every question: the main thing first, no ** left', () => {
     const host = open();
     const panels = [...host.querySelectorAll('.help-panel')];
-    expect(panels).toHaveLength(36);
+    expect(panels).toHaveLength(37);
     for (const panel of panels) expect(panel.querySelector('.help-answer > p:first-child')!.textContent).not.toBe('');
     expect(host.textContent).not.toContain('**');
   });

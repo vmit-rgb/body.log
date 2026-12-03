@@ -1,3 +1,4 @@
+import { askedAt, type DayAt } from '../domain/asking';
 import { formatShort, type DayKey } from '../domain/dates';
 import type { Day } from '../domain/day';
 import { kindDone, type WeekGoal } from '../domain/progress';
@@ -63,10 +64,23 @@ const DESCRIPTIONS: Record<SectionId, string> = {
   note: t('усе, що хочеш запамʼятати про цей день.'),
 };
 
-/** The sections that show, in the order of «порядок секцій» (FIXES-1.3 item 12; before it the order of SECTION_IDS). */
-export function homeSections(settings: Settings): SectionSpec[] {
+/** The day home shows, for the questions asked only every few days. */
+export interface ShownDay {
+  readonly date: DayKey;
+  readonly dayAt: DayAt;
+}
+
+/** A check-in shows on a day only when that day asks one of its questions. */
+function askedThatDay(settings: Settings, id: SectionId, on: ShownDay): boolean {
+  if (id === 'ck-morning') return askedAt(settings, 'morning', on.date, on.dayAt).length > 0;
+  if (id === 'ck-evening') return askedAt(settings, 'evening', on.date, on.dayAt).length > 0;
+  return true;
+}
+
+/** The sections that show, in the order of «порядок секцій»; with a day, without the check-ins it doesn't ask. */
+export function homeSections(settings: Settings, on?: ShownDay): SectionSpec[] {
   return settings.layout.sections
-    .filter((id) => sectionShown(settings, id))
+    .filter((id) => sectionShown(settings, id) && (on === undefined || askedThatDay(settings, id, on)))
     .map((id) => ({ id, title: SECTION_TITLES[id], description: DESCRIPTIONS[id] }));
 }
 
@@ -74,11 +88,11 @@ const answered = (day: Day, moment: Moment) => Object.values(day.t[moment] ?? {}
 
 /**
  * Something is done in a section: then its header gets a tick and its line
- * says «хороша робота <3» (Olesia, MY-FIXES; wave 5b, 2026-11-17). The
+ * says «хороша робота <3», in the wellbeing sections and the note «записано <3» (Olesia, MY-FIXES; wave 5b, 2026-11-17). The
  * morning warm-up counts from a finished level; the workout from
  * «закінчити тренування» (`wo.done`, in the day since wave 5c); daytime from the
- * first zone, movement from the first lap, a check-in from the first answer.
- * A section's own wellbeing questions don't count as doing it; the note never does.
+ * first zone, movement from the first lap, a check-in from the first answer,
+ * the note from its first letter. A section's own wellbeing questions don't count as doing it.
  */
 export function sectionDone(id: SectionId, day: Day, settings: Settings): boolean {
   switch (id) {
@@ -88,6 +102,7 @@ export function sectionDone(id: SectionId, day: Day, settings: Settings): boolea
     case 'dw': return kindDone(day, 'daytimeWarmup', settings);
     case 'wo': return day.wo?.done === true;
     case 'mv': return kindDone(day, 'movement', settings);
+    case 'note': return day.note.trim() !== '';
     default: return false;
   }
 }

@@ -31,6 +31,11 @@ describe('the prompt file', () => {
     expect(PROMPT.text).not.toContain('---');
   });
 
+  it('tells the AI how to ask a question every few days, and its example asks the weight weekly', () => {
+    expect(PROMPT.text).toContain('"everyDays" (7 = weekly)');
+    expect(PROMPT.text).toContain('"everyDays":7');
+  });
+
   it('fits in what free Gemini takes in one paste (it cut the prompt at about 32 100 characters, 2026-11-19)', () => {
     expect(PROMPT.text.length).toBeLessThan(PROMPT_MAX_LENGTH);
   });

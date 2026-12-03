@@ -8,6 +8,7 @@ import type { Settings } from '../domain/settings';
 import { monthName, monthOf, shiftMonth, type MonthKey } from '../domain/stats';
 import { calendarMarkup, PERIOD_TIP, periodName, type Period, type Picking } from '../home/calendar';
 import { mountCarousels, wireCarousels, type CarouselMemory } from '../home/carousel';
+import { swapMonth } from '../home/home-motion';
 import { wireMonthSwipe } from '../home/month-swipe';
 import type { TipMemory } from '../storage/store';
 import { announce } from '../ui/announce';
@@ -241,9 +242,16 @@ export function showHistory(host: HTMLElement, state: HistoryState, actions: His
     root.querySelector(`#card-${date}`)!.scrollIntoView?.({ block: 'start' });
   }
 
+  /** The arrows turn the month through the heap, as on home. */
   function showMonth(by: string): void {
-    turnMonth(Number(by));
-    focus(`[data-cal="month"][data-by="${by}"]`);
+    const block = root.querySelector<HTMLElement>('.cal-block');
+    const redraw = () => {
+      const drawn = turnMonth(Number(by));
+      focus(`[data-cal="month"][data-by="${by}"]`);
+      return drawn;
+    };
+    if (block) swapMonth(block, redraw);
+    else redraw();
   }
 
   /** The month `by` away (arrows and the swipe); returns the calendar drawn. */

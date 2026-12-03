@@ -46,9 +46,16 @@ function centreOf(root: ParentNode): Point {
   return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : { x: 0, y: 0 };
 }
 
-/** Where a cell goes in the heap: towards the centre, a little off, turned and smaller. */
-function heap(cell: Element, centre: Point, pull: number): string {
-  const box = cell.getBoundingClientRect();
+/**
+ * Where each cell goes in the heap: towards the centre, a little off, turned and smaller.
+ * All the boxes are read before anything plays: a read after each start made the
+ * browser lay the page out 42 times, and the heap stuttered.
+ */
+function heaps(cells: readonly Element[], centre: Point, pull: number): string[] {
+  return cells.map((cell) => cell.getBoundingClientRect()).map((box) => heapAt(box, centre, pull));
+}
+
+function heapAt(box: DOMRect, centre: Point, pull: number): string {
   const dx = (centre.x - (box.left + box.width / 2)) * pull + (Math.random() - 0.5) * 26;
   const dy = (centre.y - (box.top + box.height / 2)) * pull + (Math.random() - 0.5) * 20;
   return `translate(${dx}px, ${dy}px) rotate(${(Math.random() - 0.5) * 70}deg) scale(.55)`;
@@ -56,9 +63,10 @@ function heap(cell: Element, centre: Point, pull: number): string {
 
 /** The days fly apart out of a heap (240 ms); the month name re-forms. */
 function assemble(root: ParentNode, fromHeap: boolean): void {
-  const centre = centreOf(root);
-  cellsOf(root).forEach((cell, i) => {
-    play(cell, [{ transform: heap(cell, centre, fromHeap ? 0.82 : 0.6), opacity: fromHeap ? 0.85 : 0 }, { transform: 'none', opacity: 1 }], {
+  const cells = cellsOf(root);
+  const from = heaps(cells, centreOf(root), fromHeap ? 0.82 : 0.6);
+  cells.forEach((cell, i) => {
+    play(cell, [{ transform: from[i]!, opacity: fromHeap ? 0.85 : 0 }, { transform: 'none', opacity: 1 }], {
       duration: MS.s, delay: (i % 7) * 6, easing: EASE.spring, fill: 'backwards',
     });
   });
@@ -68,24 +76,32 @@ function assemble(root: ParentNode, fromHeap: boolean): void {
 const swapping = new WeakSet<HTMLElement>();
 
 /**
- * Another month: the cells pull into a heap (120 ms), `redraw` puts the new
- * month in, and it flies apart (240 ms). A tap during the heap redraws at once.
+ * Another month, by the arrows or a swipe: the cells pull into a heap (120 ms),
+ * `redraw` puts the new month in, and it flies apart (240 ms). `redraw` may
+ * return the block it drew, when the whole screen is drawn anew (the history).
+ * A tap during the heap redraws at once. `done` when the new month is in.
  */
-export function swapMonth(block: HTMLElement, redraw: () => void): void {
+export function swapMonth(block: HTMLElement, redraw: () => HTMLElement | null | void, done?: () => void): void {
   const cells = cellsOf(block);
-  if (swapping.has(block)) return redraw();
-  const centre = centreOf(block);
-  const runs = cells.map((cell) => play(cell, [{ transform: 'none', opacity: 1 }, { transform: heap(cell, centre, 0.82), opacity: 0.85 }], {
+  if (swapping.has(block)) {
+    redraw();
+    return done?.();
+  }
+  const to = heaps(cells, centreOf(block), 0.82);
+  const runs = cells.map((cell, i) => play(cell, [{ transform: 'none', opacity: 1 }, { transform: to[i]!, opacity: 0.85 }], {
     duration: MS.xs, easing: EASE.in, fill: 'forwards',
   }));
   const last = runs.at(-1);
   // nothing plays (no motion, or a browser that can't animate): the new month at once, nothing to assemble
-  if (!last) return redraw();
+  if (!last) {
+    redraw();
+    return done?.();
+  }
   swapping.add(block);
   whenDone(last, () => {
     swapping.delete(block);
-    redraw();
-    assemble(block, true);
+    assemble(redraw() ?? block, true);
+    done?.();
   });
 }
 

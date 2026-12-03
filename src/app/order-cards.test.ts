@@ -105,7 +105,7 @@ describe('«картки підсумків» (FIXES-1.3 item 13)', () => {
   it('a card hidden on home still shows in the history; the order is one for both', async () => {
     await openSettings(withDots);
     await tap('картки підсумків');
-    expect(rows('card')).toEqual(['енергія', 'пульс', 'було важко?', 'втома', 'їжа: білки, жири, вуглеводи', 'їжа: час прийомів']);
+    expect(rows('card')).toEqual(['енергія', 'пульс', 'було важко?', 'втома', 'їжа: білки, жири, вуглеводи', 'їжа: коли я їла']);
     host.querySelector<HTMLInputElement>('input[aria-label="показувати на головній: пульс"]')!.click();
     await settle();
     await tap('дії: втома');
@@ -116,10 +116,10 @@ describe('«картки підсумків» (FIXES-1.3 item 13)', () => {
     expect(layout.hiddenCards).toEqual(['pulse']);
     expect(layout.cards.slice(0, 2)).toEqual(['tired', 'energy']);
     await tap('закрити налаштування');
-    expect(cardTitles()).toEqual(['втома', 'енергія', 'було важко?', 'їжа: білки, жири, вуглеводи', 'їжа: час прийомів']);
+    expect(cardTitles()).toEqual(['втома', 'енергія', 'було важко?', 'їжа: білки, жири, вуглеводи', 'їжа: коли я їла']);
     await tap('меню');
     await tap('історія');
-    expect(cardTitles()).toEqual(['втома', 'енергія', 'пульс', 'було важко?', 'їжа: білки, жири, вуглеводи', 'їжа: час прийомів']);
+    expect(cardTitles()).toEqual(['втома', 'енергія', 'пульс', 'було важко?', 'їжа: білки, жири, вуглеводи', 'їжа: коли я їла']);
   });
 
   it('with every card hidden there is no carousel on home', async () => {

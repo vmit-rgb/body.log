@@ -107,7 +107,7 @@ function summary(view: CalendarView): string {
     : '';
   // FIXES-1.3 item 13 (Olesia, 2026-11-29): one order everywhere; a card hidden on home (and in its sheet) still shows in the history
   const { cards: order, hiddenCards } = view.settings.layout;
-  const all = inOrder(trackerCards(counted.keys, view.dayAt, view.settings), order);
+  const all = inOrder(trackerCards(counted.keys, view.dayAt, view.settings, { today: view.today, recent: view.place !== 'history' }), order);
   const cards = view.place === 'history' ? all : all.filter((card) => !hiddenCards.includes(card.id));
   return week + carouselMarkup(cards, counted.averagesHeading, `avg-${view.place}`, view.card ?? 0);
 }
