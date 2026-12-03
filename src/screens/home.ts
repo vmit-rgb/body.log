@@ -6,6 +6,7 @@ import type { Settings } from '../domain/settings';
 import { wireSections, type SectionControls } from '../home/controls';
 import { HERO_STYLES, heroStyle, type HeroStyle } from '../home/hero-fit';
 import { dayArrives, popShownDay, reward, sheetIn, sheetOut, swapMonth } from '../home/home-motion';
+import { MS } from '../ui/motion';
 import { completed } from '../domain/progress';
 import { heroFor, homeSections, sectionDone, type SectionId, type SectionSpec } from '../home/home-view';
 import {
@@ -280,6 +281,8 @@ interface Calendar {
 
 /** B-03: what lies under the open sheet and must not take the focus: all but the date, which closes it. */
 const UNDER_SHEET = '.home, .to-top, .bar__menu, .bar__goal, .date-nav__step';
+/** The new month's days fly apart in 240 ms, the last row a little later: the header's scene changes after that. */
+const SCENE_AFTER_MS = MS.xs + MS.s;
 
 /** `turned`: the calendar shows another month now (the header's scene follows it, wave 7a). */
 function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) => void, turned: (month: MonthKey) => void, signal: AbortSignal): Calendar {
@@ -289,6 +292,17 @@ function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) =>
   const sheet = () => host.querySelector<HTMLElement>('.cal-sheet:not(.cal-sheet--closing)');
   /** While the sheet is open: its step of «назад» and Escape anywhere. */
   let open: { done(): void; keys: AbortController } | null = null;
+  /*
+   * A new header scene is costly to build (it plays a second ahead at once) and
+   * held the screen still in the middle of the days' heap. It follows once the
+   * days have assembled, and after quick turns only for the month they stop at.
+   */
+  let sceneLater = 0;
+  const sceneFollows = (month: MonthKey) => {
+    clearTimeout(sceneLater);
+    sceneLater = window.setTimeout(() => turned(month), SCENE_AFTER_MS);
+  };
+  signal.addEventListener('abort', () => clearTimeout(sceneLater));
 
   /** The screen under the sheet takes taps and the focus again. */
   function letGo(): void {
@@ -334,7 +348,7 @@ function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) =>
   /** The month `by` away, drawn in the same block (arrows and the swipe). */
   function turnMonth(container: HTMLElement, by: number): HTMLElement {
     state.session.month = shiftMonth(calendarView(current, '').month, by);
-    turned(state.session.month);
+    sceneFollows(state.session.month);
     container.innerHTML = calendarMarkup(calendarView(current, container.dataset.place ?? 'home'));
     mountCarousels(container, state.session.carousel);
     return container;
