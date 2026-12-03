@@ -710,3 +710,8 @@
   margin: 0;
   color: var(--err);
 }
+
+/* The hold tip is about the whole entry, not the button that ends up at its corner (now «видалити …»): no pointer. */
+.tip[data-tip-id='hold']::before {
+  content: none;
+}
