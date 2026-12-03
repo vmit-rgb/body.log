@@ -24,6 +24,7 @@
 
 import type { DayKey } from '../domain/dates';
 import { flightMoves } from './flight';
+import { EASE, MS, play, whenDone } from './motion';
 import { createEngine, FRAME_W } from './hero/engine.js';
 import * as sichen from './hero/scenes/01-sichen.js';
 import * as lyutyi from './hero/scenes/02-lyutyi.js';
@@ -76,6 +77,46 @@ interface Running {
 }
 
 let running: Running | null = null;
+
+/** A new scene plays ahead this many frames per screen frame: one frame costs up to ~8 ms. */
+const AHEAD_PER_FRAME = 1;
+
+/** Sizes `r`'s canvas to `width` × `height` css px; true when that cleared it. */
+function sized(r: Running, width: number, height: number): boolean {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (r.w === width && r.h === height && r.dpr === dpr) return false;
+  r.w = width;
+  r.h = height;
+  r.dpr = dpr;
+  r.canvas.width = Math.round(width * dpr);
+  r.canvas.height = Math.round(height * dpr);
+  r.engine.setScale((dpr * width) / FRAME_W);
+  return true;
+}
+
+/**
+ * Plays a new scene ahead to `to` s as `sim` does (from scratch, 30 frames a
+ * second), a few frames per screen frame, so building it never holds the
+ * screen still; `done` once it is there.
+ */
+function playAhead(r: Running, to: number, alive: () => boolean, done: () => void): void {
+  const frames = Math.round(to * 30);
+  r.engine.sim(0, 0);
+  let n = 0;
+  const chunk = () => {
+    if (!alive()) return;
+    for (let k = 0; k < AHEAD_PER_FRAME && n < frames; k++) {
+      n++;
+      r.engine.step(n / 30, 1 / 30);
+    }
+    if (n < frames) requestAnimationFrame(chunk);
+    else {
+      r.t = to;
+      done();
+    }
+  };
+  requestAnimationFrame(chunk);
+}
 
 export interface SceneHost {
   readonly root: HTMLElement;
@@ -160,16 +201,7 @@ export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost):
   const fit = () => {
     const { width, height } = scene.canvas.getBoundingClientRect();
     if (!width || !height) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (scene.w !== width || scene.h !== height || scene.dpr !== dpr) {
-      scene.w = width;
-      scene.h = height;
-      scene.dpr = dpr;
-      scene.canvas.width = Math.round(width * dpr);
-      scene.canvas.height = Math.round(height * dpr);
-      scene.engine.setScale((dpr * width) / FRAME_W);
-      if (scene.t) scene.engine.step(scene.t, 0);
-    }
+    if (sized(scene, width, height) && scene.t) scene.engine.step(scene.t, 0);
     return true;
   };
   const tick = (now: number) => {
@@ -227,14 +259,59 @@ export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost):
   };
   start();
 
+  /*
+   * Another month: the scene shown fades out while the new one is played ahead
+   * off screen, a few frames at a time; then it fades in out of nothing.
+   * Turning on before it is there builds only the month the turns stop at.
+   */
+  let coming: { month: number; ends: AbortController } | null = null;
+  const change = (month: number) => {
+    const ends = new AbortController();
+    coming = { month, ends };
+    const leaving = shown;
+    // the old scene stands still while it fades: its frames and the new one's would not fit in one screen frame
+    cancelAnimationFrame(frame);
+    const fade = play(leaving, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
+    ends.signal.addEventListener('abort', () => fade?.cancel());
+    const { width, height } = leaving.getBoundingClientRect();
+    const el = document.createElement('canvas');
+    const next: Running = { month, canvas: el, engine: sceneFor(month, el, family, bg), t: 0, w: 0, h: 0, dpr: 0 };
+    if (width && height) sized(next, width, height);
+    const alive = () => !ends.signal.aborted && !stop.signal.aborted;
+    // it comes in once it is built and the old one is gone, whichever is later
+    let waiting = 2;
+    const arrive = () => {
+      if (--waiting > 0 || !alive()) return;
+      coming = null;
+      cancelAnimationFrame(frame);
+      running = next;
+      scene = next;
+      leaving.replaceWith(el);
+      shown = el;
+      play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.xl, easing: EASE.out });
+      begin();
+    };
+    whenDone(fade, arrive);
+    playAhead(next, moves() ? 1 : 3, alive, arrive);
+  };
+
   return {
     show(next) {
-      if (stop.signal.aborted || monthOf(next) === scene.month) return;
-      cancelAnimationFrame(frame);
-      scene = take(next);
-      start();
+      const month = monthOf(next);
+      if (stop.signal.aborted || month === (coming?.month ?? scene.month)) return;
+      coming?.ends.abort();
+      coming = null;
+      if (month === scene.month) return;
+      // no font yet, or nothing on screen to fade: the old way, at once
+      if (!scene.t) {
+        cancelAnimationFrame(frame);
+        scene = take(next);
+        return start();
+      }
+      change(month);
     },
     stop() {
+      coming?.ends.abort();
       stop.abort();
       watch.disconnect();
       seen?.disconnect();
