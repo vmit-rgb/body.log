@@ -24,8 +24,8 @@
 
 import type { DayKey } from '../domain/dates';
 import { flightMoves } from './flight';
-import { EASE, MS, play, whenDone } from './motion';
-import { createEngine, FRAME_W } from './hero/engine.js';
+import { moving as motionOn } from './motion';
+import { createEngine, FRAME_H, FRAME_W } from './hero/engine.js';
 import * as sichen from './hero/scenes/01-sichen.js';
 import * as lyutyi from './hero/scenes/02-lyutyi.js';
 import * as berezen from './hero/scenes/03-berezen.js';
@@ -80,6 +80,71 @@ let running: Running | null = null;
 
 /** A new scene plays ahead this many frames per screen frame: one frame costs up to ~8 ms. */
 const AHEAD_PER_FRAME = 1;
+
+/* The scenes' grid (engine.js): 6 × 10 design px cells, one column more than fits, centred. */
+const CELL_W = 6;
+const CELL_H = 10;
+const COLS = Math.ceil(FRAME_W / CELL_W) + 1;
+const ROWS = Math.ceil(FRAME_H / CELL_H);
+const OX = Math.round((FRAME_W - COLS * CELL_W) / 2);
+/** One scene re-forms into the next, s: each cell turns at its own moment, a little later lower down. */
+const MORPH_S = 1.1;
+/** How long one cell takes to turn, s (the engine's own glyphs take 0.26). */
+const CELL_TURN_S = 0.22;
+
+/**
+ * The scene on `stage` re-forms into `to`, cell by cell: the last frame of the
+ * old one stays under, the new one runs and shows through each cell as its
+ * moment comes, top to bottom with a scatter. `done` when every cell is new.
+ */
+function morph(stage: HTMLCanvasElement, to: Running, alive: () => boolean, done: () => void): void {
+  const g = stage.getContext('2d');
+  const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const before = canvas(stage.width, stage.height);
+  const layer = canvas(stage.width, stage.height);
+  const mask = canvas(COLS, ROWS);
+  const lg = layer.getContext('2d');
+  const mg = mask.getContext('2d');
+  const bg = before.getContext('2d');
+  if (!g || !lg || !mg || !bg) return done();
+  bg.drawImage(stage, 0, 0);
+  const cells = mg.createImageData(COLS, ROWS);
+  const at = Float32Array.from({ length: COLS * ROWS }, (_, i) => (0.4 * Math.floor(i / COLS) / ROWS + 0.6 * Math.random()) * (MORPH_S - CELL_TURN_S));
+  const k = stage.width / FRAME_W;
+  let start = 0;
+  let last = 0;
+  let gathered = 0;
+  const frame = (now: number) => {
+    if (!alive()) return;
+    if (!start) start = last = now;
+    const p = (now - start) / 1000;
+    gathered += Math.min(MAX_DT, (now - last) / 1000);
+    last = now;
+    if (gathered >= FRAME) {
+      to.t += gathered;
+      to.engine.step(to.t, gathered);
+      gathered = 0;
+    }
+    for (let i = 0; i < at.length; i++) cells.data[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (p - at[i]!) / CELL_TURN_S)));
+    mg.putImageData(cells, 0, 0);
+    lg.globalCompositeOperation = 'copy';
+    lg.drawImage(to.canvas, 0, 0);
+    lg.globalCompositeOperation = 'destination-in';
+    // smoothed, the cells' edges blur into each other: the glyphs turn one by one, the sky and the glow don't fall into squares
+    lg.imageSmoothingEnabled = true;
+    lg.drawImage(mask, OX * k, 0, COLS * CELL_W * k, ROWS * CELL_H * k);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'copy';
+    g.drawImage(before, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.drawImage(layer, 0, 0);
+    g.restore();
+    if (p < MORPH_S) requestAnimationFrame(frame);
+    else done();
+  };
+  requestAnimationFrame(frame);
+}
 
 /** Sizes `r`'s canvas to `width` × `height` css px; true when that cleared it. */
 function sized(r: Running, width: number, height: number): boolean {
@@ -260,8 +325,8 @@ export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost):
   start();
 
   /*
-   * Another month: the scene shown fades out while the new one is played ahead
-   * off screen, a few frames at a time; then it fades in out of nothing.
+   * Another month: the new scene is played ahead off screen a frame at a time
+   * while the old one goes on; then the old one re-forms into it, cell by cell.
    * Turning on before it is there builds only the month the turns stop at.
    */
   let coming: { month: number; ends: AbortController } | null = null;
@@ -269,30 +334,31 @@ export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost):
     const ends = new AbortController();
     coming = { month, ends };
     const leaving = shown;
-    // the old scene stands still while it fades: its frames and the new one's would not fit in one screen frame
-    cancelAnimationFrame(frame);
-    const fade = play(leaving, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
-    ends.signal.addEventListener('abort', () => fade?.cancel());
     const { width, height } = leaving.getBoundingClientRect();
     const el = document.createElement('canvas');
     const next: Running = { month, canvas: el, engine: sceneFor(month, el, family, bg), t: 0, w: 0, h: 0, dpr: 0 };
     if (width && height) sized(next, width, height);
     const alive = () => !ends.signal.aborted && !stop.signal.aborted;
-    // it comes in once it is built and the old one is gone, whichever is later
-    let waiting = 2;
+    // a turn during the re-forming: the old scene goes on from where it stood
+    ends.signal.addEventListener('abort', () => {
+      if (!stop.signal.aborted) run();
+    });
     const arrive = () => {
-      if (--waiting > 0 || !alive()) return;
       coming = null;
-      cancelAnimationFrame(frame);
       running = next;
       scene = next;
       leaving.replaceWith(el);
       shown = el;
-      play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.xl, easing: EASE.out });
       begin();
     };
-    whenDone(fade, arrive);
-    playAhead(next, moves() ? 1 : 3, alive, arrive);
+    playAhead(next, moves() ? 1 : 3, alive, () => {
+      if (!motionOn() || !moves() || !leaving.width) return arrive();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      morph(leaving, next, alive, () => {
+        if (alive()) arrive();
+      });
+    });
   };
 
   return {
