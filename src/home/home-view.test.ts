@@ -90,9 +90,10 @@ describe('sectionDone (waves 5 and 5b: the tick and «хороша робота 
   const settings = readSettings(EXAMPLE_DIARY.profile);
   const day = (raw: Record<string, unknown>) => readDay(raw, '2026-11-09' as DayKey);
 
-  it('nothing done on an empty day, and the note never counts', () => {
+  it('nothing done on an empty day; the note counts from its first letter, not from spaces', () => {
     for (const id of ['ck-morning', 'mw', 'dw', 'wo', 'mv', 'ck-evening', 'note'] as const) expect(sectionDone(id, day({}), settings)).toBe(false);
-    expect(sectionDone('note', day({ note: 'було добре' }), settings)).toBe(false);
+    expect(sectionDone('note', day({ note: '  ' }), settings)).toBe(false);
+    expect(sectionDone('note', day({ note: 'було добре' }), settings)).toBe(true);
   });
 
   it('one zone, one lap, one answer count; the morning warm-up needs a finished level, the workout «закінчити тренування»', () => {

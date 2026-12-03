@@ -88,11 +88,11 @@ const answered = (day: Day, moment: Moment) => Object.values(day.t[moment] ?? {}
 
 /**
  * Something is done in a section: then its header gets a tick and its line
- * says «хороша робота <3», in the wellbeing sections «записано» (Olesia, MY-FIXES; wave 5b, 2026-11-17). The
+ * says «хороша робота <3», in the wellbeing sections and the note «записано <3» (Olesia, MY-FIXES; wave 5b, 2026-11-17). The
  * morning warm-up counts from a finished level; the workout from
  * «закінчити тренування» (`wo.done`, in the day since wave 5c); daytime from the
- * first zone, movement from the first lap, a check-in from the first answer.
- * A section's own wellbeing questions don't count as doing it; the note never does.
+ * first zone, movement from the first lap, a check-in from the first answer,
+ * the note from its first letter. A section's own wellbeing questions don't count as doing it.
  */
 export function sectionDone(id: SectionId, day: Day, settings: Settings): boolean {
   switch (id) {
@@ -102,6 +102,7 @@ export function sectionDone(id: SectionId, day: Day, settings: Settings): boolea
     case 'dw': return kindDone(day, 'daytimeWarmup', settings);
     case 'wo': return day.wo?.done === true;
     case 'mv': return kindDone(day, 'movement', settings);
+    case 'note': return day.note.trim() !== '';
     default: return false;
   }
 }

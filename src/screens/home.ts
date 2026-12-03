@@ -100,17 +100,17 @@ const BODIES: Record<SectionId, (ctx: SectionContext) => string> = {
 
 /* Olesia, MY-FIXES: the line of a section where something is done; <3 in the accent, as every emoticon (E-17). */
 const GOOD_JOB = `${t('хороша робота')} <3`;
-/* in wellbeing nothing is done, the person only wrote how they feel: «записано», not praise */
-const LOGGED = t('записано');
-const CHECK_INS: ReadonlySet<SectionId> = new Set(['ck-morning', 'ck-evening']);
+/* in wellbeing and the note nothing is done, the person only wrote something down: «записано <3», not praise */
+const LOGGED = `${t('записано')} <3`;
+const WRITTEN: ReadonlySet<SectionId> = new Set(['ck-morning', 'ck-evening', 'note']);
 
-/** The section's line as HTML: its description, or «хороша робота <3» («записано» in wellbeing) once something in it is done. */
+/** The section's line as HTML: its description, or «хороша робота <3» («записано <3» in wellbeing and the note) once something in it is done. */
 const leadOf = (id: SectionId, description: string, done: boolean) =>
-  emoticonsHtml(done ? (CHECK_INS.has(id) ? LOGGED : GOOD_JOB) : description);
+  emoticonsHtml(done ? (WRITTEN.has(id) ? LOGGED : GOOD_JOB) : description);
 
-/* a done section has a tick at the start of its header; said before the title as «зроблено», in wellbeing «записано» */
+/* a done section has a tick at the start of its header; said before the title as «зроблено», in wellbeing and the note «записано» */
 const tickOf = (id: SectionId) =>
-  `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${CHECK_INS.has(id) ? t('записано:') : t('зроблено:')} </span></span>`;
+  `<span class="accordion__done">${iconSvg('check')}<span class="visually-hidden">${WRITTEN.has(id) ? t('записано:') : t('зроблено:')} </span></span>`;
 
 /** «їжа»: the day's sum stands in the header while the section is closed (FOOD-SECTION.md, «Головна»); one line, as markup. */
 function headerLine(id: SectionId, ctx: SectionContext): string | null {

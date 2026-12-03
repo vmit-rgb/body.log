@@ -32,7 +32,7 @@ describe('«що нового»', () => {
 
   it('makes the words that carry a line bold, and leaves no ** behind', () => {
     const host = open();
-    expect(host.querySelector('.help-key')!.textContent).toBe('самопочуття зранку й ввечері');
+    expect(host.querySelector('.help-key')!.textContent).toBe('самопочуття й нотатка');
     expect(host.textContent).not.toContain('**');
   });
 });
