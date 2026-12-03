@@ -214,12 +214,15 @@ const DAYS = ['день', 'дні', 'днів'] as const;
 /** The label of the full-screen field for «раз на N днів». */
 export const EVERY_DAYS_LABEL = t('раз на скільки днів питати? порожньо — щодня');
 
-/** «питати раз на 7 днів», or faint «питати щодня» when it is daily. */
+/**
+ * «питати щодня» or «питати раз на 7 днів»: a tertiary button in the accent,
+ * so it reads as something to tap; it opens the number field.
+ */
 function everyField(tracker: Tracker, path: string): string {
   const every = tracker.everyDays;
-  const shownValue = every === undefined ? '' : `${t('питати раз на')} ${every} ${plural(every, DAYS)}`;
-  return `<div class="st-row st-every">${
-    ed(`${path}.everyDays`, shownValue, t('питати щодня'), EVERY_DAYS_LABEL, 'number', 't-3rd-regular')}</div>`;
+  const label = every === undefined ? t('питати щодня') : `${t('питати раз на')} ${every} ${plural(every, DAYS)}`;
+  const data = act('edit', `data-path="${esc(`${path}.everyDays`)}" data-edit="number" data-label="${esc(EVERY_DAYS_LABEL)}"`);
+  return `<div class="st-row st-every">${tertiary(esc(label), data)}</div>`;
 }
 
 function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: string): string {
