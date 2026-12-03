@@ -488,6 +488,40 @@ describe('самопочуття', () => {
     expect((storedProfile().trackers as JsonObject[]).slice(-2).map((t) => t.kind)).toEqual(['note', 'yesno']);
   });
 
+  it('asks a question every N days, typed in one field; empty, 0 or 1 is every day', async () => {
+    await tap('розгорнути: одне число');
+    await tap('питати щодня');
+    expect(document.querySelector('.text-edit')!.textContent).toContain('раз на скільки днів питати? порожньо — щодня');
+    await type('7');
+    expect(buttons('питати раз на 7 днів')).toHaveLength(1);
+    await save();
+    expect((storedProfile().trackers as JsonObject[])[1]).toMatchObject({ id: 'pulse', everyDays: 7 });
+    await tap('питати раз на 7 днів');
+    expect((document.querySelector('.text-edit__input') as HTMLTextAreaElement).value).toBe('7');
+    await type('1');
+    await save();
+    expect((storedProfile().trackers as JsonObject[])[1]).not.toHaveProperty('everyDays');
+  });
+
+  it('refuses more than 365 days and what is not a number', async () => {
+    await tap('розгорнути: повзунки');
+    await tap('питати щодня', 0);
+    await type('400');
+    expect(toastSays()).toBe('не рідше ніж раз на 365 днів >_<');
+    await tap('питати щодня', 0);
+    await type('часто');
+    expect(toastSays()).toBe('тут потрібне число >_<');
+    expect(buttons('питати щодня')).toHaveLength(2);
+  });
+
+  it('gives a yes / no question «раз на N днів» too', async () => {
+    await tap('розгорнути: питання так / ні');
+    await tap('питати щодня');
+    await type('14');
+    await save();
+    expect((storedProfile().trackers as JsonObject[]).find((tracker) => tracker.id === 'hard')).toMatchObject({ everyDays: 14 });
+  });
+
   it('moves a question up among its own kind through its menu', async () => {
     await tap('розгорнути: повзунки');
     await tap('дії: втома');

@@ -166,7 +166,8 @@ function markup(state: HomeState, actions: HomeActions): string {
     settings: state.settings, day: dayOf(state), days: state.days, session: state.session, tipOpen: (id) => tipShows(state, actions, id),
     health: actions.health ? { connected: actions.health.connected() } : undefined,
   };
-  const sections = homeSections(state.settings).map((section) => sectionMarkup(section, actions.sectionOpen(section.id), ctx));
+  const shown = { date: state.date, dayAt: (key: DayKey) => state.days[key] };
+  const sections = homeSections(state.settings, shown).map((section) => sectionMarkup(section, actions.sectionOpen(section.id), ctx));
   return `
     <div class="home">
       <h1 class="visually-hidden">${t('головна')}</h1>

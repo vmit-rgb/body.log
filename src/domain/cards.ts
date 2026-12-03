@@ -1,7 +1,8 @@
+import { askedOn } from './asking';
 import { addDays, type DayKey } from './dates';
 import { hasData, type Answer, type Day } from './day';
 import { kindDone } from './progress';
-import { MOMENTS, type ActivityKind, type Moment, type Settings, type Tracker } from './settings';
+import { EVERY_DAYS_MAX, MOMENTS, type ActivityKind, type Moment, type Settings, type Tracker } from './settings';
 import { MOMENT_SHORT } from './stats';
 import { t } from '../i18n/lang';
 import { healthAverages, HEALTH_NAME } from '../health/health';
@@ -13,6 +14,8 @@ import { foodCards, type FoodCard } from '../food/food-cards';
  * - a slider or a number: the average per moment it is asked, and a chart
  *   with a line per moment (the first 5 with answers), a point per day; over
  *   31 days a point per week. A day without an answer breaks the line;
+ * - a slider or a number asked every few days: the last answer, the change
+ *   since the one before and a point per answer (`latestCard`);
  * - two numbers (blood pressure): every record, newest last;
  * - yes / no: «так у 3 з 20 ранкових розминок» per moment (2026-11-27; was «з 6 записів»);
  * - no answers at all: «записів немає».
@@ -42,12 +45,18 @@ export interface Chart {
   readonly min: number;
   readonly max: number;
   readonly lines: readonly ChartLine[];
+  /** The points are the days with an answer, not every day: each is labelled with its date. */
+  readonly dated?: boolean;
 }
+
+/** One answer of a question asked every few days. */
+export interface Reading { readonly date: DayKey; readonly value: number }
 
 interface CardBase { readonly id: string; readonly name: string }
 
 export type TrackerCard = CardBase & (
   | { readonly kind: 'empty' }
+  | { readonly kind: 'latest'; readonly last: Reading; readonly before: Reading | null; readonly chart: Chart | null }
   | { readonly kind: 'averages'; readonly rows: readonly AverageRow[]; readonly chart: Chart | null }
   | { readonly kind: 'pairs'; readonly entries: readonly PairEntry[]; readonly units: readonly [string, string] }
   | { readonly kind: 'yesno'; readonly rows: readonly YesNoRow[] }
@@ -108,11 +117,17 @@ const MOMENT_KIND: Record<Moment, YesNoOf> = {
  * A yes / no question is a checkbox on home: «yes» is ticked, «no» is never stored. So it counts out
  * of the times the moment came (the days with that activity done; for morning and evening, the days
  * with anything logged), not out of the answers (Olesia, 2026-11-27: «так у 3 з 3» when there were 20 warm-ups).
+ * One asked every few days counts only the days it was asked.
  */
-function yesNoCard(base: CardBase, tracker: Tracker, asked: readonly Moment[], days: readonly Day[], settings: Settings): TrackerCard {
+function yesNoCard(
+  base: CardBase, tracker: Tracker, asked: readonly Moment[], days: readonly Day[],
+  settings: Settings, dayAt: (key: DayKey) => Day,
+): TrackerCard {
   const rows = asked.flatMap((moment) => {
     const of = MOMENT_KIND[moment];
-    const came = days.filter((day) => answerAt(day, moment, tracker) !== undefined || (of === 'day' ? hasData(day) : kindDone(day, of, settings)));
+    const momentCame = (day: Day) => (of === 'day' ? hasData(day) : kindDone(day, of, settings));
+    const came = days.filter((day) =>
+      answerAt(day, moment, tracker) !== undefined || (momentCame(day) && askedOn(tracker, day.date, dayAt)));
     if (came.length === 0) return [];
     const yes = came.filter((day) => answerAt(day, moment, tracker) === 'yes').length;
     return [{ label: MOMENT_SHORT[moment], yes, total: came.length, of }];
@@ -120,11 +135,43 @@ function yesNoCard(base: CardBase, tracker: Tracker, asked: readonly Moment[], d
   return rows.length ? { ...base, kind: 'yesno', rows } : { ...base, kind: 'empty' };
 }
 
+/** The day's answer to a number or a slider; asked at several moments, the latest one. */
+function readingOn(day: Day, asked: readonly Moment[], tracker: Tracker): number | null {
+  const values = asked.map((moment) => answerAt(day, moment, tracker)).filter((value) => typeof value === 'number');
+  return values.length ? values[values.length - 1]! : null;
+}
+
+/**
+ * A number or a slider asked every few days: an average says little, so the
+ * card shows the last answer in the period, the change since the answer
+ * before it (looked for up to a year back, also before the period) and a
+ * chart with a point per answer.
+ */
+function latestCard(
+  base: CardBase, tracker: Tracker, asked: readonly Moment[], keys: readonly DayKey[], dayAt: (key: DayKey) => Day,
+): TrackerCard {
+  const answered = keys.filter((key) => readingOn(dayAt(key), asked, tracker) !== null);
+  const lastDate = answered[answered.length - 1];
+  if (lastDate === undefined) return { ...base, kind: 'empty' };
+  const last = { date: lastDate, value: readingOn(dayAt(lastDate), asked, tracker)! };
+  let before: Reading | null = null;
+  for (let back = 1; back <= EVERY_DAYS_MAX && before === null; back += 1) {
+    const date = addDays(lastDate, -back);
+    const value = readingOn(dayAt(date), asked, tracker);
+    if (value !== null) before = { date, value };
+  }
+  const moments = asked.filter((moment) => answered.some((key) => answerAt(dayAt(key), moment, tracker) !== undefined));
+  const chart = answered.length < 2 ? null : chartOf(tracker, moments, answered, dayAt);
+  return { ...base, kind: 'latest', last, before, chart: chart && { ...chart, dated: true } };
+}
+
 function card(tracker: Tracker, keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: Settings): TrackerCard {
   const base = { id: tracker.id, name: tracker.name || t('без назви') };
   const days = keys.map(dayAt);
   const asked = MOMENTS.filter((moment) => tracker.ask.includes(moment));
-  if (tracker.kind === 'yesno') return yesNoCard(base, tracker, asked, days, settings);
+  if (tracker.kind === 'yesno') return yesNoCard(base, tracker, asked, days, settings, dayAt);
+  const sometimes = tracker.everyDays !== undefined && (tracker.kind === 'scale' || tracker.kind === 'number');
+  if (sometimes) return latestCard(base, tracker, asked, keys, dayAt);
   const answered = asked.filter((moment) => days.some((day) => answerAt(day, moment, tracker) !== undefined));
   if (answered.length === 0) return { ...base, kind: 'empty' };
 

@@ -1,7 +1,7 @@
 /** Every scene of «як користуватись» and «що нового» (scenes.ts plays them). */
 export const SCENES = [
   'check', 'watch', 'day', 'workout', 'health', 'food', 'slider', 'period', 'edit', 'ai', 'access',
-  'filter', 'order', 'export', 'daytime',
+  'filter', 'order', 'export', 'daytime', 'every',
 ] as const;
 export type SceneName = (typeof SCENES)[number];
 

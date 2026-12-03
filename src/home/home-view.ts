@@ -1,3 +1,4 @@
+import { askedAt, type DayAt } from '../domain/asking';
 import { formatShort, type DayKey } from '../domain/dates';
 import type { Day } from '../domain/day';
 import { kindDone, type WeekGoal } from '../domain/progress';
@@ -63,10 +64,23 @@ const DESCRIPTIONS: Record<SectionId, string> = {
   note: t('усе, що хочеш запамʼятати про цей день.'),
 };
 
-/** The sections that show, in the order of «порядок секцій» (FIXES-1.3 item 12; before it the order of SECTION_IDS). */
-export function homeSections(settings: Settings): SectionSpec[] {
+/** The day home shows, for the questions asked only every few days. */
+export interface ShownDay {
+  readonly date: DayKey;
+  readonly dayAt: DayAt;
+}
+
+/** A check-in shows on a day only when that day asks one of its questions. */
+function askedThatDay(settings: Settings, id: SectionId, on: ShownDay): boolean {
+  if (id === 'ck-morning') return askedAt(settings, 'morning', on.date, on.dayAt).length > 0;
+  if (id === 'ck-evening') return askedAt(settings, 'evening', on.date, on.dayAt).length > 0;
+  return true;
+}
+
+/** The sections that show, in the order of «порядок секцій»; with a day, without the check-ins it doesn't ask. */
+export function homeSections(settings: Settings, on?: ShownDay): SectionSpec[] {
   return settings.layout.sections
-    .filter((id) => sectionShown(settings, id))
+    .filter((id) => sectionShown(settings, id) && (on === undefined || askedThatDay(settings, id, on)))
     .map((id) => ({ id, title: SECTION_TITLES[id], description: DESCRIPTIONS[id] }));
 }
 

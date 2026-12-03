@@ -276,6 +276,7 @@
               "hint": { "$ref": "#/$defs/hint" },
               "kind": { "title": "вид питання", "const": "scale" },
               "ask": { "$ref": "#/$defs/ask" },
+              "everyDays": { "$ref": "#/$defs/everyDays" },
               "min": { "title": "від", "description": "Якщо немає — 0. Має бути менше за max.", "type": "integer", "minimum": 0, "maximum": 100 },
               "max": { "title": "до", "description": "Якщо немає — 10.", "type": "integer", "minimum": 0, "maximum": 100 }
             }
@@ -290,7 +291,8 @@
               "name": { "$ref": "#/$defs/name" },
               "hint": { "$ref": "#/$defs/hint" },
               "kind": { "title": "вид питання", "const": "yesno" },
-              "ask": { "$ref": "#/$defs/ask" }
+              "ask": { "$ref": "#/$defs/ask" },
+              "everyDays": { "$ref": "#/$defs/everyDays" }
             }
           },
           {
@@ -304,6 +306,7 @@
               "hint": { "$ref": "#/$defs/hint" },
               "kind": { "title": "вид питання", "const": "number" },
               "ask": { "$ref": "#/$defs/ask" },
+              "everyDays": { "$ref": "#/$defs/everyDays" },
               "units": {
                 "title": "одиниці",
                 "type": "array",
@@ -335,6 +338,7 @@
               "hint": { "$ref": "#/$defs/hint" },
               "kind": { "title": "вид питання", "const": "numbers" },
               "ask": { "$ref": "#/$defs/ask" },
+              "everyDays": { "$ref": "#/$defs/everyDays" },
               "units": {
                 "title": "одиниці",
                 "type": "array",
@@ -354,7 +358,8 @@
               "name": { "$ref": "#/$defs/name" },
               "hint": { "$ref": "#/$defs/hint" },
               "kind": { "title": "вид питання", "const": "note" },
-              "ask": { "$ref": "#/$defs/ask" }
+              "ask": { "$ref": "#/$defs/ask" },
+              "everyDays": { "$ref": "#/$defs/everyDays" }
             }
           }
         ]
@@ -472,6 +477,12 @@
           "beforeWorkout", "afterWorkout", "beforeMovement", "afterMovement", "evening"
         ]
       }
+    },
+    "everyDays": {
+      "title": "раз на скільки днів питати",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 365
     }
   }
 }

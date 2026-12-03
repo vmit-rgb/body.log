@@ -1,6 +1,6 @@
 {
   "name": "body.log",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "A movement and wellbeing diary that lives on your phone (PWA).",

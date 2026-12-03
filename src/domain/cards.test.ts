@@ -125,3 +125,58 @@ describe('trackerCards', () => {
     expect(card!.chart!.lines.at(-1)!.label).toBe('до тренування');
   });
 });
+
+describe('trackerCards: a question asked every few days', () => {
+  const weekly = readSettings({
+    trackers: [
+      { id: 'weight', name: 'вага', kind: 'number', units: ['кг'], ask: ['morning'], everyDays: 7 },
+      { id: 'bp', name: 'тиск', kind: 'numbers', units: ['мм', 'мм'], ask: ['morning'], everyDays: 7 },
+    ],
+  });
+  const answers: Record<string, Day> = {
+    '2026-10-20': readDay({ t: { morning: { weight: 63.1 } } }, key('2026-10-20')),
+    '2026-11-04': readDay({ t: { morning: { weight: 62.8, bp: [120, 80] } } }, key('2026-11-04')),
+    '2026-11-11': readDay({ t: { morning: { weight: 62.9 } } }, key('2026-11-11')),
+    '2026-11-18': readDay({ t: { morning: { weight: 62.3 } } }, key('2026-11-18')),
+  };
+  const at = (date: DayKey) => answers[date] ?? emptyDay(date);
+  const NOVEMBER = daysFrom(key('2026-11-01'), key('2026-11-30'));
+
+  it('shows the last answer of the period and the answer before it', () => {
+    const [weight] = trackerCards(NOVEMBER, at, weekly);
+    expect(weight).toMatchObject({
+      kind: 'latest', last: { date: '2026-11-18', value: 62.3 }, before: { date: '2026-11-11', value: 62.9 },
+    });
+  });
+
+  it('looks for the answer before outside the period', () => {
+    const [weight] = trackerCards(weekTo(key('2026-11-06')), at, weekly);
+    expect(weight).toMatchObject({ last: { date: '2026-11-04' }, before: { date: '2026-10-20', value: 63.1 }, chart: null });
+  });
+
+  it('charts a dated point per answer, from two answers on', () => {
+    const [weight] = trackerCards(NOVEMBER, at, weekly);
+    if (weight!.kind !== 'latest') throw new Error('not the latest card');
+    expect(weight!.chart).toMatchObject({ starts: ['2026-11-04', '2026-11-11', '2026-11-18'], dated: true, weekly: false });
+    expect(weight!.chart!.lines[0]!.points).toEqual([62.8, 62.9, 62.3]);
+  });
+
+  it('is empty when the period has no answer', () => {
+    expect(trackerCards(weekTo(key('2026-11-30')), at, weekly)[0]).toMatchObject({ kind: 'empty' });
+  });
+
+  it('keeps every record for two numbers', () => {
+    expect(trackerCards(NOVEMBER, at, weekly)[1]).toMatchObject({ kind: 'pairs', entries: [{ date: '2026-11-04', a: 120, b: 80 }] });
+  });
+
+  it('counts a yes / no question only on the days it was asked', () => {
+    const sometimes = readSettings({ trackers: [{ id: 'swell', name: 'набряки?', kind: 'yesno', ask: ['morning'], everyDays: 7 }] });
+    const logged: Record<string, Day> = {};
+    for (const date of daysFrom(key('2026-11-01'), key('2026-11-14'))) {
+      logged[date] = readDay({ note: 'день', t: date === '2026-11-03' ? { morning: { swell: 'yes' } } : {} }, date);
+    }
+    const [card] = trackerCards(daysFrom(key('2026-11-01'), key('2026-11-14')), (date) => logged[date] ?? emptyDay(date), sometimes);
+    // asked 01.11–03.11 until the «yes», then again from 10.11 on
+    expect(card).toMatchObject({ kind: 'yesno', rows: [{ yes: 1, total: 8 }] });
+  });
+});

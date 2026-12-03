@@ -114,9 +114,8 @@ const change = ({ title, text, where, scene }: Change) => `
 
 function openVersion({ version, large, changes }: Version, i: number): string {
   const small = t('ще {what}', { what: `${changes.length} ${plural(changes.length, SMALL_CHANGES)}` });
-  const body = large
-    ? `${large.map(change).join('')}<div class="faq">${folded(`news-small-${i}`, small, list(changes))}</div>`
-    : list(changes);
+  const smallOnes = changes.length ? `<div class="faq">${folded(`news-small-${i}`, small, list(changes))}</div>` : '';
+  const body = large ? `${large.map(change).join('')}${smallOnes}` : list(changes);
   return `
     <article class="news__entry help-version">
       <h2 class="t-2nd-bold">${esc(version)}</h2>

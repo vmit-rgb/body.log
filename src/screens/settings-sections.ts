@@ -209,6 +209,19 @@ function trackerValues(tracker: Tracker, path: string): string {
   }
 }
 
+const DAYS = ['день', 'дні', 'днів'] as const;
+
+/** The label of the full-screen field for «раз на N днів». */
+export const EVERY_DAYS_LABEL = t('раз на скільки днів питати? порожньо — щодня');
+
+/** «питати раз на 7 днів», or faint «питати щодня» when it is daily. */
+function everyField(tracker: Tracker, path: string): string {
+  const every = tracker.everyDays;
+  const shownValue = every === undefined ? '' : `${t('питати раз на')} ${every} ${plural(every, DAYS)}`;
+  return `<div class="st-row st-every">${
+    ed(`${path}.everyDays`, shownValue, t('питати щодня'), EVERY_DAYS_LABEL, 'number', 't-3rd-regular')}</div>`;
+}
+
 function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: string): string {
   const path = `${TRACKERS}.${index}`;
   const slot = { list: TRACKERS, index };
@@ -222,6 +235,7 @@ function trackerMarkup(ctx: Ctx, tracker: Tracker, index: number, placeholder: s
         ${ed(`${path}.hint`, tracker.hint, t('підказка (наприклад, 0 — не болить, 10 — дуже)'), t('підказка'), 'text', 't-2nd-regular')}
         ${trackerValues(tracker, path)}
         <div class="st-asks">${asks.join('')}</div>
+        ${everyField(tracker, path)}
         ${tracker.kind === 'number' ? timerBlock(tracker) : ''}
         ${removeButton(slot, tracker.name, tracker.kind)}`;
   return entry(ctx, `tk-${tracker.kind}`, slot, tracker.id, tracker.name, inner);

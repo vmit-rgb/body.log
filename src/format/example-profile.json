@@ -79,6 +79,7 @@
     { "id": "dizzy", "name": "було запаморочення?", "kind": "yesno", "ask": ["morning"] },
     { "id": "bp", "name": "тиск", "kind": "numbers", "units": ["мм рт. ст.", "мм рт. ст."], "ask": ["morning"] },
     { "id": "pulse", "name": "пульс", "kind": "number", "units": ["уд/хв"], "ask": ["morning"], "timer": { "enabled": true, "seconds": 30 } },
+    { "id": "weight", "name": "вага", "kind": "number", "units": ["кг"], "ask": ["morning"], "everyDays": 7 },
     { "id": "day-note", "name": "нотатка", "kind": "note", "ask": ["evening"] }
   ]
 }
