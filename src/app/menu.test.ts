@@ -67,7 +67,7 @@ describe('the menu (Figma screen/menu 183:3210)', () => {
     for (const name of ['історія', 'налаштування', 'пошук у нотатках', 'зберегти копію', 'що нового в застосунку', 'як користуватись', 'поділитися застосунком']) {
       expect(button(name), name).toBeTruthy();
     }
-    expect(host.querySelector('footer')!.textContent).toContain('бета 1.4.0');
+    expect(host.querySelector('footer')!.textContent).toContain('бета 1.4.1');
   });
 
   it('keeps the bottom bar, with ✕ instead of ≡', () => {

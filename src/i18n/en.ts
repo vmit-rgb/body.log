@@ -924,7 +924,7 @@ export const EN: Readonly<Record<string, string>> = {
   "як записати їжу?": "how do I log food?",
   // the help and the news
   "бета 1.4.0 | 02.12.2026": "beta 1.4.0 | 02.12.2026",
-  "бета 1.4.0": "beta 1.4.0",
+  "бета 1.4.1": "beta 1.4.1",
   "питання не щодня": "questions not every day",
   "вагу чи інше питання можна ставити раз на кілька днів. воно зʼявиться, коли від останньої відповіді мине стільки днів, і чекатиме, доки не відповіси. у підсумках — остання відповідь і зміна від попередньої.": "your weight or any other question can be asked once every few days. it shows up when that many days have passed since your last answer and waits until you answer. the summary shows the last answer and the change since the one before.",
   "налаштування -> «самопочуття», «питати щодня» під питанням": "settings -> “wellbeing”, “ask every day” under the question",
