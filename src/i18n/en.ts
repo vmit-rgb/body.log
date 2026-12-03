@@ -1009,7 +1009,7 @@ export const EN: Readonly<Record<string, string>> = {
   "впиши число ударів і натисни «готово» — застосунок сам перерахує в уд/хв.": "type the number of beats and tap “done” — the app turns it into bpm.",
   "■ або «скасувати» — і нічого не запишеться.": "■ or “cancel” — and nothing is recorded.",
   "таймер вмикається в налаштуваннях, розділ «самопочуття»: там же обираєш 15, 30 чи 60 секунд.": "the timer is turned on in the settings, in the “wellbeing” section: there you also choose 15, 30 or 60 seconds.",
-  "секцію на цей день зроблено.": "the section is done for the day.",
+  "у секції на цей день є запис.": "the section has an entry for the day.",
   "**ранкова розминка**: пройдено хоч один рівень.": "**morning warm-up**: at least one level is done.",
   "**денна**: хоч одну групу.": "**daytime**: at least one group.",
   "**тренування**: натиснуто «закінчити тренування».": "**workout**: “finish workout” is tapped.",
