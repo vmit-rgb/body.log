@@ -325,8 +325,10 @@ export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost):
   start();
 
   /*
-   * Another month: the new scene is played ahead off screen a frame at a time
-   * while the old one goes on; then the old one re-forms into it, cell by cell.
+   * Another month: the old scene re-forms into the new one at once, cell by
+   * cell; the new one starts from scratch, so its glyphs come in as the cells
+   * turn. Still (no motion, or off screen): the new one is played ahead a
+   * frame at a time, so building it never holds the screen, then simply shown.
    * Turning on before it is there builds only the month the turns stop at.
    */
   let coming: { month: number; ends: AbortController } | null = null;
@@ -351,13 +353,12 @@ export function mountHeroScene({ root, canvas, day, reducedMotion }: SceneHost):
       shown = el;
       begin();
     };
-    playAhead(next, moves() ? 1 : 3, alive, () => {
-      if (!motionOn() || !moves() || !leaving.width) return arrive();
-      cancelAnimationFrame(frame);
-      frame = 0;
-      morph(leaving, next, alive, () => {
-        if (alive()) arrive();
-      });
+    if (!motionOn() || !moves() || !leaving.width) return playAhead(next, moves() ? 1 : 3, alive, arrive);
+    cancelAnimationFrame(frame);
+    frame = 0;
+    next.engine.sim(0, 0);
+    morph(leaving, next, alive, () => {
+      if (alive()) arrive();
     });
   };
 

@@ -281,8 +281,6 @@ interface Calendar {
 
 /** B-03: what lies under the open sheet and must not take the focus: all but the date, which closes it. */
 const UNDER_SHEET = '.home, .to-top, .bar__menu, .bar__goal, .date-nav__step';
-/** The new month's days fly apart in 240 ms, the last row a little later: the header's scene changes after that. */
-const SCENE_AFTER_MS = MS.xs + MS.s;
 
 /** `turned`: the calendar shows another month now (the header's scene follows it, wave 7a). */
 function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) => void, turned: (month: MonthKey) => void, signal: AbortSignal): Calendar {
@@ -293,14 +291,14 @@ function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) =>
   /** While the sheet is open: its step of «назад» and Escape anywhere. */
   let open: { done(): void; keys: AbortController } | null = null;
   /*
-   * A new header scene is costly to build (it plays a second ahead at once) and
-   * held the screen still in the middle of the days' heap. It follows once the
-   * days have assembled, and after quick turns only for the month they stop at.
+   * The header's scene re-forms once the new month's days have flown apart: its
+   * first frames are heavy and would make the days stutter. After quick turns,
+   * only for the month they stop at.
    */
   let sceneLater = 0;
   const sceneFollows = (month: MonthKey) => {
     clearTimeout(sceneLater);
-    sceneLater = window.setTimeout(() => turned(month), SCENE_AFTER_MS);
+    sceneLater = window.setTimeout(() => turned(month), MS.s);
   };
   signal.addEventListener('abort', () => clearTimeout(sceneLater));
 
