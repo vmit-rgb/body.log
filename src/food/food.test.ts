@@ -11,7 +11,7 @@ import {
 } from './food';
 import { dishesPrompt, mealPrompt, readFoodPaste } from './food-paste';
 import { useLang } from '../i18n/lang';
-import { foodCards, foodCardBody, gridStep } from './food-cards';
+import { clock, foodCards, foodCardBody, gridStep, hourAt, hourLines, mealAverages, type FoodCard } from './food-cards';
 import { describeChanges } from '../paste/preview';
 import { checkbox } from '../screens/settings-bits';
 import { foodForAi, keepFood, withDishes, withFood, withRef } from './food-profile';
@@ -259,6 +259,78 @@ describe('the cards', () => {
   it('put every meal on its hour', () => {
     const times = foodCards(week, at, ON)[1] as unknown as { days: { meals: { at: number }[] }[] };
     expect(times.days.at(-1)!.meals.map((m) => m.at)).toEqual([8.5, 13 + 5 / 60]);
+  });
+});
+
+describe('«коли я їла»', () => {
+  const WEEK = ['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23'] as DayKey[];
+  const meal = (time: string): Meal => ({ t: time, items: [{ name: 'x', portion: 1, p: null, f: null, c: null, kcal: null }] });
+  const dayOf = (times: Record<string, string[]>) => (key: DayKey) => ({ ...emptyDay(key), food: (times[key] ?? []).map(meal) });
+  const timesOf = (times: Record<string, string[]>, today?: DayKey) =>
+    foodCards(WEEK, dayOf(times), { ...ON, cardMacros: false }, { ...(today ? { today } : {}), recent: true })[0]! as Extract<FoodCard, { kind: 'food-times' }>;
+  const html = (card: FoodCard) => {
+    const host = document.createElement('div');
+    host.innerHTML = foodCardBody(card);
+    return host;
+  };
+  const lefts = (host: HTMLElement, selector: string) => [...host.querySelectorAll<HTMLElement>(selector)].map((el) => el.style.left);
+
+  it('puts a meal at 12:00 on the line of 12 and under the label «12», all on one scale', () => {
+    const host = html(timesOf({ '2026-11-20': ['12:00'] }));
+    const twelve = hourLines(6).indexOf(12);
+    expect(lefts(host, '.food-times__dot')).toEqual([lefts(host, '.food-times__hour')[twelve]]);
+    expect(lefts(host, '.food-times__tick')[twelve]).toBe(lefts(host, '.food-times__dot')[0]);
+    expect(hourAt(12, 6)).toBeCloseTo(1 / 3);
+    expect(hourAt(6, 6)).toBe(0);
+    expect(hourAt(24, 6)).toBe(1);
+  });
+
+  it('has hours 6–24, a line every 3 hours, and starts at 0 only for a meal before 6', () => {
+    const late = timesOf({ '2026-11-20': ['08:00'] });
+    expect(late.from).toBe(6);
+    expect([...html(late).querySelectorAll('.food-times__tick')].map((el) => el.textContent)).toEqual(['6', '9', '12', '15', '18', '21', '24']);
+    const early = timesOf({ '2026-11-20': ['05:30', '12:00'] });
+    expect(early.from).toBe(0);
+    expect([...html(early).querySelectorAll('.food-times__tick')].map((el) => el.textContent)).toEqual(['0', '3', '6', '9', '12', '15', '18', '21', '24']);
+  });
+
+  it('draws a line from the first meal to the last on a day with two or more; none for one meal or none', () => {
+    const host = html(timesOf({ '2026-11-18': ['09:00', '21:00', '13:00'], '2026-11-20': ['10:00'] }));
+    const spans = [...host.querySelectorAll<HTMLElement>('.food-times__span')];
+    expect(spans).toHaveLength(1);
+    expect(spans[0]!.style.left).toBe(`${(hourAt(9, 6) * 100).toFixed(1)}%`);
+    expect(spans[0]!.style.width).toBe(`${((hourAt(21, 6) - hourAt(9, 6)) * 100).toFixed(1)}%`);
+    const tracks = [...host.querySelectorAll('.food-times__track')];
+    expect(tracks).toHaveLength(7);
+    expect(tracks[0]!.children).toHaveLength(0);
+  });
+
+  it('names the days with their date and today as «сьогодні»; says every meal to a screen reader', () => {
+    const host = html(timesOf({ '2026-11-23': ['08:30'] }, '2026-11-23' as DayKey));
+    const names = [...host.querySelectorAll('.food-times__day')].map((el) => el.textContent);
+    expect(names[0]).toBe('вт 17.11');
+    expect(names.at(-1)).toBe('сьогодні');
+    expect(host.querySelector('.food-times__day--today')).not.toBeNull();
+    expect(host.querySelector('.food-times')!.getAttribute('aria-hidden')).toBe('true');
+    expect(host.querySelector('.visually-hidden')!.textContent).toContain('сьогодні: 08:30');
+    expect(host.querySelector('.visually-hidden')!.textContent).toContain('без записів');
+  });
+
+  it('averages the first meal, the last one and meals a day without today, to 10 minutes and a whole meal', () => {
+    const times = { '2026-11-21': ['09:30', '13:00', '21:40'], '2026-11-22': ['09:52', '22:00'], '2026-11-23': ['05:00'] };
+    expect(mealAverages(WEEK, dayOf(times), '2026-11-23' as DayKey)).toEqual({ first: 9 + 4 / 6, last: 21 + 5 / 6, count: 3 });
+    const tiles = [...html(timesOf(times, '2026-11-23' as DayKey)).querySelectorAll('.avgs .avg')].map((el) => el.textContent!.replace(/\s+/g, ' ').trim());
+    expect(tiles).toEqual(['перший прийом ~9:40', 'останній ~21:50', 'прийомів на день 3']);
+    expect(clock(9 + 4 / 6)).toBe('9:40');
+  });
+
+  it('has no averages when only today has meals, and nothing but «записів немає» for an empty period', () => {
+    const onlyToday = timesOf({ '2026-11-23': ['08:00'] }, '2026-11-23' as DayKey);
+    expect(onlyToday.averages).toBeNull();
+    expect(html(onlyToday).querySelector('.avgs')).toBeNull();
+    const empty = foodCards(WEEK, dayOf({}), { ...ON, cardMacros: false })[0]!;
+    expect(empty.kind).toBe('empty');
+    expect(html(empty).textContent).toContain('записів немає');
   });
 });
 

@@ -1,8 +1,8 @@
-import type { DayKey } from '../domain/dates';
+import { formatLong, type DayKey } from '../domain/dates';
 import type { Day } from '../domain/day';
 import { esc } from '../ui/html';
 import { t } from '../i18n/lang';
-import { dayTotals, hasNumbers, itemKcal, LETTERS, whole, type FoodNumber, type FoodSettings, type Meal } from './food';
+import { dayTotals, hasNumbers, LETTERS, whole, type FoodNumber, type FoodSettings, type Meal } from './food';
 
 /*
  * Two cards of «їжа» in the carousel «середнє за 7 днів» (FOOD-SECTION.md,
@@ -11,8 +11,11 @@ import { dayTotals, hasNumbers, itemKcal, LETTERS, whole, type FoodNumber, type 
  * 1. protein, fat, carbs: bars per day (protein in the accent, fat and carbs
  *    muted), kcal as a number over the day (up to 7 days), the guide lines
  *    dashed with «орієнтир»; over 31 days a bar per week.
- * 2. the time of meals: a row per day, hours across (0–24), a dot per meal,
- *    bigger for more kcal; long gaps without food are seen at once.
+ * 2. «коли я їла»: a row per day with its date, today last; hours across
+ *    (6–24, from 0 when a meal was earlier) with a line every 3 hours; a dot
+ *    per meal, all of one size, and a line from the first to the last. Under it
+ *    the averages: the first meal, the last one, meals a day, over the days
+ *    with meals and without today, which isn't over yet.
  * Drawn in HTML and CSS, so the width of the phone doesn't matter.
  */
 
@@ -20,11 +23,23 @@ export interface FoodBar { readonly start: DayKey; readonly p: number; readonly 
 
 export type FoodCard =
   | { readonly id: 'food-macros'; readonly name: string; readonly kind: 'food-macros'; readonly averages: Readonly<Record<FoodNumber, number>>; readonly bars: readonly (FoodBar | null)[]; readonly starts: readonly DayKey[]; readonly weekly: boolean; readonly ref: FoodSettings['ref'] }
-  | { readonly id: 'food-times'; readonly name: string; readonly kind: 'food-times'; readonly days: readonly { readonly date: DayKey; readonly meals: readonly { readonly at: number; readonly kcal: number | null; readonly t: string }[] }[]; readonly cut: boolean }
+  | { readonly id: 'food-times'; readonly name: string; readonly kind: 'food-times'; readonly days: readonly MealDay[]; readonly from: number; readonly averages: MealAverages | null; readonly cut: boolean; readonly recent: boolean }
   | { readonly id: 'food-macros' | 'food-times'; readonly name: string; readonly kind: 'empty' };
 
 export const MACROS_NAME = t('їжа: білки, жири, вуглеводи');
-export const TIMES_NAME = t('їжа: час прийомів');
+export const TIMES_NAME = t('їжа: коли я їла');
+
+/** A row of «коли я їла»: its meals in hours from midnight (8.5 is 08:30) and as written. */
+export interface MealDay { readonly date: DayKey; readonly today: boolean; readonly meals: readonly { readonly at: number; readonly t: string }[] }
+/** Hours from midnight, rounded to 10 minutes; the count to a whole meal. */
+export interface MealAverages { readonly first: number; readonly last: number; readonly count: number }
+
+/** Where the hours start: 6, or 0 when a meal was earlier. */
+export const hoursFrom = (days: readonly MealDay[]) => (days.some((day) => day.meals.some((meal) => meal.at < 6)) ? 0 : 6);
+/** The hour lines and their labels: every 3 hours from `from` to 24. */
+export const hourLines = (from: number) => Array.from({ length: (24 - from) / 3 + 1 }, (_, i) => from + i * 3);
+/** Where an hour stands across the row, 0–1; the dots, the lines and the labels all use it. */
+export const hourAt = (hour: number, from: number) => (hour - from) / (24 - from);
 /** Up to this many days the times card shows every day; past it, the last ones. */
 const TIME_ROWS = 14;
 const DAILY_UP_TO = 31;
@@ -52,28 +67,39 @@ function macrosCard(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settin
 
 const hours = (time: string) => Number(time.slice(0, 2)) + Number(time.slice(3)) / 60;
 
-function timesCard(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: FoodSettings): FoodCard {
-  if (!keys.some((key) => mealsOf(dayAt(key)).length)) return { id: 'food-times', name: TIMES_NAME, kind: 'empty' };
-  const shown = keys.slice(-TIME_ROWS);
+const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+const tenMinutes = (hour: number) => Math.min(Math.round(hour * 6) / 6, 23 + 5 / 6);
+
+/** The averages of «коли я їла»: over the days with meals, today left out; null when there are none. */
+export function mealAverages(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, today?: DayKey): MealAverages | null {
+  const days = keys.filter((key) => key !== today).map((key) => mealsOf(dayAt(key)).map((meal) => hours(meal.t))).filter((at) => at.length);
+  if (days.length === 0) return null;
   return {
-    id: 'food-times', name: TIMES_NAME, kind: 'food-times', cut: shown.length < keys.length,
-    days: shown.map((date) => ({
-      date,
-      meals: mealsOf(dayAt(date)).map((meal) => ({
-        at: hours(meal.t),
-        t: meal.t,
-        kcal: settings.macros && hasNumbers(meal) ? meal.items.reduce((sum, item) => sum + (itemKcal(item) ?? 0) * item.portion, 0) : null,
-      })),
-    })),
+    first: tenMinutes(mean(days.map((at) => Math.min(...at)))),
+    last: tenMinutes(mean(days.map((at) => Math.max(...at)))),
+    count: Math.round(mean(days.map((at) => at.length))),
   };
 }
 
+function timesCard(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, today: DayKey | undefined, recent: boolean): FoodCard {
+  if (!keys.some((key) => mealsOf(dayAt(key)).length)) return { id: 'food-times', name: TIMES_NAME, kind: 'empty' };
+  const shown = keys.slice(-TIME_ROWS);
+  const days = shown.map((date) => ({ date, today: date === today, meals: mealsOf(dayAt(date)).map((meal) => ({ at: hours(meal.t), t: meal.t })) }));
+  return {
+    id: 'food-times', name: TIMES_NAME, kind: 'food-times', cut: shown.length < keys.length, recent,
+    days, from: hoursFrom(days), averages: mealAverages(keys, dayAt, today),
+  };
+}
+
+/** Where the cards are: `today` leaves today out of the averages; `recent` on home, where the card is the last 7 days. */
+export interface CardsAt { readonly today?: DayKey; readonly recent?: boolean }
+
 /** The cards of «їжа» that are switched on; none while the section is off. */
-export function foodCards(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: FoodSettings): FoodCard[] {
+export function foodCards(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, settings: FoodSettings, at: CardsAt = {}): FoodCard[] {
   if (!settings.enabled || keys.length === 0) return [];
   return [
     ...(settings.macros && settings.cardMacros ? [macrosCard(keys, dayAt, settings)] : []),
-    ...(settings.cardTimes ? [timesCard(keys, dayAt, settings)] : []),
+    ...(settings.cardTimes ? [timesCard(keys, dayAt, at.today, at.recent ?? false)] : []),
   ];
 }
 
@@ -126,16 +152,41 @@ function macrosMarkup(card: Extract<FoodCard, { kind: 'food-macros' }>): string 
     <p class="t-3rd-regular muted">${t('у середньому за день, г; дні без записів не враховано')}</p>`;
 }
 
+/** «9:40»: hours and minutes of an hour from midnight. */
+export function clock(hour: number): string {
+  const minutes = Math.round(hour * 60);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+const KEY = t('точка = прийом, лінія = від першого до останнього');
+
+/*
+ * The rows, the hour lines and the axis are one grid: the dates in the first
+ * column, everything with hours in the second, all placed by `hourAt`, so a
+ * meal at 12:00 stands on the line of 12 and under the label «12».
+ */
 function timesMarkup(card: Extract<FoodCard, { kind: 'food-times' }>): string {
-  const few = card.days.length <= 7;
-  const biggest = Math.max(1, ...card.days.flatMap((day) => day.meals.map((meal) => meal.kcal ?? 0)));
-  const rows = card.days.map((day) => `
-      <li class="food-times__row"><span class="food-times__day t-3rd-regular">${few ? weekday(day.date) : dayMonth(day.date)}</span>
-        <span class="food-times__line">${day.meals.map((meal) => `<span class="food-times__dot" style="left: ${pct((meal.at / 24) * 100)}; --size: ${
-  meal.kcal === null ? 8 : Math.round(6 + 10 * Math.sqrt(meal.kcal / biggest))}px"></span>`).join('')}</span>
-        <span class="visually-hidden">${day.meals.length ? day.meals.map((meal) => meal.t).join(', ') : t('без записів')}</span></li>`).join('');
-  return `<ol class="food-times" role="list">${rows}</ol>
-    <div class="food-times__axis t-3rd-regular" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+  const at = (hour: number) => pct(hourAt(hour, card.from) * 100);
+  const lines = hourLines(card.from);
+  const rows = card.days.map((day) => {
+    const first = day.meals.length ? Math.min(...day.meals.map((meal) => meal.at)) : 0;
+    const last = day.meals.length ? Math.max(...day.meals.map((meal) => meal.at)) : 0;
+    const span = day.meals.length > 1 ? `<span class="food-times__span" style="left: ${at(first)}; width: ${pct((hourAt(last, card.from) - hourAt(first, card.from)) * 100)}"></span>` : '';
+    const name = day.today ? `<span class="food-times__day food-times__day--today t-3rd-semibold">${t('сьогодні')}</span>` : `<span class="food-times__day t-3rd-regular">${weekday(day.date)} ${dayMonth(day.date)}</span>`;
+    return `${name}<span class="food-times__track">${span}${day.meals.map((meal) => `<span class="food-times__dot" style="left: ${at(meal.at)}"></span>`).join('')}</span>`;
+  }).join('');
+  const said = card.days.map((day) => `<li>${day.today ? t('сьогодні') : formatLong(day.date)}: ${day.meals.length ? day.meals.map((meal) => meal.t).join(', ') : t('без записів')}</li>`).join('');
+  const avg = card.averages;
+  const tiles = avg ? `<ul class="avgs avgs--three" role="list">
+      <li class="avg"><span class="avg__label t-3rd-semibold">${t('перший прийом')}</span> <b class="avg__value t-1st-bold">~${clock(avg.first)}</b></li>
+      <li class="avg"><span class="avg__label t-3rd-semibold">${t('останній')}</span> <b class="avg__value t-1st-bold">~${clock(avg.last)}</b></li>
+      <li class="avg"><span class="avg__label t-3rd-semibold">${t('прийомів на день')}</span> <b class="avg__value t-1st-bold">${avg.count}</b></li></ul>` : '';
+  return `<p class="t-3rd-regular muted">${card.recent ? `${t('останні 7 днів')} · ` : ''}${KEY}</p>
+    <div class="food-times" aria-hidden="true">
+      <div class="food-times__hours" style="grid-row: 1 / span ${card.days.length}">${lines.map((hour) => `<span class="food-times__hour" style="left: ${at(hour)}"></span>`).join('')}</div>${rows}
+      <span></span><div class="food-times__axis t-3rd-regular">${lines.map((hour) => `<span class="food-times__tick" style="left: ${at(hour)}">${hour}</span>`).join('')}</div>
+    </div>
+    <ul class="visually-hidden" role="list">${said}</ul>${tiles}
     ${card.cut ? `<p class="t-3rd-regular muted">${t('останні 14 днів')}</p>` : ''}`;
 }
 
