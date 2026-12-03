@@ -316,6 +316,12 @@
 .st-every .st-rm {
   margin-left: auto;
 }
+/* text buttons at the right edge end where the +/− glyphs above them end, not against the frame */
+.st-rm-row,
+.st-every,
+.st-end {
+  padding-inline-end: var(--gap-group);
+}
 .st-group--off {
   opacity: 0.6;
 }
