@@ -3,6 +3,7 @@ import example from '../format/example-profile.json';
 import schema from '../format/profile.schema.json';
 import { readPaste } from '../paste/read';
 import { PROMPT, PROMPT_MAX_LENGTH, readPrompt, schemaForAi } from './prompt';
+import { EN } from '../i18n/en';
 import { PROMPT_FILE, promptFile } from './read';
 
 describe('the prompt file', () => {
@@ -65,10 +66,28 @@ describe('the prompt file', () => {
     expect(texts.filter((text) => /^\p{Lu}|[.!?]\s+\p{Lu}/u.test(text))).toEqual([]);
   });
 
+  it('names the buttons by the interface language: Ukrainian names in a Ukrainian or russian talk, English otherwise', () => {
+    expect(PROMPT.text).toContain('in a Ukrainian or russian conversation the Ukrainian names');
+    expect(PROMPT.text).toContain('in any other language the English ones');
+    expect(PROMPT.text).toContain('(button names as in rule 10)');
+  });
+
+  it('keeps every English button name in rule 10 the same as the English interface', () => {
+    const rule = PROMPT.text.split('\n').find((line) => line.startsWith('10. '))!;
+    const pairs = [...rule.matchAll(/«([^»]+)» = "([^"]+)"/g)];
+    expect(pairs.length).toBeGreaterThanOrEqual(6);
+    for (const [, uk, en] of pairs) expect(EN[uk!]).toBe(en);
+  });
+
+  it('keeps capitals the language itself requires, such as German nouns', () => {
+    expect(PROMPT.text).toContain('words the language\'s spelling always capitalises, such as German nouns');
+    expect(PROMPT.text).toContain('only a capital that is there just because a sentence starts goes lowercase');
+  });
+
   it('keeps the fixes from the AI tests of 2026-11-19 (russian word, button names, calques, step numbers, links)', () => {
     expect(PROMPT.text).toContain('Never put the English word into a text in another language');
     expect(PROMPT.text).not.toMatch(/translation in brackets|\((apply|settings|settings via AI|copy for AI|copy my settings for AI)\)/);
-    expect(PROMPT.text).toContain('quote them exactly as they are («…»).');
+    expect(PROMPT.text).toContain('quote them exactly as they are:');
     expect(PROMPT.text).toContain('«рачки», not «на четвереньках»');
     expect(PROMPT.text).toContain('Never mention step numbers');
     expect(PROMPT.text).toContain('Every link you give in the conversation also goes into that exercise\'s "source"');
