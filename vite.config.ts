@@ -4,7 +4,7 @@ import { join, relative, sep } from 'node:path';
 import type { Plugin, Rollup } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { fillWorker, precacheList } from './src/pwa/cache';
-import { PROMPT_FILE, promptFile, readPrompt } from './src/prompt/read';
+import { PROMPT_FILE, promptFile, readPrompt, schemaForAi } from './src/prompt/read';
 import { withCsp } from './src/pwa/csp';
 
 const PUBLIC_DIR = 'public';
@@ -66,7 +66,7 @@ function promptForLanding(): Plugin {
     apply: 'build',
     generateBundle() {
       const prompt = readPrompt(read('src/prompt/prompt.md'), {
-        schema: JSON.stringify(JSON.parse(read('src/format/profile.schema.json'))),
+        schema: JSON.stringify(schemaForAi(JSON.parse(read('src/format/profile.schema.json')))),
         example: JSON.stringify(JSON.parse(read('src/format/example-profile.json'))),
       });
       this.emitFile({ type: 'asset', fileName: PROMPT_FILE, source: promptFile(prompt) });
