@@ -32,6 +32,17 @@ export function readPrompt(source: string, parts: Readonly<Record<string, string
   return { version, draft: header.get('status') === 'чернетка', text: text.trim() };
 }
 
+/** Keys only the app reads (field labels and hints in its paste errors); the AI doesn't need them. */
+const APP_ONLY_KEYS = new Set(['$schema', 'title', 'x-pattern-hint']);
+
+/** The schema as the AI gets it: the same rules, without the keys only the app reads. */
+export function schemaForAi(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(schemaForAi);
+  if (node === null || typeof node !== 'object') return node;
+  const kept = Object.entries(node).filter(([key]) => !APP_ONLY_KEYS.has(key));
+  return Object.fromEntries(kept.map(([key, value]) => [key, schemaForAi(value)]));
+}
+
 /** Where the build puts the prompt for the landing, next to index.html. */
 export const PROMPT_FILE = 'prompt.json';
 

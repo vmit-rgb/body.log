@@ -11,7 +11,7 @@ import { dayTotals, hasNumbers, LETTERS, whole, type FoodNumber, type FoodSettin
  * 1. protein, fat, carbs: bars per day (protein in the accent, fat and carbs
  *    muted), kcal as a number over the day (up to 7 days), the guide lines
  *    dashed with «орієнтир»; over 31 days a bar per week.
- * 2. «коли я їла»: a row per day with its date, today last; hours across
+ * 2. «час прийомів»: a row per day with its date, today last; hours across
  *    (6–24, from 0 when a meal was earlier) with a line every 3 hours; a dot
  *    per meal, all of one size, and a line from the first to the last. Under it
  *    the averages: the first meal, the last one, meals a day, over the days
@@ -27,9 +27,9 @@ export type FoodCard =
   | { readonly id: 'food-macros' | 'food-times'; readonly name: string; readonly kind: 'empty' };
 
 export const MACROS_NAME = t('їжа: білки, жири, вуглеводи');
-export const TIMES_NAME = t('їжа: коли я їла');
+export const TIMES_NAME = t('їжа: час прийомів');
 
-/** A row of «коли я їла»: its meals in hours from midnight (8.5 is 08:30) and as written. */
+/** A row of «час прийомів»: its meals in hours from midnight (8.5 is 08:30) and as written. */
 export interface MealDay { readonly date: DayKey; readonly today: boolean; readonly meals: readonly { readonly at: number; readonly t: string }[] }
 /** Hours from midnight, rounded to 10 minutes; the count to a whole meal. */
 export interface MealAverages { readonly first: number; readonly last: number; readonly count: number }
@@ -70,7 +70,7 @@ const hours = (time: string) => Number(time.slice(0, 2)) + Number(time.slice(3))
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const tenMinutes = (hour: number) => Math.min(Math.round(hour * 6) / 6, 23 + 5 / 6);
 
-/** The averages of «коли я їла»: over the days with meals, today left out; null when there are none. */
+/** The averages of «час прийомів»: over the days with meals, today left out; null when there are none. */
 export function mealAverages(keys: readonly DayKey[], dayAt: (key: DayKey) => Day, today?: DayKey): MealAverages | null {
   const days = keys.filter((key) => key !== today).map((key) => mealsOf(dayAt(key)).map((meal) => hours(meal.t))).filter((at) => at.length);
   if (days.length === 0) return null;

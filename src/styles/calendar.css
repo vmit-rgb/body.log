@@ -91,7 +91,7 @@
 .avgs--column {
   grid-template-columns: minmax(0, 1fr);
 }
-/* «коли я їла»: the first meal, the last one, meals a day side by side; the label over the value, the values on one line */
+/* «час прийомів»: the first meal, the last one, meals a day side by side; the label over the value, the values on one line */
 .avgs--three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }

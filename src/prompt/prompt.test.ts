@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import example from '../format/example-profile.json';
 import schema from '../format/profile.schema.json';
 import { readPaste } from '../paste/read';
-import { PROMPT, PROMPT_MAX_LENGTH, readPrompt } from './prompt';
+import { PROMPT, PROMPT_MAX_LENGTH, readPrompt, schemaForAi } from './prompt';
 import { PROMPT_FILE, promptFile } from './read';
 
 describe('the prompt file', () => {
@@ -25,10 +25,20 @@ describe('the prompt file', () => {
   });
 
   it('carries the same schema and example the paste check reads, with no placeholder left', () => {
-    expect(PROMPT.text).toContain(JSON.stringify(schema));
+    expect(PROMPT.text).toContain(JSON.stringify(schemaForAi(schema)));
     expect(PROMPT.text).toContain(JSON.stringify(example));
     expect(PROMPT.text).not.toContain('{{');
     expect(PROMPT.text).not.toContain('---');
+  });
+
+  it('gives the AI the schema without the labels only the app shows, and keeps every rule', () => {
+    const forAi = JSON.stringify(schemaForAi(schema));
+    expect(forAi).not.toContain('"title"');
+    expect(forAi).not.toContain('"x-pattern-hint"');
+    expect(forAi).not.toContain('"$schema"');
+    expect(forAi).toContain(JSON.stringify(schema.$defs.source.oneOf[1]!.required));
+    expect(forAi).toContain(JSON.stringify(schema.description));
+    expect(schemaForAi(schema)).toMatchObject({ $defs: { id: { pattern: schema.$defs.id.pattern } } });
   });
 
   it('tells the AI how to ask a question every few days, and its example asks the weight weekly', () => {
