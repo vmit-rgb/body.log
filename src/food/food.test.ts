@@ -262,7 +262,7 @@ describe('the cards', () => {
   });
 });
 
-describe('«коли я їла»', () => {
+describe('«час прийомів»', () => {
   const WEEK = ['2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23'] as DayKey[];
   const meal = (time: string): Meal => ({ t: time, items: [{ name: 'x', portion: 1, p: null, f: null, c: null, kcal: null }] });
   const dayOf = (times: Record<string, string[]>) => (key: DayKey) => ({ ...emptyDay(key), food: (times[key] ?? []).map(meal) });

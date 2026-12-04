@@ -105,7 +105,7 @@ describe('«історія» (Figma screen/log-history 165:2758)', () => {
     expect(host.querySelector('.history__averages')).toBeNull();
     expect(texts('.history .cal-block h3')).toEqual(['за листопад', 'середнє за листопад', 'листопад']);
     expect(texts('.history .stat__goal')[0]).toBe('за 9 днів');
-    expect(texts('.history .avg-card__title')).toEqual(['енергія', 'пульс', 'було важко?', 'втома', 'їжа: білки, жири, вуглеводи', 'їжа: коли я їла']);
+    expect(texts('.history .avg-card__title')).toEqual(['енергія', 'пульс', 'було важко?', 'втома', 'їжа: білки, жири, вуглеводи', 'їжа: час прийомів']);
     const [energy, pulse, , tired] = [...host.querySelectorAll<HTMLElement>('.history .avg-card')];
     expect(texts('.avg', energy)).toEqual(['зранку 5', 'після тренування —']);
     expect(pulse!.textContent).toContain('записів немає');
