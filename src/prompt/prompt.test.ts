@@ -82,6 +82,7 @@ describe('the prompt file', () => {
   it('keeps capitals the language itself requires, such as German nouns', () => {
     expect(PROMPT.text).toContain('words the language\'s spelling always capitalises, such as German nouns');
     expect(PROMPT.text).toContain('only a capital that is there just because a sentence starts goes lowercase');
+    expect(PROMPT.text).toContain('A German noun keeps its capital even as the first word: "Kniebeugen", not "kniebeugen".');
   });
 
   it('keeps the fixes from the AI tests of 2026-11-19 (russian word, button names, calques, step numbers, links)', () => {
