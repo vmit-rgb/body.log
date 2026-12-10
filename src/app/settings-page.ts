@@ -108,7 +108,7 @@ class Draft implements SettingsPage {
   private pasted = '';
   private shown = false;
   /** «їжа»: the AI import field and what it answered. */
-  private food: FoodView = { pasted: '', lines: [] };
+  private food: FoodView = { pasted: '', lines: [], found: '' };
   readonly sections: SectionsEditor;
   /** «застосувати»: compares with the settings on screen; «зберегти» keeps the pasted ones at once. */
   readonly paste = new PasteFlow({
@@ -439,7 +439,11 @@ class Draft implements SettingsPage {
   /* ---- «їжа» (FOOD-SECTION.md) ---- */
 
   foodText(text: string): void {
-    this.food = { pasted: text, lines: [] };
+    this.food = { ...this.food, pasted: text, lines: [] };
+  }
+
+  foodFind(text: string): void {
+    this.food = { ...this.food, found: text };
   }
 
   foodRef(key: FoodNumber, typed: string): void {
@@ -462,7 +466,7 @@ class Draft implements SettingsPage {
   async foodImport(): Promise<void> {
     const read = readFoodPaste(this.food.pasted);
     if (read.kind === 'refused') {
-      this.food = { pasted: '', lines: read.lines };
+      this.food = { ...this.food, pasted: '', lines: read.lines };
       return this.redraw();
     }
     const { dishes } = this.settings().food;
@@ -474,7 +478,7 @@ class Draft implements SettingsPage {
       });
       replace = answer === 'confirm';
     }
-    this.food = { pasted: '', lines: [] };
+    this.food = { ...this.food, pasted: '', lines: [] };
     this.change((profile) => withFood(profile, { dishes: mergeDishes(dishes, read.dishes, replace) }));
     this.say({ message: `${t('додано страв:')} ${read.dishes.length - (replace ? 0 : twins.length)}`, showIcon: true });
   }
@@ -551,6 +555,7 @@ const ACTS: Acts = {
   'food-dish': (p, a) => void p.editDish(a.index),
   'food-dish-add': (p) => void p.editDish(null),
   'food-paste': (p, a) => p.foodText(a.text),
+  'food-find': (p, a) => p.foodFind(a.text),
   'food-prompt': (p) => void p.copy(dishesPrompt(), 'food-prompt'),
   'food-import': (p) => void p.foodImport(),
 };

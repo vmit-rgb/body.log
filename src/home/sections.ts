@@ -890,7 +890,7 @@ export function foodBody(ctx: SectionContext): string {
   const list = meals.map((meal, i) => {
     const what = mealLine(meal, settings);
     const names = settings.macros || settings.names ? `<span class="food-meal__names t-2nd-semibold">${dishNamesHtml(meal)}</span>` : '';
-    const sum = settings.macros && hasNumbers(meal) ? `<span class="food-meal__sum kbju t-2nd-regular">${totalsHtml(mealTotals(meal))}</span>` : '';
+    const sum = settings.macros && hasNumbers(meal) ? `<span class="food-meal__sum kbju t-3rd-regular">${totalsHtml(mealTotals(meal))}</span>` : '';
     return `<li><button type="button" class="ctl food-meal" data-act="meal" data-i="${i}" aria-label="${t('змінити прийом')} ${esc(meal.t)}${what ? `: ${esc(what)}` : ''}">
       <span class="food-meal__time t-1st-bold">${esc(meal.t)}</span>${names || sum ? `<span class="food-meal__what">${names}${sum}</span>` : ''}</button></li>`;
   }).join('');

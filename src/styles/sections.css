@@ -287,6 +287,22 @@
 .chips .icon-btn--round {
   --ring-w-0: 0px;
   --ring-w-hover: 0px;
+  isolation: isolate;
+  background: none;
+}
+/* the fill is a small disc (a pill for a long word) in the middle; the tap area stays 48 px */
+.chip::before,
+.chips .icon-btn--round::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: max(24px, 100% - 2 * var(--gap-group) + var(--gap-items));
+  height: max(24px, var(--lh-14) + 4px);
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  transform: translate(-50%, -50%);
 }
 .chip {
   padding: var(--gap-items) var(--gap-group);

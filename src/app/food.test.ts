@@ -167,6 +167,46 @@ describe('the section «їжа»', () => {
     expect(readFoodSettings(stored().profile.food).dishes[0]!.p).toBe(6);
   });
 
+  it('a known dish says what one portion is, between the search and the portions', async () => {
+    start(withFoodOn({ dishes: [{ name: 'гречка', p: 6, f: 2, c: 30, kcal: 162, portion: 'тарілка' }] }));
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    const what = () => inSheet('[data-portion-what]');
+    expect(what().hidden).toBe(true);
+    type(inSheet('[data-food="name"]'), 'гречка');
+    expect(what().hidden).toBe(false);
+    expect(plain(what().textContent).trim()).toBe('1 порція = тарілка');
+    expect(what().nextElementSibling!.classList.contains('food-portions')).toBe(true);
+    type(inSheet('[data-food="name"]'), 'гречка з грибами');
+    expect(what().hidden).toBe(true);
+  });
+
+  it('the search looks as the one of the notes and keeps its text when the sheet is drawn anew', async () => {
+    const dish = (name: string) => ({ name, p: 1, f: 1, c: 1, kcal: 17, portion: '' });
+    start(withFoodOn({ dishes: ['гречка', 'суп', 'омлет'].map(dish) }));
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    sheetButton('+ ще страва').click();
+    inSheet('[data-food="find"]').click();
+    const field = () => inSheet<HTMLInputElement>('[data-food="search"]');
+    const found = () => [...sheet()!.querySelectorAll('[data-food-results] [data-food="pick"]')]
+      .map((b) => b.textContent);
+    expect(field().closest('.search__field')!.querySelector('.icon')).not.toBeNull();
+    expect(inSheet('[data-search-clear]').hidden).toBe(true);
+    type(field(), 'суп');
+    expect(inSheet('[data-search-clear]').hidden).toBe(false);
+    // the second dish goes (two taps): the sheet is drawn anew each time, the search stays
+    sheet()!.querySelectorAll<HTMLElement>('[data-food="rm"]')[1]!.click();
+    sheet()!.querySelectorAll<HTMLElement>('[data-food="rm"]')[1]!.click();
+    expect(sheet()!.querySelectorAll('[data-food="name"]')).toHaveLength(1);
+    expect(field().value).toBe('суп');
+    expect(found()).toEqual(['суп']);
+    inSheet('[data-search-clear]').click();
+    expect(field().value).toBe('');
+    expect(found()).toHaveLength(3);
+    expect(document.activeElement).toBe(field());
+  });
+
   it('a meal opens again to change it, and «видалити прийом» has «скасувати»', async () => {
     start(withFoodOn());
     section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
@@ -328,6 +368,35 @@ describe('the section «їжа»', () => {
     sheetButton('зберегти').click();
     await settle();
     expect(hint()!.textContent).toBe('1 прийом');
+  });
+});
+
+describe('«мої страви» in the settings', () => {
+  const byText = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('button')]
+    .find((b) => b.textContent!.trim() === text)!;
+
+  it('the search keeps its text and its list when a dish is deleted', async () => {
+    const names = ['гречка', 'суп гороховий', 'суп овочевий', 'омлет', 'банан', 'чай', 'сирник'];
+    start(withFoodOn({ dishes: names.map((name) => ({ name, p: 1, f: 1, c: 1, kcal: 17, portion: '' })) }));
+    host.querySelector<HTMLElement>('.bar__menu')!.click();
+    await settle();
+    byText('налаштування').click();
+    await settle();
+    host.querySelector<HTMLElement>('[data-part="food"]')!.click();
+    await settle();
+    const field = () => host.querySelector<HTMLInputElement>('[data-input="food-find"]')!;
+    const shown = () => [...host.querySelectorAll<HTMLElement>('[data-dish-name]')]
+      .filter((li) => !li.hidden).map((li) => li.dataset.dishName);
+    expect(field().closest('.search__field')).not.toBeNull();
+    type(field(), 'суп');
+    expect(shown()).toEqual(['суп гороховий', 'суп овочевий']);
+    host.querySelector<HTMLElement>('[data-dish-name="суп гороховий"] button')!.click();
+    await settle();
+    document.querySelector<HTMLElement>('[data-dish-act="delete"]')!.click();
+    await settle();
+    await settle();
+    expect(field().value).toBe('суп');
+    expect(shown()).toEqual(['суп овочевий']);
   });
 });
 

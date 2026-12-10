@@ -85,8 +85,7 @@
 .food-sheet__panel h2:focus {
   outline: none;
 }
-.food-sheet .field:not(textarea),
-.food-search__field {
+.food-sheet .field:not(textarea) {
   min-height: var(--tap);
 }
 .food-time {

@@ -2,6 +2,7 @@ import { formatNumber, NUMBER_ERRORS, readNumber } from '../domain/numbers';
 import { confirmDialog, keepAboveKeyboard, layer } from '../ui/dialog';
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
+import { searchFieldHtml, wireSearchFields } from '../ui/search-field';
 import { EASE, MS, play } from '../ui/motion';
 import { announce } from '../ui/announce';
 import { undo, type ToastMessage } from '../ui/toast';
@@ -36,6 +37,8 @@ interface Row {
   /** «зберегти в мої страви» */
   keep: boolean;
   search: boolean;
+  /** What the open search holds: drawing the sheet anew keeps it. */
+  query: string;
   /** Just picked from «мої страви»: the hint under the name waits for the next letter. */
   picked: boolean;
   /** «своя порція» is open (the pen beside the chips), and what its field holds. */
@@ -81,6 +84,7 @@ function rowOf(item: FoodItem | null, keep: boolean): Row {
     ai: item?.ai === true,
     keep,
     search: false,
+    query: '',
     picked: false,
     own: item !== null && !isChip(item.portion),
     ownText: item !== null && !isChip(item.portion) ? formatNumber(item.portion) : '',
@@ -142,13 +146,33 @@ function suggestions(settings: FoodSettings, row: Row): string {
 function searchPanel(settings: FoodSettings, row: Row): string {
   if (!row.search) return '';
   const list = settings.dishes.length
-    ? `<ul class="food-list" role="list" data-food-results="${row.id}">${dishItems(settings.dishes, row.id)}</ul>`
+    ? `<ul class="food-list" role="list" data-food-results="${row.id}">${foundItems(settings.dishes, row)}</ul>`
     : `<p class="t-2nd-regular muted">${t('у «моїх стравах» поки порожньо. страва додається туди, коли зберігаєш прийом з галочкою «зберегти в мої страви», або в налаштуваннях.')}</p>`;
+  const field = searchFieldHtml({
+    label: t('пошук у моїх стравах'),
+    value: row.query,
+    attrs: `data-food="search" data-row="${row.id}" data-key="search|${row.id}"`,
+  });
   return `<div class="food-search">
-      <input class="field food-search__field" type="search" autocomplete="off" enterkeyhint="search" placeholder="${t('пошук у моїх стравах')}"
-        aria-label="${t('пошук у моїх стравах')}" data-food="search" data-row="${row.id}" data-key="search|${row.id}" />
+      ${field}
       ${list}</div>`;
 }
+
+function foundItems(dishes: readonly Dish[], row: Row): string {
+  const found = searchDishes(dishes, row.query);
+  return found.length ? dishItems(found, row.id) : `<li class="t-2nd-regular muted">${t('нічого не знайдено')}</li>`;
+}
+
+/** What one portion of a known dish is, between the search and the portions; empty for a dish without it. */
+function portionWhat(settings: FoodSettings, row: Row): string {
+  return findDish(settings.dishes, row.name)?.portion ?? '';
+}
+
+const portionWhatHtml = (settings: FoodSettings, row: Row) => {
+  const what = portionWhat(settings, row);
+  return `<p class="t-2nd-regular food-row__portion-what" data-portion-what="${row.id}"${what ? '' : ' hidden'}>
+    ${t('1 порція =')} <span>${esc(what)}</span></p>`;
+};
 
 function dishItems(dishes: readonly Dish[], row: number): string {
   return dishes.map((dish) => `<li><button type="button" class="ctl food-pick t-2nd-regular" data-food="pick" data-row="${row}" data-dish="${esc(dish.name)}">${esc(dish.name)}${
@@ -177,6 +201,7 @@ function rowMarkup(spec: MealSheetSpec, row: Row, i: number, armed: number | nul
       aria-label="${armed === row.id ? t('точно видалити страву') : t('видалити страву')}">${iconSvg(armed === row.id ? 'check' : 'close')}</button>`;
   const known = findDish(settings.dishes, row.name) !== undefined;
   const numbers = settings.macros ? `
+      ${portionWhatHtml(settings, row)}
       <div class="chips food-portions" role="group" aria-label="${t('порція')}"><span class="t-3rd-regular muted">${t('порція')}</span>${PORTIONS.map((p) => `
         <button type="button" class="ctl chip" data-food="portion" data-row="${row.id}" data-portion="${p}" aria-pressed="${!row.own && row.portion === p}">${portionLabel(p)}</button>`).join('')}
         ${penButton(t('своя порція'), `data-food="portion-own" data-row="${row.id}" data-key="portion-own|${row.id}"`, row.own)}</div>
@@ -306,7 +331,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
 
   function fill(row: Row, dish: Dish): void {
     const item = itemFromDish(dish);
-    Object.assign(row, { name: item.name, p: show(item.p), f: show(item.f), c: show(item.c), kcal: item.kcalManual ? show(item.kcal) : '', manual: item.kcalManual === true, ai: false, keep: false, search: false, picked: true });
+    Object.assign(row, { name: item.name, p: show(item.p), f: show(item.f), c: show(item.c), kcal: item.kcalManual ? show(item.kcal) : '', manual: item.kcalManual === true, ai: false, keep: false, search: false, query: '', picked: true });
   }
 
   /**
@@ -375,9 +400,11 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       return;
     }
     if (what === 'search') {
-      const found = searchDishes(settings.dishes, target.value);
-      const list = panel.querySelector<HTMLElement>(`[data-food-results="${target.dataset.row}"]`);
-      if (list) list.innerHTML = found.length ? dishItems(found, Number(target.dataset.row)) : `<li class="t-2nd-regular muted">${t('нічого не знайдено')}</li>`;
+      const searched = rowById(target.dataset.row);
+      if (!searched) return;
+      searched.query = target.value;
+      const list = panel.querySelector<HTMLElement>(`[data-food-results="${searched.id}"]`);
+      if (list) list.innerHTML = foundItems(settings.dishes, searched);
       return;
     }
     const row = rowById(target.dataset.row);
@@ -396,6 +423,11 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       const known = findDish(settings.dishes, row.name) !== undefined;
       panel.querySelector<HTMLElement>(`[data-keep-box="${row.id}"]`)!.hidden = row.name.trim() === '' || known;
       panel.querySelector<HTMLElement>(`[data-suggest="${row.id}"]`)!.innerHTML = suggestions(settings, row);
+      const portion = panel.querySelector<HTMLElement>(`[data-portion-what="${row.id}"]`);
+      if (portion) {
+        portion.hidden = portionWhat(settings, row) === '';
+        portion.lastElementChild!.textContent = portionWhat(settings, row);
+      }
     } else if (what === 'num') {
       row[target.dataset.f as 'p' | 'f' | 'c'] = target.value;
       const kcal = panel.querySelector<HTMLInputElement>(`[data-food="kcal"][data-row="${row.id}"]`);
@@ -457,7 +489,8 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         row.ownText = '';
         return draw(`portion-own|${row.id}`);
       case 'find':
-        if (row) row.search = !row.search;
+        // closing the search empties it; anything else that draws the sheet keeps it
+        if (row) Object.assign(row, { search: !row.search, query: '' });
         return draw(row?.search ? `search|${row.id}` : undefined);
       case 'pick': {
         const dish = settings.dishes.find((x) => x.name === button.dataset.dish);
@@ -496,6 +529,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
   play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
   play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
 
+  wireSearchFields(root);
   root.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('button[data-food], [data-food="scrim"]');
     if (button) tapped(button);

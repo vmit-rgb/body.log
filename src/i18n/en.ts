@@ -836,6 +836,7 @@ export const EN: Readonly<Record<string, string>> = {
   "знайти в моїх стравах": "find in my dishes",
   "пошук у моїх стравах": "search my dishes",
   "нічого не знайдено": "nothing found",
+  "1 порція =": "1 portion =",
   "у «моїх стравах» поки порожньо. страва додається туди, коли зберігаєш прийом з галочкою «зберегти в мої страви», або в налаштуваннях.": "“my dishes” is empty so far. a dish goes there when you save a meal with “save to my dishes” ticked, or in the settings.",
   "порція": "portion",
   "білки, г на порцію": "protein, g per portion",
