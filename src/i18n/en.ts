@@ -152,6 +152,8 @@ export const EN: Readonly<Record<string, string>> = {
   "ні": "no",
   " | готово": " | done",
   "інші вправи": "other exercises",
+  "не зранку": "not in the morning",
+  "сталось не зранку": "didn't happen in the morning",
   "зона, якої вже немає": "removed zone",
   "рух, якого вже немає": "removed movement",
   "з розминкою": "with a warm-up",

@@ -1,7 +1,7 @@
 import type { Answer, Day, SetLog } from '../domain/day';
 import {
   addExercise, addLap, answer, dropSession, finishWorkout, markLevel, pickSession, removeAdded, removeLap, removeRound, removeSet, roundRows, setLap, setNote, setRound, setRows,
-  setSet, showMoreRounds, showMoreSets, toggleAddedField, toggleChip, toggleTick, type Edit, type RoundsPart,
+  setLate, setSet, showMoreRounds, showMoreSets, toggleAddedField, toggleChip, toggleTick, type Edit, type RoundsPart,
 } from '../domain/log';
 import { parseNumber } from '../domain/numbers';
 import { MOMENTS, type Moment, type Settings, type WorkoutField, type WorkoutItem } from '../domain/settings';
@@ -528,6 +528,7 @@ const TYPING: Record<string, Typing> = {
 
 const CHANGES: Record<string, Typing> = {
   tick: (c, el) => c.edit(toggleTick(data(el, 'ex')), true),
+  late: (c, el) => c.edit(setLate(el.checked), true),
   yesno: (c, el) => c.edit(answer(moment(el), data(el, 'tracker'), el.checked ? 'yes' : null), false),
 };
 

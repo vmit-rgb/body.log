@@ -492,7 +492,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
   draw();
   // the title takes the focus, not a field: the keyboard opens only where the person taps (Olesia, 2026-11-23)
   panel.querySelector<HTMLElement>('#food-sheet-title')?.focus({ preventScroll: true });
-  const unfit = keepAboveKeyboard(root, panel);
+  const unfit = keepAboveKeyboard(root);
   play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
   play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
 
@@ -598,7 +598,7 @@ export function dishSheet(spec: DishSheetSpec): Promise<DishAnswer> {
   draw();
   // as in the meal sheet: no keyboard until the person taps a field
   panel.querySelector<HTMLElement>('#dish-sheet-title')?.focus({ preventScroll: true });
-  const unfit = keepAboveKeyboard(root, panel);
+  const unfit = keepAboveKeyboard(root);
   play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
   root.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;

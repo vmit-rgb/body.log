@@ -14,6 +14,8 @@ import { readMeals, type Meal } from '../food/food';
  *   `lv`: the warm-up levels as they were that day, kept once the levels in the settings
  *   change (Olesia, 2026-11-27: a new exercise must not undo levels done before it);
  *   left out while the day follows the settings, so a copy without it reads as before.
+ *   `late: true`: the warm-up happened later in the day; it still counts as done, but
+ *   the questions «after the morning warm-up» are not asked. Left out otherwise.
  * - `dw`: the daytime warm-up chips («для чого») marked today.
  * - `dt`: the daytime warm-up stopwatches and timers, as `mw` keeps them: `times` = seconds per
  *   round, `rows` = rows opened with «ще раз» (FIXES-1.3 item 16, Olesia, 2026-11-29).
@@ -68,6 +70,8 @@ export interface Day {
     readonly ticks: readonly string[];
     /** The levels this day was lived with; none: today's settings. */
     readonly lv?: readonly Level[];
+    /** Done later in the day, not in the morning. */
+    readonly late?: true;
   };
   readonly dw: readonly string[];
   /** The daytime warm-up timers (FIXES-1.3 item 16); none when nothing was opened or timed. */
@@ -185,6 +189,7 @@ export function readDay(value: unknown, date: DayKey): Day {
     mw: {
       ticks: strings(mw.ticks), times: table(mw.times, readNumbers), rows: table(mw.rows, num),
       ...(Array.isArray(mw.lv) ? { lv: readLevels(mw.lv) } : {}),
+      ...(mw.late === true ? { late: true as const } : {}),
     },
     dw: strings(day.dw),
     wo: readWorkout(day.wo),

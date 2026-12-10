@@ -31,6 +31,7 @@ import { mountAnnouncer } from './ui/announce';
 import { mountToast } from './ui/toast';
 import { wireTapMotion } from './ui/taps';
 import { wireNotes } from './ui/notes';
+import { keepTypingOnTop } from './ui/keyboard';
 import { leaveLoading } from './ui/boot';
 import { wireBarFit } from './ui/bar-fit';
 import { startFlight } from './ui/flight';
@@ -81,6 +82,7 @@ function startOnThisPhone(): void {
   }
   wireTapMotion(document);
   wireNotes(document);
+  keepTypingOnTop();
   const host = document.querySelector<HTMLElement>('#app')!;
   // C-01: the bottom bar rebuilds itself when the date doesn't fit, and what sits above it follows
   wireBarFit(root, host);

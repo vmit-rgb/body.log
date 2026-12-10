@@ -486,10 +486,25 @@ function levelMarkup(ctx: SectionContext, level: Level, index: number): string {
     done && !open ? markAll : ''}</div>`;
 }
 
+/** «сталось не зранку»: the warm-up still counts, the questions after it are not asked. */
+function lateBox(ctx: SectionContext): string {
+  const late = ctx.day.mw.late === true;
+  return `
+    <label class="ctl checkbox warmup-late">
+      <input class="checkbox__input" type="checkbox" data-input="late"
+        ${keyed(dayKey(ctx, 'late'))}${late ? ' checked' : ''} />
+      <span class="checkbox__box" aria-hidden="true"></span>
+      <span class="checkbox__label t-1st-regular">${t('сталось не зранку')}</span>
+    </label>`;
+}
+
 export function morningBody(ctx: SectionContext): string {
   const { levels } = ctx.settings.morningWarmup;
-  const list = levels.length ? levels.map((level, i) => levelMarkup(ctx, level, i)).join('') : muted(t('рівнів ще немає. додай їх у налаштуваннях.'));
-  return `${muted(ctx.settings.morningWarmup.hint)}${list}${checkInSub(ctx, 'afterMorningWarmup')}`;
+  const list = levels.length
+    ? `${levels.map((level, i) => levelMarkup(ctx, level, i)).join('')}${lateBox(ctx)}`
+    : muted(t('рівнів ще немає. додай їх у налаштуваннях.'));
+  const checkIn = ctx.day.mw.late ? '' : checkInSub(ctx, 'afterMorningWarmup');
+  return `${muted(ctx.settings.morningWarmup.hint)}${list}${checkIn}`;
 }
 
 /* ---- daytime warm-up (Figma chip/multi-select-group, accordion/paragraph zones) ---- */

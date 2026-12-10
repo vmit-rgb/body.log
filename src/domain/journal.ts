@@ -148,7 +148,11 @@ function warmupGist(day: Day, settings: Settings): string {
   });
   const inLevels = new Set(levels.flatMap((level) => level.items.map((x) => x.exercise)));
   const other = day.mw.ticks.filter((id) => !inLevels.has(id)).length;
-  return [...parts, ...(other ? [`${t('інші вправи')} | ${other}`] : [])].join(' | ');
+  return [
+    ...parts,
+    ...(other ? [`${t('інші вправи')} | ${other}`] : []),
+    ...(day.mw.late ? [t('не зранку')] : []),
+  ].join(' | ');
 }
 
 const GONE_QUESTION = t('питання, якого вже немає');

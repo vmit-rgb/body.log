@@ -5,7 +5,9 @@ import type { Edit } from '../domain/log';
 import type { Settings } from '../domain/settings';
 import { wireSections, type SectionControls } from '../home/controls';
 import { HERO_STYLES, heroStyle, type HeroStyle } from '../home/hero-fit';
-import { dayArrives, popShownDay, reward, sheetIn, sheetOut, swapMonth } from '../home/home-motion';
+import {
+  dayArrives, popShownDay, reward, sheetIn, sheetOut, swapMonth, titleTops, type TitleTops,
+} from '../home/home-motion';
 import { MS } from '../ui/motion';
 import { completed } from '../domain/progress';
 import { heroFor, homeSections, sectionDone, type SectionId, type SectionSpec } from '../home/home-view';
@@ -439,7 +441,9 @@ function sectionControls(host: HTMLElement, state: HomeState, actions: HomeActio
       const before = dayOf(current);
       const goalBefore = goalText(current);
       let days = current.days;
+      let titles: TitleTops | undefined;
       if (render) {
+        titles = titleTops(host);
         keepingFocus(() => {
           days = actions.edit(edit, true);
         });
@@ -451,7 +455,7 @@ function sectionControls(host: HTMLElement, state: HomeState, actions: HomeActio
         refreshDone(host, dayOf(current), current.settings);
       }
       const after = days[state.date] ?? emptyDay(state.date);
-      reward(host, state.date, completed(before, after, state.settings), state.settings.accessibility);
+      reward(host, state.date, completed(before, after, state.settings), state.settings.accessibility, titles);
       // B-02: the week line is drawn anew each time, so its change is said through the announcer
       const goalAfter = goalText({ ...current, days });
       if (goalAfter !== null && goalAfter !== goalBefore) announce(goalAfter);
