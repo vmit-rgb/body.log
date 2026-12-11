@@ -92,6 +92,20 @@ describe('trackerCards', () => {
     expect(card).toMatchObject({ kind: 'yesno', rows: [{ label: 'після ранкової', yes: 2, total: 4, of: 'morningWarmup' }] });
   });
 
+  it('leaves a warm-up done later in the day out of «після ранкової»', () => {
+    const asked = readSettings({
+      morningWarmup: { enabled: true, levels: [{ id: 'l1', name: 'рівень 1', items: [{ exercise: 'neck' }] }] },
+      trackers: [{ id: 'dizzy', name: 'було запаморочення?', kind: 'yesno', ask: ['afterMorningWarmup'] }],
+    });
+    const log: Record<string, Day> = {
+      '2026-11-12': readDay({ mw: { ticks: ['neck'] }, t: { afterMorningWarmup: { dizzy: 'yes' } } }, key('2026-11-12')),
+      '2026-11-13': readDay({ mw: { ticks: ['neck'] } }, key('2026-11-13')),
+      '2026-11-14': readDay({ mw: { ticks: ['neck'], late: true } }, key('2026-11-14')),
+    };
+    const [card] = trackerCards(WEEK, (at) => log[at] ?? emptyDay(at), asked);
+    expect(card).toMatchObject({ kind: 'yesno', rows: [{ label: 'після ранкової', yes: 1, total: 2 }] });
+  });
+
   it('keeps «так у 0 з …» when the moment came but nothing was ticked', () => {
     const asked = readSettings({ trackers: [{ id: 'ok', name: 'добре?', kind: 'yesno', ask: ['evening'] }] });
     expect(trackerCards(WEEK, dayAt, asked)[0]).toMatchObject({ kind: 'yesno', rows: [{ label: 'ввечері', yes: 0, total: 3 }] });

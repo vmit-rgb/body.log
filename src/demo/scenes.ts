@@ -342,6 +342,25 @@ export const scenesOn = (phone: ScenePhone): Record<SceneName, Scene> => ({
       await rest(1400);
     },
   },
+  portion: {
+    open: 'food',
+    prepare: () => top(need('[data-act="meal-add"]'), 260),
+    async play() {
+      await tap(need('[data-act="meal-add"]'));
+      await rest(800);
+      await type(input('[data-food="name"]'), t('овочеве рагу'));
+      await rest(600);
+      await tap(need('[data-food="portion-note"]'));
+      await rest(600);
+      await type(need<HTMLTextAreaElement>('.text-edit__input'), t('тарілка, 300 г'));
+      await rest(300);
+      await tap(need('.text-edit [data-answer="done"]'));
+      await rest(900);
+      await settle();
+      await tap(need('[data-food="save"]'));
+      await rest(1400);
+    },
+  },
   every: {
     async prepare() {
       await toSettings();

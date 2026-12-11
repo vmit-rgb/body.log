@@ -3,7 +3,7 @@ import { announce } from '../ui/announce';
 import { undo } from '../ui/toast';
 import { t } from '../i18n/lang';
 import type { SectionControls } from '../home/controls';
-import type { Dish } from './food';
+import type { Dish, PortionNote } from './food';
 import { mealSheet } from './meal-sheet';
 
 /* «+ прийом» and a tap on a meal on home (FOOD-SECTION.md): the sheet, then the day changes. */
@@ -12,7 +12,8 @@ export interface FoodControls {
   /** Puts text on the clipboard; false when the phone refuses. */
   copy(text: string): Promise<boolean>;
   /** New dishes for «мої страви», ticked «зберегти в мої страви» in the sheet. */
-  keepDishes(dishes: readonly Dish[]): void;
+  /** New dishes, and what one portion is for dishes already there. */
+  keepDishes(dishes: readonly Dish[], notes: readonly PortionNote[]): void;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -39,7 +40,7 @@ export async function openMeal(c: SectionControls, index: number | null): Promis
     return;
   }
   if (answer.kind !== 'save') return;
-  if (answer.dishes.length) c.food?.keepDishes(answer.dishes);
+  if (answer.dishes.length || answer.notes.length) c.food?.keepDishes(answer.dishes, answer.notes);
   c.edit(putMeal(answer.meal, index ?? undefined), true);
   announce(index === null ? t('прийом записано') : t('прийом змінено'));
   const at = c.day().food?.indexOf(c.day().food!.find((x) => x.t === answer.meal.t)!) ?? -1;

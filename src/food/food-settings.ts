@@ -3,6 +3,7 @@ import { esc, pipes } from '../ui/html';
 import { t } from '../i18n/lang';
 import { act, checkbox, secondary, tertiary } from '../screens/settings-bits';
 import { withGrip } from '../ui/grip';
+import { searchFieldHtml } from '../ui/search-field';
 import { key, LETTERS, totalsLine, type Dish, type FoodNumber, type FoodSettings } from './food';
 import { foodNumber } from './meal-sheet';
 
@@ -20,6 +21,8 @@ export interface FoodView {
   readonly pasted: string;
   /** Lines of a refused import. */
   readonly lines: readonly string[];
+  /** What «пошук у моїх стравах» holds: drawing the page anew keeps it. */
+  readonly found: string;
 }
 
 const SWITCHES: Record<FoodSwitch, string> = {
@@ -74,14 +77,17 @@ function dishLine(dish: Dish): string {
   return [dish.portion, numbers].filter(Boolean).join(' | ');
 }
 
-function dishesBlock(food: FoodSettings): string {
+function dishesBlock(food: FoodSettings, typed: string): string {
+  // with five dishes or fewer there is no search, so nothing stays hidden
+  const found = food.dishes.length > 5 ? typed : '';
   const items = food.dishes.map((dish, i) => {
     const line = food.macros ? dishLine(dish) : dish.portion;
-    return `<li data-dish-name="${esc(key(dish.name))}"><button type="button" class="ctl food-dish" ${act('food-dish', `data-index="${i}"`)}>
+    const hidden = key(found) !== '' && !key(dish.name).includes(key(found)) ? ' hidden' : '';
+    return `<li data-dish-name="${esc(key(dish.name))}"${hidden}><button type="button" class="ctl food-dish" ${act('food-dish', `data-index="${i}"`)}>
       <span class="t-1st-semibold">${esc(dish.name)}</span>${line ? `<span class="t-3rd-regular muted">${pipes(esc(line))}</span>` : ''}</button></li>`;
   }).join('');
   const search = food.dishes.length > 5
-    ? `<input class="field" type="search" autocomplete="off" placeholder="${t('пошук у моїх стравах')}" aria-label="${t('пошук у моїх стравах')}" data-input="food-find" />` : '';
+    ? searchFieldHtml({ label: t('пошук у моїх стравах'), value: found, attrs: 'data-input="food-find"' }) : '';
   return `
     <h4 class="t-2nd-bold">${t('мої страви')}</h4>
     <p class="t-2nd-regular muted">${t('їх пропонує пошук 🔍 і підказка під назвою страви. зміна тут не змінює вже записані прийоми.')}</p>
@@ -108,7 +114,7 @@ export function foodSettingsBody(food: FoodSettings, view: FoodView): string {
   if (!food.enabled) return sw('enabled', false);
   const cards = `${food.macros ? sw('cardMacros', food.cardMacros) : ''}${sw('cardTimes', food.cardTimes)}`;
   return `${sw('enabled', true)}${sw('macros', food.macros)}${food.macros ? '' : sw('names', food.names)}${cards}${
-    food.macros ? refFields(food) : ''}${food.macros || food.names ? `${dishesBlock(food)}${food.macros ? importBlock(view) : ''}` : ''}`;
+    food.macros ? refFields(food) : ''}${food.macros || food.names ? `${dishesBlock(food, view.found)}${food.macros ? importBlock(view) : ''}` : ''}`;
 }
 
 /** The line of the closed part. */

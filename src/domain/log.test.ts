@@ -3,7 +3,7 @@ import type { DayKey } from './dates';
 import { emptyDay, type Day, type MovementLog, type SetLog } from './day';
 import {
   addLap, answer, dropSession, lapRows, markLevel, pickSession, rememberNames, removeLap, removeRound, removeSet,
-  roundRows, setLap, setNote, setRound, setRows, setSet, showMoreRounds, showMoreSets, toggleChip, toggleTick,
+  roundRows, setLap, setLate, setNote, setRound, setRows, setSet, showMoreRounds, showMoreSets, toggleChip, toggleTick,
 } from './log';
 import { readSettings } from './settings';
 
@@ -43,6 +43,12 @@ describe('ticks and chips', () => {
     const before = day();
     toggleTick('a')(before);
     expect(before.mw.ticks).toEqual([]);
+  });
+
+  it('marks the morning warm-up as done later in the day and takes it back, keeping the ticks', () => {
+    const late = setLate(true)(day({ mw: { ticks: ['a'], times: {}, rows: {} } }));
+    expect(late.mw).toEqual({ ticks: ['a'], times: {}, rows: {}, late: true });
+    expect(setLate(false)(late).mw).toEqual({ ticks: ['a'], times: {}, rows: {} });
   });
 });
 

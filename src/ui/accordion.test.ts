@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { wireAccordions } from './accordion';
+import { foldShut, wireAccordions } from './accordion';
 import { fakeAnimate } from './test-animate';
 
 describe('accordion', () => {
@@ -105,7 +105,7 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     expect(panel().hidden).toBe(false);
     const grow = fake.on(panel())[0]!;
     expect(grow.options.duration).toBe(360);
-    expect(grow.keyframes[0]).toEqual({ height: '0px' });
+    expect(grow.keyframes[0]).toMatchObject({ height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' });
     expect(rows().map((row) => fake.on(row)[0]!.options.delay)).toEqual([0, 40, 80]);
   });
 
@@ -137,7 +137,8 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     expect(rows().map((row) => fake.on(row)[0]!.options)).toEqual(rows().map(() => expect.objectContaining({ duration: 100, easing: 'cubic-bezier(.3,0,1,1)' })));
     expect(rows().map((row) => fake.on(row)[0]!.options.delay ?? 0)).toEqual([0, 0, 0]);
     const fold = fake.on(panel())[0]!;
-    expect(fold.keyframes.at(-1)).toEqual({ height: '0px' });
+    // padding and the gap before the body fold with it, so nothing is left to snap shut when it hides
+    expect(fold.keyframes.at(-1)).toMatchObject({ height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' });
     expect(fold.options).toEqual(expect.objectContaining({ duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }));
     expect(fold.options.delay ?? 0).toBe(0);
     fold.finish();
@@ -160,6 +161,30 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     trigger().click();
     expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' });
     vi.unstubAllGlobals();
+  });
+
+  it('takes back the gap its flex parent keeps before the body as it folds', () => {
+    root.innerHTML = `
+      <div style="display: flex; flex-direction: column; row-gap: 8px">
+        <button type="button" class="ctl accordion accordion--group" aria-expanded="true" aria-controls="p">рівень</button>
+        <div id="p"><p>1</p></div>
+      </div>`;
+    wireAccordions(root);
+    trigger().click();
+    expect(fake.on(panel())[0]!.keyframes.at(-1)).toMatchObject({ marginTop: '-8px' });
+  });
+
+  it('grows what a level drawn closed shows under it while the body folds, in the same time', () => {
+    root.innerHTML = `
+      <div class="sub">
+        <button type="button" class="ctl accordion accordion--group" aria-expanded="false" aria-controls="p">рівень</button>
+        <div id="p" hidden><p>1</p></div>
+        <button type="button" class="ctl btn btn--tertiary">зняти позначку з рівня</button>
+      </div>`;
+    foldShut(trigger());
+    const below = fake.on(root.querySelector('.btn--tertiary')!)[0]!;
+    expect(below.keyframes[0]).toMatchObject({ height: '0px', minHeight: '0px' });
+    expect(below.options).toEqual(expect.objectContaining({ duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }));
   });
 
   it('stays open when tapped again while it folds', () => {

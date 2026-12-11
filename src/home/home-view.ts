@@ -27,14 +27,15 @@ export const FOOD_WARNING = t('підрахунок їжі комусь допо
 
 const asked = (settings: Settings, moment: Moment) => settings.trackers.some((tracker) => tracker.ask.includes(moment));
 
+/* the two check-ins in one word each (Olesia, 2026-12-11); the history keeps «самопочуття зранку» among the other moments */
 export const SECTION_TITLES: Record<SectionId, string> = {
-  'ck-morning': t('самопочуття зранку'),
+  'ck-morning': t('вранці'),
   mw: t('ранкова розминка'),
   dw: t('денна розминка'),
   wo: t('тренування'),
   mv: t('рух'),
   food: t('їжа'),
-  'ck-evening': t('самопочуття ввечері'),
+  'ck-evening': t('ввечері'),
   note: t('нотатка'),
 };
 

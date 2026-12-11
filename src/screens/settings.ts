@@ -20,6 +20,7 @@ import {
 import { goalKinds } from '../domain/progress';
 import { cardsBody, layoutMetas, orderBody } from './settings-layout';
 import { t } from '../i18n/lang';
+import { wireSearchFields } from '../ui/search-field';
 import { foodMeta, foodSettingsBody, type FoodSwitch, type FoodView } from '../food/food-settings';
 import { key, onlyNumber, type FoodNumber } from '../food/food';
 
@@ -97,6 +98,7 @@ export type SettingsAct =
   | { readonly act: 'food-ref'; readonly key: FoodNumber; readonly value: string }
   | { readonly act: 'food-dish'; readonly index: number }
   | { readonly act: 'food-paste'; readonly text: string }
+  | { readonly act: 'food-find'; readonly text: string }
   | { readonly act: 'food-dish-add' | 'food-prompt' | 'food-import' };
 
 export interface SettingsActions {
@@ -399,7 +401,10 @@ function typed(host: HTMLElement, input: HTMLInputElement, actions: SettingsActi
   const moved = Number(input.value) - Number(input.defaultValue);
   if (input.dataset.input === 'goal-days') return actions.act({ act: 'goal-days', delta: moved });
   if (input.dataset.input === 'target') return actions.act({ act: 'target', kind: d(input, 'kind') as ActivityKind, delta: moved });
-  if (input.dataset.input === 'food-find') return findDishes(host, input.value);
+  if (input.dataset.input === 'food-find') {
+    actions.act({ act: 'food-find', text: input.value });
+    return findDishes(host, input.value);
+  }
   if (input.dataset.input === 'food-paste') {
     actions.act({ act: 'food-paste', text: input.value });
     part<HTMLButtonElement>(host, '[data-act="food-import"]').disabled = input.value.trim() === '';
@@ -445,6 +450,7 @@ function wire(host: HTMLElement, actions: SettingsActions, state: SettingsState)
     // a guide line is kept when the field is left, so typing never redraws the page under the finger
     if (input.dataset.input === 'food-ref') actions.act({ act: 'food-ref', key: d(input, 'ref') as FoodNumber, value: input.value });
   });
+  wireSearchFields(host);
   host.addEventListener('input', (event) => typed(host, event.target as HTMLInputElement, actions));
   // an open menu closes with Escape
   host.addEventListener('keydown', (event) => {

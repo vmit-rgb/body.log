@@ -160,7 +160,7 @@ describe('«закінчити тренування» (Olesia, 2026-11-17)', () 
 describe('tips that stop after three successes (Olesia, 2026-11-17)', () => {
   it('the slider: shows while a value is not saved, goes once it is; after three «зберегти» it never shows', async () => {
     start(EXAMPLE_DIARY);
-    await tap('самопочуття зранку');
+    await tap('вранці');
     for (let round = 0; round < 3; round += 1) {
       await tap('більше: енергія');
       expect(tipsIn('ck-morning', 'slider')).toHaveLength(1);
@@ -175,7 +175,7 @@ describe('tips that stop after three successes (Olesia, 2026-11-17)', () => {
 
   it('the slider moved by a finger gets the tip without a render, once', async () => {
     start(EXAMPLE_DIARY);
-    await tap('самопочуття зранку');
+    await tap('вранці');
     const slider = host.querySelector<HTMLInputElement>('#sec-ck-morning input.slider')!;
     slider.value = '6';
     slider.dispatchEvent(new Event('input', { bubbles: true }));

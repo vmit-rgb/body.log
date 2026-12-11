@@ -37,13 +37,33 @@ function glint(trigger: HTMLElement, panel: HTMLElement): void {
   });
 }
 
+/**
+ * A body at its full height and folded away. Folded, it also takes back the
+ * gap its parent keeps before it and its own padding: otherwise those few
+ * pixels stay while it folds and vanish in one frame when it hides.
+ */
+export function foldFrames(panel: HTMLElement): { readonly full: Keyframe; readonly folded: Keyframe } {
+  const own = getComputedStyle(panel);
+  const parent = panel.parentElement ? getComputedStyle(panel.parentElement) : null;
+  const gapped = parent !== null && /flex|grid/.test(parent.display) && panel.previousElementSibling !== null;
+  const gap = gapped ? parseFloat(parent.rowGap) || 0 : 0;
+  return {
+    full: {
+      height: `${panel.offsetHeight || panel.scrollHeight}px`, minHeight: own.minHeight,
+      marginTop: '0px', paddingTop: own.paddingTop, paddingBottom: own.paddingBottom,
+    },
+    folded: { height: '0px', minHeight: '0px', marginTop: `${-gap}px`, paddingTop: '0px', paddingBottom: '0px' },
+  };
+}
+
 function open(trigger: HTMLButtonElement, panel: HTMLElement): void {
   if (trigger.matches(SMALL)) {
     play(panel, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: MS.s, easing: EASE.out });
     return;
   }
   panel.style.overflow = 'hidden';
-  const grow = play(panel, [{ height: '0px' }, { height: `${panel.scrollHeight}px` }], { duration: MS.m, easing: EASE.out });
+  const { full, folded } = foldFrames(panel);
+  const grow = play(panel, [folded, full], { duration: MS.m, easing: EASE.out });
   whenDone(grow, () => panel.style.removeProperty('overflow'));
   stagger(panel);
   glint(trigger, panel);
@@ -73,9 +93,10 @@ function close(trigger: HTMLButtonElement, panel: HTMLElement): void {
   const rows = [...panel.children].slice(0, 12);
   const leaving = rows.map((row) => play(row, [{ opacity: 1 }, { opacity: 0 }], { duration: M3.fadeMs, easing: M3.accelerate, fill: 'forwards' }));
   panel.style.overflow = 'hidden';
+  const { full, folded } = foldFrames(panel);
   const fold = trigger.matches(SMALL)
     ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: M3.fadeMs, easing: M3.accelerate, fill: 'forwards' })
-    : play(panel, [{ height: `${panel.scrollHeight}px` }, { height: '0px' }], { duration: M3.resizeMs, easing: M3.emphasized, fill: 'forwards' });
+    : play(panel, [full, folded], { duration: M3.resizeMs, easing: M3.emphasized, fill: 'forwards' });
   whenDone(fold, () => {
     panel.style.removeProperty('overflow');
     leaving.forEach((run) => run?.cancel());
@@ -114,6 +135,15 @@ export function foldShut(trigger: HTMLButtonElement): void {
   if (!panel || !panel.hidden || trigger.getAttribute('aria-expanded') === 'true' || !moving()) return;
   panel.hidden = false;
   close(trigger, panel);
+  // what the closed accordion shows under it («зняти позначку з рівня») grows in
+  // as the body folds, so the rows below move once, smoothly, not down and then up
+  for (let next = panel.nextElementSibling; next instanceof HTMLElement; next = next.nextElementSibling) {
+    const below = next;
+    const { full, folded } = foldFrames(below);
+    const grow = play(below, [folded, full], { duration: M3.resizeMs, easing: M3.emphasized });
+    below.style.overflow = 'hidden';
+    whenDone(grow, () => below.style.removeProperty('overflow'));
+  }
 }
 
 export type OnToggle = (trigger: HTMLButtonElement, expanded: boolean) => void;

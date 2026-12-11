@@ -22,7 +22,7 @@ export interface SearchActions {
 }
 
 const PANEL = `
-  <div class="search" role="search">
+  <div class="search" role="search" data-own-place>
     <div class="search__field">
       ${iconSvg('search')}
       <input class="search__input" type="search" autocomplete="off" enterkeyhint="search" placeholder="${t('пошук у нотатках')}" aria-label="${t('пошук у нотатках')}" />

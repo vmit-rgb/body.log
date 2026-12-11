@@ -31,7 +31,7 @@ describe('names and hints that are missing', () => {
 
   it('an exercise without a name and a movement kind without a name', () => {
     const box = render(morningBody(ctx({ morningWarmup: { enabled: true, levels: [{ id: 'l', items: [{ exercise: 'x' }] }] }, exercises: [{ id: 'x' }] })));
-    expect(texts(box, '.checkbox__label')).toEqual(['вправа без назви']);
+    expect(texts(box, '.ex-check .checkbox__label')).toEqual(['вправа без назви']);
     expect(texts(box, '.accordion__title')).toEqual(['рівень 1']);
     expect(texts(render(movementBody(ctx({ movement: { enabled: true, kinds: [{ id: 'k' }] } }))), '.mv-kind > p')).toEqual(['без назви']);
   });
@@ -47,6 +47,32 @@ describe('names and hints that are missing', () => {
     expect(render(morningBody(ctx({}))).textContent).toContain('рівнів ще немає. додай їх у налаштуваннях.');
     expect(render(workoutBody(ctx({}))).textContent).toContain('тренувань ще немає. додай їх у налаштуваннях.');
     expect(render(daytimeBody(ctx({}))).querySelector('.how-acc')).toBeNull();
+  });
+});
+
+describe('a morning warm-up done later in the day', () => {
+  const profile = {
+    morningWarmup: { enabled: true, levels: [{ id: 'l', items: [{ exercise: 'x' }] }] },
+    exercises: [{ id: 'x', name: 'шия' }],
+    trackers: [{ id: 'dizzy', name: 'було запаморочення?', kind: 'yesno', ask: ['afterMorningWarmup'] }],
+  };
+
+  it('offers «сталось не зранку» under the levels, unticked, with the questions after it', () => {
+    const box = render(morningBody(ctx(profile)));
+    const late = box.querySelector<HTMLInputElement>('[data-input="late"]')!;
+    expect(late.checked).toBe(false);
+    expect(late.closest('label')!.textContent).toContain('сталось не зранку');
+    expect(box.textContent).toContain('було запаморочення?');
+  });
+
+  it('once ticked, keeps the box ticked and doesn\'t ask the questions after the morning warm-up', () => {
+    const box = render(morningBody(ctx(profile, readDay({ mw: { ticks: ['x'], late: true } }, DATE))));
+    expect(box.querySelector<HTMLInputElement>('[data-input="late"]')!.checked).toBe(true);
+    expect(box.textContent).not.toContain('було запаморочення?');
+  });
+
+  it('has no box while there are no levels', () => {
+    expect(render(morningBody(ctx({}))).querySelector('[data-input="late"]')).toBeNull();
   });
 });
 

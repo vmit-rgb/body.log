@@ -487,13 +487,17 @@ input.field:not(:focus):not([aria-invalid='true']) {
   --ring-disabled: var(--disabled);
   --weight-0: 700;
   --weight-hover: 700;
-  /* every + / − on one line: its centre 48 px from the screen's edge */
-  padding: var(--gap-micro) var(--gap-section) var(--gap-items) var(--gap-group);
+  /* every + / − on one line: its centre 48 px from the screen's edge; the bar is one tap target, 48 px high */
+  padding: var(--gap-micro) var(--gap-section) var(--gap-micro) var(--gap-group);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   font-size: calc(29px * var(--text-scale));
   font-stretch: 80%;
   line-height: var(--lh-29);
+}
+/* the whole bar is the button, so the + / − needs no height of its own */
+.accordion--section .accordion__icon {
+  min-height: 0;
 }
 .accordion--section:is(:disabled, [aria-disabled='true']) {
   --ring-w-0: var(--stroke-1);

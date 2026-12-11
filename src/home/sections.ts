@@ -486,10 +486,25 @@ function levelMarkup(ctx: SectionContext, level: Level, index: number): string {
     done && !open ? markAll : ''}</div>`;
 }
 
+/** «сталось не зранку»: the warm-up still counts, the questions after it are not asked. */
+function lateBox(ctx: SectionContext): string {
+  const late = ctx.day.mw.late === true;
+  return `
+    <label class="ctl checkbox warmup-late">
+      <input class="checkbox__input" type="checkbox" data-input="late"
+        ${keyed(dayKey(ctx, 'late'))}${late ? ' checked' : ''} />
+      <span class="checkbox__box" aria-hidden="true"></span>
+      <span class="checkbox__label t-1st-regular">${t('сталось не зранку')}</span>
+    </label>`;
+}
+
 export function morningBody(ctx: SectionContext): string {
   const { levels } = ctx.settings.morningWarmup;
-  const list = levels.length ? levels.map((level, i) => levelMarkup(ctx, level, i)).join('') : muted(t('рівнів ще немає. додай їх у налаштуваннях.'));
-  return `${muted(ctx.settings.morningWarmup.hint)}${list}${checkInSub(ctx, 'afterMorningWarmup')}`;
+  const list = levels.length
+    ? `${levels.map((level, i) => levelMarkup(ctx, level, i)).join('')}${lateBox(ctx)}`
+    : muted(t('рівнів ще немає. додай їх у налаштуваннях.'));
+  const checkIn = ctx.day.mw.late ? '' : checkInSub(ctx, 'afterMorningWarmup');
+  return `${muted(ctx.settings.morningWarmup.hint)}${list}${checkIn}`;
 }
 
 /* ---- daytime warm-up (Figma chip/multi-select-group, accordion/paragraph zones) ---- */
@@ -875,7 +890,7 @@ export function foodBody(ctx: SectionContext): string {
   const list = meals.map((meal, i) => {
     const what = mealLine(meal, settings);
     const names = settings.macros || settings.names ? `<span class="food-meal__names t-2nd-semibold">${dishNamesHtml(meal)}</span>` : '';
-    const sum = settings.macros && hasNumbers(meal) ? `<span class="food-meal__sum kbju t-2nd-regular">${totalsHtml(mealTotals(meal))}</span>` : '';
+    const sum = settings.macros && hasNumbers(meal) ? `<span class="food-meal__sum kbju t-3rd-regular">${totalsHtml(mealTotals(meal))}</span>` : '';
     return `<li><button type="button" class="ctl food-meal" data-act="meal" data-i="${i}" aria-label="${t('змінити прийом')} ${esc(meal.t)}${what ? `: ${esc(what)}` : ''}">
       <span class="food-meal__time t-1st-bold">${esc(meal.t)}</span>${names || sum ? `<span class="food-meal__what">${names}${sum}</span>` : ''}</button></li>`;
   }).join('');

@@ -125,7 +125,9 @@ function yesNoCard(
 ): TrackerCard {
   const rows = asked.flatMap((moment) => {
     const of = MOMENT_KIND[moment];
-    const momentCame = (day: Day) => (of === 'day' ? hasData(day) : kindDone(day, of, settings));
+    // a warm-up done later in the day doesn't ask «after the morning warm-up»
+    const momentCame = (day: Day) => (of === 'day' ? hasData(day)
+      : kindDone(day, of, settings) && !(moment === 'afterMorningWarmup' && day.mw.late));
     const came = days.filter((day) =>
       answerAt(day, moment, tracker) !== undefined || (momentCame(day) && askedOn(tracker, day.date, dayAt)));
     if (came.length === 0) return [];

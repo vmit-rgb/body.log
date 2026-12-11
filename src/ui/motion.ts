@@ -28,6 +28,8 @@ export const M3 = {
   resizeMs: 300,
   /** short2: what leaves inside it fades first, so nothing is seen being cut. */
   fadeMs: 100,
+  /** short1: a small shape that settles after a tap. */
+  shortMs: 50,
   /** «emphasized» as one curve (the CSS form M3 gives for it). */
   emphasized: 'cubic-bezier(.2,0,0,1)',
   /** «standard accelerate»: leaving the screen. */

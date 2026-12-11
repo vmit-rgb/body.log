@@ -14,25 +14,26 @@ describe('«що нового»', () => {
 
   it('shows the versions whole down to the last one with large changes, newest on top', () => {
     const entries = [...open().querySelectorAll('.news__entry')];
-    expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.0 | 02.12.2026']);
+    expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.2 | 11.12.2026']);
     expect(entries[0]!.querySelectorAll('.help-change')).toHaveLength(1);
-    expect(entries[0]!.querySelector('.help-change h3')!.textContent).toBe('питання не щодня');
-    expect(entries[0]!.querySelector('.accordion__title')!.textContent).toBe('ще 1 дрібна зміна');
+    expect(entries[0]!.querySelector('.help-change h3')!.textContent).toBe('що таке одна порція');
+    expect(entries[0]!.querySelector('.accordion__title')!.textContent).toBe('ще 5 дрібних змін');
   });
 
   it('folds every older version under what it was about', () => {
     const past = [...open().querySelectorAll('.help-past .faq__item')];
-    expect(past).toHaveLength(10);
+    expect(past).toHaveLength(11);
     expect(past.every((item) => item.querySelector<HTMLElement>('.help-panel')!.hidden)).toBe(true);
-    expect(past[0]!.querySelector('.accordion__title')!.textContent).toBe('довідка з анімаціями');
-    expect(past[0]!.textContent).toContain('бета 1.3.2 | 01.12.2026');
-    expect(past[3]!.querySelector('.accordion__title')!.textContent).toBe('вставка їжі від ШІ');
-    expect(past[9]!.textContent).toContain('але це все ще бета: щось може зламатися.');
+    expect(past[0]!.querySelector('.accordion__title')!.textContent).toBe('питання не щодня');
+    expect(past[0]!.textContent).toContain('бета 1.4.0 | 02.12.2026');
+    expect(past[1]!.querySelector('.accordion__title')!.textContent).toBe('довідка з анімаціями');
+    expect(past[4]!.querySelector('.accordion__title')!.textContent).toBe('вставка їжі від ШІ');
+    expect(past[10]!.textContent).toContain('але це все ще бета: щось може зламатися.');
   });
 
   it('makes the words that carry a line bold, and leaves no ** behind', () => {
     const host = open();
-    expect(host.querySelector('.help-key')!.textContent).toBe('самопочуття й нотатка');
+    expect(host.querySelector('.help-key')!.textContent).toBe('розминка не зранку');
     expect(host.textContent).not.toContain('**');
   });
 });

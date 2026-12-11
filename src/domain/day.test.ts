@@ -61,6 +61,13 @@ describe('readDay', () => {
   it('keeps a picked workout even before any set is logged', () => {
     expect(readDay({ wo: { session: 'b' } }, DATE).wo).toEqual({ session: 'b', ex: {}, rows: {} });
   });
+
+  it('keeps «сталось не зранку» only as true, and a copy keeps it', () => {
+    expect(readDay({ mw: { ticks: ['a'], late: true } }, DATE).mw.late).toBe(true);
+    expect(readDay({ mw: { ticks: ['a'], late: 'так' } }, DATE).mw).not.toHaveProperty('late');
+    const day = readDay({ mw: { ticks: ['a'], late: true } }, DATE);
+    expect(readDay(writeDay(day), DATE)).toEqual(day);
+  });
 });
 
 describe('hasData', () => {

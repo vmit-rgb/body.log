@@ -2,7 +2,7 @@ import type { DayKey } from '../domain/dates';
 import type { Completed } from '../domain/progress';
 import type { Accessibility } from '../domain/settings';
 import { foldShut } from '../ui/accordion';
-import { decode, EASE, moving, MS, play, whenDone } from '../ui/motion';
+import { decode, EASE, M3, moving, MS, play, whenDone } from '../ui/motion';
 import { buzz } from './signal';
 
 /*
@@ -151,13 +151,45 @@ function strike(title: Element): void {
   });
 }
 
+/** Where each remembered accordion title stood on the screen, by its memo. */
+export type TitleTops = ReadonlyMap<string, number>;
+
+const MEMO_TRIGGERS = 'button.accordion[data-memo]';
+
+/** Taken before home draws itself anew, so what moved can glide from where it was. */
+export function titleTops(host: HTMLElement): TitleTops {
+  const triggers = [...host.querySelectorAll<HTMLButtonElement>(MEMO_TRIGGERS)];
+  return new Map(triggers.map((trigger) => [trigger.dataset.memo!, trigger.getBoundingClientRect().top]));
+}
+
+/** The glide and the fold move together. */
+const FOLD = { duration: M3.resizeMs, easing: M3.emphasized };
+
+/**
+ * The text above the levels can change its height as the section gets done
+ * («хороша робота <3» is shorter): the levels glide from where they stood
+ * instead of jumping, in time with the fold.
+ */
+function glideFrom(trigger: HTMLElement, top: number | undefined): void {
+  const level = trigger.closest('.sub');
+  const shift = top === undefined ? 0 : Math.round(top - trigger.getBoundingClientRect().top);
+  if (!level?.parentElement || Math.abs(shift) < 2) return;
+  for (const sub of level.parentElement.querySelectorAll(':scope > .sub')) {
+    play(sub, [{ transform: `translateY(${shift}px)` }, { transform: 'none' }], FOLD);
+  }
+}
+
+type Off = Pick<Accessibility, 'noVibration'>;
+
 /** A warm-up level done: struck through, folded, vibration 30 ms. */
-function levelDoneMotion(host: HTMLElement, memo: string, off: Pick<Accessibility, 'noVibration'>): void {
+function levelDoneMotion(host: HTMLElement, memo: string, off: Off, tops?: TitleTops): void {
   buzz(30, off);
-  const trigger = [...host.querySelectorAll<HTMLButtonElement>('button.accordion[data-memo]')].find((button) => button.dataset.memo === memo);
+  const triggers = [...host.querySelectorAll<HTMLButtonElement>(MEMO_TRIGGERS)];
+  const trigger = triggers.find((button) => button.dataset.memo === memo);
   if (!trigger) return;
   const title = trigger.querySelector('.accordion__title');
   if (title) strike(title);
+  if (moving()) glideFrom(trigger, tops?.get(memo));
   foldShut(trigger);
 }
 
@@ -205,8 +237,8 @@ function dayCounted(host: HTMLElement, date: DayKey, off: Pick<Accessibility, 'n
 }
 
 /** Plays what an edit of `date` finished: each level done, then the day counted after them. */
-export function reward(host: HTMLElement, date: DayKey, done: Completed, off: Pick<Accessibility, 'noVibration'>): void {
-  for (const id of done.levels) levelDoneMotion(host, `${date}|level|${id}`, off);
+export function reward(host: HTMLElement, date: DayKey, done: Completed, off: Off, tops?: TitleTops): void {
+  for (const id of done.levels) levelDoneMotion(host, `${date}|level|${id}`, off, tops);
   if (!done.day) return;
   if (done.levels.length === 0) dayCounted(host, date, off);
   else setTimeout(() => dayCounted(host, date, off), MS.xl);

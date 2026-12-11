@@ -27,6 +27,12 @@ const omit = <T>(table: Readonly<Record<string, T>>, key: string): Record<string
 
 export const toggleTick = (exercise: string): Edit => (day) => ({ ...day, mw: { ...day.mw, ticks: toggle(day.mw.ticks, exercise) } });
 
+/** «сталось не зранку»: the morning warm-up was done later in the day. */
+export const setLate = (late: boolean): Edit => (day) => {
+  const { late: _late, ...mw } = day.mw;
+  return { ...day, mw: late ? { ...mw, late: true } : mw };
+};
+
 /** «позначити весь рівень» / «зняти позначку з рівня» */
 export const markLevel = (level: Level, done: boolean): Edit => (day) => {
   const ids = level.items.map((item) => item.exercise);

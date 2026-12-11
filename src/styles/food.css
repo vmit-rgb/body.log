@@ -50,8 +50,11 @@
 .kbju__f {
   white-space: nowrap;
 }
-.kbju__line {
-  display: block;
+/* the day's sum in one line: kcal, a wide gap, then б | ж | в closer together; a narrow screen moves б | ж | в below */
+.food-day:has(.kbju__line) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: calc(var(--gap-section) + var(--gap-items));
 }
 .food-day .kbju__l,
 .food-meal .kbju__l {
@@ -85,8 +88,7 @@
 .food-sheet__panel h2:focus {
   outline: none;
 }
-.food-sheet .field:not(textarea),
-.food-search__field {
+.food-sheet .field:not(textarea) {
   min-height: var(--tap);
 }
 .food-time {

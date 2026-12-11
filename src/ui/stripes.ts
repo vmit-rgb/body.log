@@ -1,4 +1,4 @@
-import { EASE, MS, moving, play, whenDone } from './motion';
+import { EASE, M3, MS, moving, play, whenDone } from './motion';
 
 /*
  * Chips and tabs switch in stripes (MICROINTERACTIONS.md: «чип / таб
@@ -86,8 +86,23 @@ export function chipFill(chip: HTMLElement, on: boolean): void {
   const now = getComputedStyle(chip).color;
   const before = on ? colours().accent : getComputedStyle(document.documentElement).getPropertyValue('--on-accent').trim();
   chip.classList.add('fx-run');
-  stripeRun(chip, () => !on, () => on, 1, () => chip.classList.remove('fx-run'));
+  stripeRun(chip, () => !on, () => on, 1, () => {
+    chip.classList.remove('fx-run');
+    if (on) shrinkFill(chip);
+  });
   swapText(chip, before, now);
+}
+
+/** The stripes fill the whole chip; then its fill shrinks into the small disc in the middle. */
+function shrinkFill(chip: HTMLElement): void {
+  if (!chip.isConnected) return;
+  const disc = getComputedStyle(chip, '::before');
+  if (!disc.width.endsWith('px') || !disc.height.endsWith('px')) return;
+  const box = chip.getBoundingClientRect();
+  play(chip, [
+    { width: `${box.width}px`, height: `${box.height}px` },
+    { width: disc.width, height: disc.height },
+  ], { duration: M3.shortMs, easing: M3.emphasized, pseudoElement: '::before' });
 }
 
 /** Tabs side by side: the fill flows out of `from` and gathers in `to`. */
