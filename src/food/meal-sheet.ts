@@ -1,5 +1,5 @@
 import { formatNumber, NUMBER_ERRORS, readNumber } from '../domain/numbers';
-import { confirmDialog, keepAboveKeyboard, layer } from '../ui/dialog';
+import { confirmDialog, editText, keepAboveKeyboard, layer } from '../ui/dialog';
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { searchFieldHtml, wireSearchFields } from '../ui/search-field';
@@ -9,7 +9,7 @@ import { undo, type ToastMessage } from '../ui/toast';
 import { t } from '../i18n/lang';
 import {
   findDish, isTime, onlyNumber, itemFromDish, kcalOf, NAME_MAX, ownPortion, PORTION_NOTE_MAX, PORTIONS, portionLabel, searchDishes, tenth, totalsLine, mealTotals,
-  type Dish, type FoodItem, type FoodSettings, type Meal,
+  type Dish, type FoodItem, type FoodSettings, type Meal, type PortionNote,
 } from './food';
 import { mealPrompt, readFoodPaste } from './food-paste';
 
@@ -39,6 +39,8 @@ interface Row {
   search: boolean;
   /** What the open search holds: drawing the sheet anew keeps it. */
   query: string;
+  /** What one portion is, written here; null: as «мої страви» have it. */
+  note: string | null;
   /** Just picked from «мої страви»: the hint under the name waits for the next letter. */
   picked: boolean;
   /** «своя порція» is open (the pen beside the chips), and what its field holds. */
@@ -63,7 +65,8 @@ export interface MealSheetSpec {
 }
 
 export type MealAnswer =
-  | { readonly kind: 'save'; readonly meal: Meal; readonly dishes: readonly Dish[] }
+  | { readonly kind: 'save'; readonly meal: Meal; readonly dishes: readonly Dish[];
+      readonly notes: readonly PortionNote[] }
   | { readonly kind: 'delete' }
   | null;
 
@@ -85,6 +88,7 @@ function rowOf(item: FoodItem | null, keep: boolean): Row {
     keep,
     search: false,
     query: '',
+    note: null,
     picked: false,
     own: item !== null && !isChip(item.portion),
     ownText: item !== null && !isChip(item.portion) ? formatNumber(item.portion) : '',
@@ -163,15 +167,21 @@ function foundItems(dishes: readonly Dish[], row: Row): string {
   return found.length ? dishItems(found, row.id) : `<li class="t-2nd-regular muted">${t('нічого не знайдено')}</li>`;
 }
 
-/** What one portion of a known dish is, between the search and the portions; empty for a dish without it. */
+/** What one portion is: written in this sheet, else as «мої страви» have it; empty when nobody said. */
 function portionWhat(settings: FoodSettings, row: Row): string {
-  return findDish(settings.dishes, row.name)?.portion ?? '';
+  return row.note ?? findDish(settings.dishes, row.name)?.portion ?? '';
 }
 
+/**
+ * «1 порція = тарілка» between the search and the portions, once a name is typed; «= ?» while unknown.
+ * A tap opens the field of the settings (overlay/text-edit), as a text there does.
+ */
 const portionWhatHtml = (settings: FoodSettings, row: Row) => {
   const what = portionWhat(settings, row);
-  return `<p class="t-2nd-regular food-row__portion-what" data-portion-what="${row.id}"${what ? '' : ' hidden'}>
-    ${t('1 порція =')} <span>${esc(what)}</span></p>`;
+  return `<button type="button" class="ctl st-text t-2nd-regular food-row__portion-what${what ? '' : ' st-text--empty'}"
+    data-food="portion-note" data-row="${row.id}" data-key="portion-note|${row.id}" data-portion-what="${row.id}"
+    ${row.name.trim() ? '' : 'hidden'}>
+    ${t('1 порція =')} <span>${esc(what || '?')}</span></button>`;
 };
 
 function dishItems(dishes: readonly Dish[], row: number): string {
@@ -301,13 +311,16 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
     target?.focus({ preventScroll: true });
   }
 
-  const dirty = () => JSON.stringify({ time, rows: rows.filter((row) => !blank(row)).map((row) => itemOf(row, settings.macros)) }) !== start
-    && !(!editing && rows.every(blank));
+  const changed = () =>
+    JSON.stringify({ time, rows: rows.filter((row) => !blank(row)).map((row) => itemOf(row, settings.macros)) }) !== start;
+  const dirty = () => (changed() || rows.some((row) => row.note !== null)) && !(!editing && rows.every(blank));
 
   /** Escape and «назад» reach the sheet under the question too: one question at a time. */
   let asking = false;
+  /** The portion's field is open over the sheet: its Escape and «назад» are its own. */
+  let noting = false;
   async function leave(): Promise<void> {
-    if (asking) return;
+    if (asking || noting) return;
     if (dirty()) {
       asking = true;
       const sure = await confirmDialog({ title: t('не зберігати прийом?'), body: t('те, що вписано, пропаде.'), confirm: t('не зберігати'), cancel: t('залишитися') });
@@ -324,14 +337,23 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
     for (const row of kept) {
       const item = itemOf(row, settings.macros);
       if (!row.keep || item.name === '' || findDish(settings.dishes, item.name) || findDish(dishes, item.name)) continue;
-      dishes.push({ name: item.name, p: item.p, f: item.f, c: item.c, kcal: item.kcal, ...(item.kcalManual ? { kcalManual: true as const } : {}), portion: '' });
+      dishes.push({
+        name: item.name, p: item.p, f: item.f, c: item.c, kcal: item.kcal,
+        ...(item.kcalManual ? { kcalManual: true as const } : {}),
+        portion: row.note ?? '',
+      });
     }
-    answer({ kind: 'save', meal, dishes });
+    // a portion written for a dish of «мої страви» changes it there too (Olesia, 2026-12-11)
+    const notes = kept.flatMap((row) => {
+      const dish = row.note === null ? undefined : findDish(settings.dishes, row.name);
+      return dish && dish.portion !== row.note ? [{ name: dish.name, portion: row.note! }] : [];
+    });
+    answer({ kind: 'save', meal, dishes, notes });
   }
 
   function fill(row: Row, dish: Dish): void {
     const item = itemFromDish(dish);
-    Object.assign(row, { name: item.name, p: show(item.p), f: show(item.f), c: show(item.c), kcal: item.kcalManual ? show(item.kcal) : '', manual: item.kcalManual === true, ai: false, keep: false, search: false, query: '', picked: true });
+    Object.assign(row, { name: item.name, p: show(item.p), f: show(item.f), c: show(item.c), kcal: item.kcalManual ? show(item.kcal) : '', manual: item.kcalManual === true, ai: false, keep: false, search: false, query: '', note: null, picked: true });
   }
 
   /**
@@ -355,6 +377,17 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         draw(`name|${row.id}`);
       }),
     });
+  }
+
+  /** The field of the settings over the sheet; what is written stays with this row until «зберегти». */
+  async function writeNote(row: Row): Promise<void> {
+    noting = true;
+    const label = t('що таке одна порція? напр. тарілка або 100 г');
+    const written = await editText({ label, value: portionWhat(settings, row), maxLength: PORTION_NOTE_MAX });
+    noting = false;
+    if (written === null || !root.isConnected) return;
+    row.note = written;
+    draw(`portion-note|${row.id}`);
   }
 
   /** Copies the request; the toast says how it went (4 s), the section follows. */
@@ -425,8 +458,10 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       panel.querySelector<HTMLElement>(`[data-suggest="${row.id}"]`)!.innerHTML = suggestions(settings, row);
       const portion = panel.querySelector<HTMLElement>(`[data-portion-what="${row.id}"]`);
       if (portion) {
-        portion.hidden = portionWhat(settings, row) === '';
-        portion.lastElementChild!.textContent = portionWhat(settings, row);
+        const what = portionWhat(settings, row);
+        portion.hidden = row.name.trim() === '';
+        portion.classList.toggle('st-text--empty', what === '');
+        portion.lastElementChild!.textContent = what || '?';
       }
     } else if (what === 'num') {
       row[target.dataset.f as 'p' | 'f' | 'c'] = target.value;
@@ -488,6 +523,9 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         if (!isChip(row.portion)) row.portion = 1;
         row.ownText = '';
         return draw(`portion-own|${row.id}`);
+      case 'portion-note':
+        if (row) void writeNote(row);
+        return;
       case 'find':
         // closing the search empties it; anything else that draws the sheet keeps it
         if (row) Object.assign(row, { search: !row.search, query: '' });

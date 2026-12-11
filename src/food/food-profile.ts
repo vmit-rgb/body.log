@@ -1,5 +1,8 @@
 import type { JsonObject } from '../domain/diary';
-import { FOOD_NUMBERS, mergeDishes, readFoodSettings, writeDish, type Dish, type FoodNumber, type FoodSettings } from './food';
+import {
+  FOOD_NUMBERS, mergeDishes, readFoodSettings, sameName, writeDish,
+  type Dish, type FoodNumber, type FoodSettings, type PortionNote,
+} from './food';
 
 /*
  * «їжа» in the stored settings (`profile.food`, FOOD-SECTION.md «Дані»).
@@ -34,8 +37,15 @@ export function withFood(profile: JsonObject, patch: FoodPatch): JsonObject {
 }
 
 /** The dishes ticked in the sheet join «мої страви»; one with a name already there stays as it was. */
-export function withDishes(profile: JsonObject, dishes: readonly Dish[]): JsonObject {
-  return withFood(profile, { dishes: mergeDishes(readFoodSettings(profile.food).dishes, dishes, false) });
+export function withDishes(
+  profile: JsonObject, dishes: readonly Dish[], notes: readonly PortionNote[] = [],
+): JsonObject {
+  const merged = mergeDishes(readFoodSettings(profile.food).dishes, dishes, false);
+  const noted = merged.map((dish) => {
+    const note = notes.find((n) => sameName(n.name, dish.name));
+    return note ? { ...dish, portion: note.portion } : dish;
+  });
+  return withFood(profile, { dishes: noted });
 }
 
 /** One guide line; an emptied kcal field counts again from the other three. */

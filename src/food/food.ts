@@ -283,6 +283,12 @@ export const sameName = (a: string, b: string) => key(a) === key(b);
 
 export const findDish = (dishes: readonly Dish[], name: string) => dishes.find((dish) => sameName(dish.name, name));
 
+/** What one portion of a dish is, written in the meal sheet: «мої страви» take it for the dish of that name. */
+export interface PortionNote {
+  readonly name: string;
+  readonly portion: string;
+}
+
 /** Dishes whose name holds the query, the ones starting with it first; all of them for an empty query. */
 export function searchDishes(dishes: readonly Dish[], query: string, limit = Infinity): Dish[] {
   const q = key(query);

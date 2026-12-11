@@ -112,6 +112,12 @@ describe('the settings of «їжа»', () => {
     const again = withDishes(profile, [{ ...tea, name: 'чай', p: 5 }, { ...tea, name: 'кава' }]);
     expect(readFoodSettings(again.food).dishes.map((d) => [d.name, d.p])).toEqual([['Чай', 0], ['кава', 0]]);
   });
+  it('take a portion written in the meal sheet for a dish already there, whatever the case', () => {
+    const tea: Dish = { name: 'Чай', p: 0, f: 0, c: 0, kcal: 0, portion: '' };
+    const profile = withDishes({}, [tea]);
+    const again = withDishes(profile, [], [{ name: 'чай', portion: 'чашка' }, { name: 'кава', portion: 'горнятко' }]);
+    expect(readFoodSettings(again.food).dishes.map((d) => [d.name, d.portion])).toEqual([['Чай', 'чашка']]);
+  });
 
   it('reach the AI only as switches: no dishes, guides or cards (Olesia, 2026-11-23)', () => {
     const profile = withFood(withRef({ a: 1 }, 'p', 90), { enabled: true, macros: false, dishes: [{ name: 'чай', p: 0, f: 0, c: 0, kcal: 0, portion: '' }] });

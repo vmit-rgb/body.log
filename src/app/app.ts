@@ -216,10 +216,10 @@ export function startApp(env: AppEnv): void {
       toast: (message) => toast.show(message),
       food: {
         copy: env.copyText,
-        keepDishes(dishes) {
+        keepDishes(dishes, notes) {
           // the day's typing first, then the settings with the new dishes; the meal is written on top of both
           log.saveNow();
-          const next = { ...shown, profile: withDishes(shown.profile, dishes) };
+          const next = { ...shown, profile: withDishes(shown.profile, dishes, notes) };
           if (persist(next)) shown = next;
         },
       },

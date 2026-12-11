@@ -178,7 +178,59 @@ describe('the section «їжа»', () => {
     expect(plain(what().textContent).trim()).toBe('1 порція = тарілка');
     expect(what().nextElementSibling!.classList.contains('food-portions')).toBe(true);
     type(inSheet('[data-food="name"]'), 'гречка з грибами');
+    expect(plain(what().textContent).trim()).toBe('1 порція = ?');
+    expect(what().classList.contains('st-text--empty')).toBe(true);
+    type(inSheet('[data-food="name"]'), '');
     expect(what().hidden).toBe(true);
+  });
+
+  async function writePortion(text: string): Promise<void> {
+    inSheet('[data-portion-what]').click();
+    await settle();
+    const field = document.querySelector<HTMLTextAreaElement>('.text-edit__input')!;
+    expect(document.activeElement).toBe(field);
+    field.value = text;
+    document.querySelector<HTMLElement>('.text-edit [data-answer="done"]')!.click();
+    await settle();
+  }
+
+  it('a new dish: a tap on «1 порція = ?» opens the field of the settings; the dish is kept with it', async () => {
+    start(withFoodOn());
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    type(inSheet('[data-food="name"]'), 'рагу');
+    await writePortion('тарілка');
+    expect(document.querySelector('.text-edit')).toBeNull();
+    expect(plain(inSheet('[data-portion-what]').textContent).trim()).toBe('1 порція = тарілка');
+    expect(document.activeElement).toBe(inSheet('[data-portion-what]'));
+    await save();
+    expect(readFoodSettings(stored().profile.food).dishes.find((d) => d.name === 'рагу')!.portion).toBe('тарілка');
+  });
+
+  it('Escape closes only the portion\'s field; the sheet stays as it was', async () => {
+    start(withFoodOn());
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    type(inSheet('[data-food="name"]'), 'рагу');
+    inSheet('[data-portion-what]').click();
+    await settle();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    expect(document.querySelector('.text-edit')).toBeNull();
+    expect(document.querySelector('.confirm, [role="alertdialog"]')).toBeNull();
+    expect(inSheet<HTMLInputElement>('[data-food="name"]').value).toBe('рагу');
+    expect(plain(inSheet('[data-portion-what]').textContent).trim()).toBe('1 порція = ?');
+  });
+
+  it('a dish of «мої страви»: its portion written here changes it there too (Olesia, 2026-12-11)', async () => {
+    start(withFoodOn({ dishes: [{ name: 'гречка', p: 6, f: 2, c: 30, kcal: 162, portion: 'тарілка' }] }));
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    type(inSheet('[data-food="name"]'), 'Гречка');
+    await writePortion('миска, 200 г');
+    await save();
+    expect(readFoodSettings(stored().profile.food).dishes[0])
+      .toMatchObject({ name: 'гречка', portion: 'миска, 200 г' });
   });
 
   it('the search looks as the one of the notes and keeps its text when the sheet is drawn anew', async () => {
