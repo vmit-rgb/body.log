@@ -6,6 +6,7 @@ import type { DayKey } from '../domain/dates';
 import type { Diary } from '../domain/diary';
 import { diaryStore } from '../storage/store';
 import { fakeAnimate } from '../ui/test-animate';
+import { EFFECTS, SPATIAL } from '../ui/motion';
 import { mountToast } from '../ui/toast';
 
 /*
@@ -113,11 +114,11 @@ afterEach(() => {
 });
 
 describe('another day (arrows, swipe, calendar)', () => {
-  it('brings the earlier day in from the left, 32 px in 360 ms', () => {
+  it('brings the earlier day in from the left, 32 px on the default spatial spring', () => {
     byLabel('попередній день').click();
     const [run] = runs('.home__sections');
     expect(run!.keyframes).toEqual([{ opacity: 0, transform: 'translateX(-32px)' }, { opacity: 1, transform: 'none' }]);
-    expect(run!.options.duration).toBe(360);
+    expect(run!.options.duration).toBe(SPATIAL.default.duration);
     expect(runs('.hero')[0]!.keyframes[0]).toMatchObject({ transform: 'translateX(-32px)' });
     const [calendar] = runs('.home > .cal-block');
     expect(calendar!.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
@@ -136,7 +137,7 @@ describe('another day (arrows, swipe, calendar)', () => {
     const date = $('.date-nav__date span[aria-hidden="true"]');
     expect(date.textContent).not.toBe('вт 10.11');
     expect($('.date-nav__date .visually-hidden').textContent).toBe('вівторок, 10.11.2026');
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     expect(date.textContent).toBe('вт 10.11');
   });
 
@@ -145,7 +146,7 @@ describe('another day (arrows, swipe, calendar)', () => {
     const [run] = runs('.home .cal-day--shown');
     expect(run!.keyframes.map((k) => k.transform)).toEqual(['scale(.6)', 'scale(1.15)', 'scale(1)']);
     expect(run!.keyframes.map((k) => k.opacity)).toEqual([0.3, 1, undefined]);
-    expect(run!.options.duration).toBe(420);
+    expect(run!.options.duration).toBe(SPATIAL.fast.duration);
   });
 
   it('comes from the side of the day chosen in the calendar', () => {
@@ -171,15 +172,15 @@ describe('another month in the calendar', () => {
   const cells = () => [...block().querySelectorAll('.cal__grid > *')];
   const month = () => block().querySelector('.cal__month')!;
 
-  it('pulls the cells into a heap in 120 ms, then the new month flies apart in 240 ms', () => {
+  it('pulls the cells into a heap fast, then the new month flies apart', () => {
     const old = cells();
     $<HTMLButtonElement>('.home [data-cal="month"][data-by="-1"]').click();
-    expect(fake.on(old[0]!)[0]!.options).toMatchObject({ duration: 120, fill: 'forwards' });
+    expect(fake.on(old[0]!)[0]!.options).toMatchObject({ duration: SPATIAL.fast.duration, fill: 'forwards' });
     expect(month().textContent).toBe('листопад');
     fake.on(old.at(-1)!)[0]!.finish();
     expect(month().textContent).not.toBe('листопад');
-    expect(fake.on(cells()[0]!)[0]!.options.duration).toBe(240);
-    vi.advanceTimersByTime(240);
+    expect(fake.on(cells()[0]!)[0]!.options.duration).toBe(SPATIAL.fast.duration);
+    vi.advanceTimersByTime(SPATIAL.default.duration);
     expect(month().textContent).toBe('жовтень');
   });
 
@@ -216,7 +217,7 @@ describe('another month in the calendar', () => {
     $<HTMLButtonElement>('.home [data-cal="month"][data-by="-1"]').click();
     $<HTMLButtonElement>('.home [data-cal="month"][data-by="-1"]').click();
     fake.finishAll();
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(SPATIAL.default.duration);
     expect(month().textContent).toBe('вересень');
   });
 });
@@ -225,11 +226,11 @@ describe('the calendar sheet from the date', () => {
   const date = () => $<HTMLButtonElement>('.date-nav__date');
   const sheet = () => host.querySelector<HTMLElement>('.cal-sheet');
 
-  it('opens out of the date in 360 ms, with the scrim fading in and the days coming together', () => {
+  it('opens out of the date on the default spatial spring, with the scrim fading in and the days coming together', () => {
     date().click();
     const [open] = fake.on(sheet()!.querySelector('.cal-sheet__panel'));
     expect(open!.keyframes[0]!.clipPath).toMatch(/^circle\(0px at /);
-    expect(open!.options.duration).toBe(360);
+    expect(open!.options.duration).toBe(SPATIAL.default.duration);
     expect(fake.on(sheet()!.querySelector('.cal-sheet__scrim'))[0]!.keyframes[0]).toMatchObject({ opacity: 0 });
     expect(fake.on(sheet()!.querySelector('.cal__grid .cal-day'))).toHaveLength(1);
   });
@@ -248,13 +249,13 @@ describe('the calendar sheet from the date', () => {
     expect(sheet()!.querySelector<HTMLElement>('.cal__month')!.dataset.busy).toBeUndefined();
   });
 
-  it('closes back into the date in 240 ms and only then leaves the screen', () => {
+  it('closes back into the date fast and only then leaves the screen', () => {
     date().click();
     $('.cal-sheet__scrim').click();
     expect(date().getAttribute('aria-expanded')).toBe('false');
     const close = fake.on(sheet()!.querySelector('.cal-sheet__panel')).at(-1)!;
     expect(close.keyframes.at(-1)!.clipPath).toMatch(/^circle\(0px at /);
-    expect(close.options.duration).toBe(240);
+    expect(close.options.duration).toBe(SPATIAL.fast.duration);
     expect(fake.on(sheet()!.querySelector('.cal-sheet__scrim')).at(-1)!.keyframes).toEqual([{ opacity: 1 }, { opacity: 0 }]);
     close.finish();
     expect(sheet()).toBeNull();
@@ -280,13 +281,13 @@ describe('rewards: a warm-up level done, a day counted', () => {
   const tick = (exercise: string) => $<HTMLInputElement>(`[data-input="tick"][data-ex="${exercise}"]`).click();
   const levelPanel = () => document.getElementById($('.sub .accordion--group').getAttribute('aria-controls')!);
 
-  it('strikes the level through in 720 ms, folds it and buzzes 30 ms', () => {
+  it('strikes the level through slowly, folds it and buzzes 30 ms', () => {
     tick('a');
     expect(vibrated).toEqual([]);
     tick('t');
     const [strike] = runs('.sub .accordion__title .fx-strk');
     expect(strike!.keyframes[0]).toMatchObject({ backgroundSize: '0% 2px' });
-    expect(strike!.options.duration).toBe(720);
+    expect(strike!.options.duration).toBe(SPATIAL.slow.duration);
     expect(vibrated[0]).toBe(30);
     expect(fake.on(levelPanel()).some((run) => run.keyframes.at(-1)?.height === '0px')).toBe(true);
     fake.finishAll();
@@ -299,22 +300,22 @@ describe('rewards: a warm-up level done, a day counted', () => {
     tick('a');
     tick('t');
     expect(vibrated).toEqual([30]);
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(vibrated).toEqual([30, [40, 180, 40]]);
-    const goal = runs('.bar__goal').find((run) => run.options.duration === 1200);
+    const goal = runs('.bar__goal').find((run) => run.options.duration === SPATIAL.slow.duration);
     expect(goal!.keyframes.map((k) => k.transform)).toContain('scale(1.12)');
     expect($('.bar__goal .visually-hidden').textContent).toBe('цей тиждень: 1 з 3 днів');
-    const around = runs('.home .cal-day--shown').find((run) => run.options.duration === 1200);
+    const around = runs('.home .cal-day--shown').find((run) => run.options.duration === SPATIAL.slow.duration);
     expect(around!.keyframes.map((k) => k.boxShadow)).toEqual([
       '0 0 0 0 rgb(185 179 189 / 0)', '0 0 14px 8px rgb(185 179 189 / 0.55)', '0 0 26px 18px rgb(185 179 189 / 0)',
     ]);
     const glow = document.querySelector('.fx-barglow');
     expect(glow!.getAttribute('aria-hidden')).toBe('true');
-    expect(fake.on(glow)[0]!.options.duration).toBe(1200);
+    expect(fake.on(glow)[0]!.options.duration).toBe(SPATIAL.slow.duration);
     expect(fake.on(glow)[0]!.keyframes.map((k) => k.opacity)).toEqual([0, 1, 0]);
     fake.on(glow)[0]!.finish();
     expect(document.querySelector('.fx-barglow')).toBeNull();
-    vi.advanceTimersByTime(1200);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect($('.bar__goal').textContent).toBe('цей тиждень: 1 з 3 днів');
   });
 
@@ -322,7 +323,7 @@ describe('rewards: a warm-up level done, a day counted', () => {
     layout();
     tick('a');
     tick('t');
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(document.querySelector<HTMLElement>('.fx-barglow')!.style.bottom).toBe('90px');
   });
 
@@ -330,8 +331,8 @@ describe('rewards: a warm-up level done, a day counted', () => {
     document.documentElement.style.setProperty('--accent-rgb', '12 34 56');
     tick('a');
     tick('t');
-    vi.advanceTimersByTime(720);
-    const around = runs('.home .cal-day--shown').find((run) => run.options.duration === 1200);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
+    const around = runs('.home .cal-day--shown').find((run) => run.options.duration === SPATIAL.slow.duration);
     expect(around!.keyframes[1]!.boxShadow).toBe('0 0 14px 8px rgb(12 34 56 / 0.55)');
     document.documentElement.style.removeProperty('--accent-rgb');
   });
@@ -340,7 +341,7 @@ describe('rewards: a warm-up level done, a day counted', () => {
     start({}, { ...profile, accessibility: { noVibration: true } });
     tick('a');
     tick('t');
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(vibrated).toEqual([]);
     expect(runs('.sub .accordion__title .fx-strk')).toHaveLength(1);
     expect(document.querySelector('.fx-barglow')).not.toBeNull();
@@ -350,7 +351,7 @@ describe('rewards: a warm-up level done, a day counted', () => {
     document.documentElement.setAttribute('data-no-motion', '');
     tick('a');
     tick('t');
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(vibrated).toEqual([30, [40, 180, 40]]);
     expect(fake.played).toEqual([]);
     expect(document.querySelector('.fx-barglow')).toBeNull();
@@ -359,10 +360,10 @@ describe('rewards: a warm-up level done, a day counted', () => {
   it('gives nothing for taking a tick away', () => {
     tick('a');
     tick('t');
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     fake.played.length = 0;
     tick('t');
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(vibrated).toHaveLength(2);
     expect(host.querySelector('.fx-strk')).toBeNull();
   });
@@ -371,7 +372,7 @@ describe('rewards: a warm-up level done, a day counted', () => {
 describe('rows: added, removed, brought back', () => {
   const pick = () => byText('тренування А').click();
   const lastRow = (selector: string) => [...host.querySelectorAll(`${selector} .sets > .set-row`)].at(-1)!;
-  const cameFromLeft = (row: Element) => fake.on(row).some((run) => run.options.duration === 360
+  const cameFromLeft = (row: Element) => fake.on(row).some((run) => run.options.duration === SPATIAL.default.duration
     && JSON.stringify(run.keyframes) === JSON.stringify([{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }]));
   const typeIn = (field: HTMLInputElement, value: string) => {
     field.value = value;
@@ -391,7 +392,7 @@ describe('rows: added, removed, brought back', () => {
     expect(cameFromLeft(lastRow('.sw-block'))).toBe(true);
   });
 
-  it('sends a removed set out to the right with a fade in 240 ms, and it leaves the page', () => {
+  it('sends a removed set out to the right with a fade fast, and it leaves the page', () => {
     pick();
     byLabel('видалити підхід 2').click();
     byLabel('точно видалити підхід 2').click();
@@ -403,7 +404,7 @@ describe('rows: added, removed, brought back', () => {
     expect(ghost.querySelectorAll('input')).toHaveLength(2);
     const [out] = fake.on(ghost);
     expect(out!.keyframes).toEqual([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(28px)' }]);
-    expect(out!.options.duration).toBe(240);
+    expect(out!.options.duration).toBe(SPATIAL.fast.duration);
     out!.finish();
     expect(document.querySelector('.fx-ghost')).toBeNull();
   });
@@ -413,7 +414,7 @@ describe('rows: added, removed, brought back', () => {
     byLabel('видалити підхід 2').click();
     byLabel('точно видалити підхід 2').click();
     document.querySelector<HTMLButtonElement>('.toast:not([hidden]) .toast__action')!.click();
-    expect(fake.on(lastRow('.wo-ex')).some((run) => run.keyframes[0]?.transform === 'scale(.94)' && run.options.easing === 'cubic-bezier(.34,1.56,.64,1)')).toBe(true);
+    expect(fake.on(lastRow('.wo-ex')).some((run) => run.keyframes[0]?.transform === 'scale(.94)' && run.options.easing === SPATIAL.default.easing)).toBe(true);
     expect(fake.on(host.querySelector('.wo-ex .sets > .set-row')).some((run) => run.keyframes[0]?.transform === 'scale(.94)')).toBe(false);
   });
 
@@ -466,7 +467,7 @@ describe('the stopwatch', () => {
     expect(button().dataset.g).toBe('>');
     // a first start has no old digits to dissolve
     expect(time().dataset.busy).toBeUndefined();
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     expect(button().dataset.g).toBeUndefined();
   });
 
@@ -475,11 +476,11 @@ describe('the stopwatch', () => {
     button().click();
     // F-05: the count starts 3 s after ▶
     now.mockReturnValue(35_400);
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     button().click();
     expect(button().dataset.g).toBe('#');
     expect(time().textContent).not.toBe('00.31.00');
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     expect(time().textContent).toBe('00.31.00');
     now.mockRestore();
   });
@@ -489,11 +490,11 @@ describe('the stopwatch', () => {
     button().click();
     now.mockReturnValue(32_400);
     button().click();
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     button().click();
     button().click();
     expect(time().dataset.busy).toBeDefined();
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     expect(time().dataset.busy).toBeUndefined();
     vi.advanceTimersByTime(50);
     // F-05: «3 | 2 | 1» comes first, then the count from zero
@@ -510,7 +511,7 @@ describe('the stopwatch', () => {
     byLabel('точно скинути таймер до нуля').click();
     expect(document.querySelector('.fx-ghost')).toBeNull();
     expect(time().dataset.busy).toBeDefined();
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     expect(time().textContent).toBe('00.00.00');
     now.mockRestore();
   });
@@ -528,7 +529,7 @@ describe('the slider', () => {
     byText('зберегти').click();
     expect(slider().classList.contains('fx-lock')).toBe(true);
     expect($('.tracker__value').dataset.busy).toBeDefined();
-    vi.advanceTimersByTime(420);
+    vi.advanceTimersByTime(SPATIAL.default.duration);
     expect(slider().classList.contains('fx-lock')).toBe(false);
     expect($('.tracker__value').textContent).toBe('6/10');
   });
@@ -538,7 +539,7 @@ describe('the slider', () => {
     byText('зберегти').click();
     byText('скинути').click();
     expect(slider().classList.contains('fx-unlock')).toBe(true);
-    vi.advanceTimersByTime(420);
+    vi.advanceTimersByTime(SPATIAL.default.duration);
     expect(slider().classList.contains('fx-unlock')).toBe(false);
   });
 

@@ -1,4 +1,4 @@
-import { circleOver, EASE, middleOf, MS, STAGGER_MS, moving, play, whenDone } from '../ui/motion';
+import { circleOver, middleOf, moving, play, SPATIAL, STAGGER_MS, whenDone } from '../ui/motion';
 
 /*
  * The menu opens from ≡: a circle grows from the button, the blocks fly to
@@ -42,10 +42,10 @@ export function menuIn(host: HTMLElement): void {
   if (!menu || !moving()) return;
   const at = buttonMiddle(host);
   const { from, to } = circle(menu, at);
-  play(menu, [{ clipPath: from }, { clipPath: to }], { duration: MS.m, easing: EASE.out });
+  play(menu, [{ clipPath: from }, { clipPath: to }], SPATIAL.slow);
   blocks(menu).forEach((block, i) => {
     play(block, [{ opacity: 0, transform: atButton(block, i, at) }, { opacity: 1, transform: 'none' }], {
-      duration: MS.m, delay: i * STAGGER_MS, easing: EASE.spring, fill: 'backwards',
+      ...SPATIAL.default, delay: i * STAGGER_MS, fill: 'backwards',
     });
   });
 }
@@ -59,8 +59,8 @@ export function menuOut(host: HTMLElement, done: () => void): void {
   const at = buttonMiddle(host);
   const { from, to } = circle(menu, at);
   blocks(menu).forEach((block, i) => {
-    play(block, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: atButton(block, i, at) }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
+    play(block, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: atButton(block, i, at) }], { ...SPATIAL.fast, fill: 'forwards' });
   });
-  const fold = play(menu, [{ clipPath: to }, { clipPath: from }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
+  const fold = play(menu, [{ clipPath: to }, { clipPath: from }], { ...SPATIAL.default, fill: 'forwards' });
   whenDone(fold, done);
 }

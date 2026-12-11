@@ -1,4 +1,4 @@
-import { EASE, glyphs, MS, play, pop } from './motion';
+import { glyphs, play, pop, SPATIAL } from './motion';
 import { chipFill, tabFlow } from './stripes';
 
 /*
@@ -93,7 +93,7 @@ function onDays(doc: Document, event: Event): void {
   if (!control) return;
   afterHandlers(doc, control, (twin) => {
     const mark = twin.closest('.st-days')?.querySelector('.st-days__ticks .on');
-    play(mark, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }], { duration: MS.s, easing: EASE.spring });
+    play(mark, [{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }], SPATIAL.fast);
   });
 }
 

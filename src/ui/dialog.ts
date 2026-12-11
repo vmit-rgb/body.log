@@ -1,6 +1,6 @@
 import { closesOnBack } from './back';
 import { esc } from './html';
-import { EASE, MS, play, whenDone } from './motion';
+import { EFFECTS, play, SPATIAL, whenDone } from './motion';
 import { t } from '../i18n/lang';
 
 /*
@@ -60,7 +60,7 @@ export function layer(markup: string, cancel: () => void): { root: HTMLElement; 
     dissolve() {
       root.inert = true;
       letGo();
-      whenDone(play(root, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.s, easing: EASE.in, fill: 'forwards' }), () => root.remove());
+      whenDone(play(root, [{ opacity: 1 }, { opacity: 0 }], { ...EFFECTS.fast, fill: 'forwards' }), () => root.remove());
     },
   };
 }
@@ -82,8 +82,8 @@ export function confirmDialog(spec: ConfirmSpec): Promise<ConfirmAnswer> {
     </div>`, () => answer('cancel'));
   root.querySelector<HTMLElement>('[data-answer="cancel"].btn')!.focus();
   // comes up from below, the scrim darkens with it
-  play(root.querySelector('.dialog__panel'), [{ opacity: 0, transform: 'translateY(32px)' }, { opacity: 1, transform: 'none' }], { duration: MS.m, easing: EASE.out });
-  play(root.querySelector('.dialog__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
+  play(root.querySelector('.dialog__panel'), [{ opacity: 0, transform: 'translateY(32px)' }, { opacity: 1, transform: 'none' }], SPATIAL.default);
+  play(root.querySelector('.dialog__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
   return new Promise((resolve) => {
     let answered = false;
     answer = (value: ConfirmAnswer) => {
@@ -123,8 +123,8 @@ export function pickFromList(spec: ListSpec): Promise<number | null> {
       </div>
     </div>`, () => answer(null));
   (root.querySelector<HTMLElement>('[aria-current="true"]') ?? root.querySelector<HTMLElement>('[data-pick="0"]'))?.focus();
-  play(root.querySelector('.list-sheet__panel'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
-  play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
+  play(root.querySelector('.list-sheet__panel'), [{ transform: 'translateY(100%)' }, { transform: 'none' }], SPATIAL.default);
+  play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
   return new Promise((resolve) => {
     let answered = false;
     answer = (value) => {
@@ -197,7 +197,7 @@ export function editText(spec: TextEditSpec): Promise<string | null> {
   play(root, [
     { opacity: 0, filter: 'brightness(.3)', clipPath: 'inset(30% 0 30% 0)' },
     { opacity: 1, filter: 'brightness(1)', clipPath: 'inset(0 0 0 0)' },
-  ], { duration: MS.l, easing: EASE.out });
+  ], SPATIAL.slow);
   // a textarea, so a long phrase wraps instead of running off the screen; Enter still means «готово»
   const input = root.querySelector<HTMLTextAreaElement>('.text-edit__input')!;
   const unfit = fitToVisible(root);

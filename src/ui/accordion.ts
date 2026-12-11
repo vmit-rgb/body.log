@@ -1,5 +1,5 @@
 import { iconSvg } from './icons';
-import { EASE, glyphs, M3, moving, MS, play, stagger, whenDone } from './motion';
+import { EFFECTS, glyphs, moving, play, SPATIAL, stagger, whenDone } from './motion';
 
 const TRIGGER = 'button.accordion[aria-controls]';
 /** «як робити» and other small ones drop in instead of growing. */
@@ -30,7 +30,7 @@ function glint(trigger: HTMLElement, panel: HTMLElement): void {
   light.setAttribute('aria-hidden', 'true');
   host.classList.add('fx-glint-host');
   host.append(light);
-  const run = play(light, [{ transform: 'translateY(0)', opacity: 0.9 }, { transform: `translateY(${top}px)`, opacity: 1, offset: 0.12 }, { transform: `translateY(${bottom}px)`, opacity: 0 }], { duration: MS.m, easing: EASE.out });
+  const run = play(light, [{ transform: 'translateY(0)', opacity: 0.9 }, { transform: `translateY(${top}px)`, opacity: 1, offset: 0.12 }, { transform: `translateY(${bottom}px)`, opacity: 0 }], SPATIAL.default);
   whenDone(run, () => {
     light.remove();
     if (!host.querySelector('.fx-glint')) host.classList.remove('fx-glint-host');
@@ -58,12 +58,12 @@ export function foldFrames(panel: HTMLElement): { readonly full: Keyframe; reado
 
 function open(trigger: HTMLButtonElement, panel: HTMLElement): void {
   if (trigger.matches(SMALL)) {
-    play(panel, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: MS.s, easing: EASE.out });
+    play(panel, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], SPATIAL.default);
     return;
   }
   panel.style.overflow = 'hidden';
   const { full, folded } = foldFrames(panel);
-  const grow = play(panel, [folded, full], { duration: MS.m, easing: EASE.out });
+  const grow = play(panel, [folded, full], SPATIAL.default);
   whenDone(grow, () => panel.style.removeProperty('overflow'));
   stagger(panel);
   glint(trigger, panel);
@@ -85,18 +85,18 @@ function keepTitleInSight(trigger: HTMLElement): void {
 
 /**
  * Closing, by Material 3 (Olesia, 2026-11-29): the rows fade out together
- * (100 ms, standard accelerate), the body folds up under its title at once
- * (300 ms, emphasized); the panel hides only at the end.
+ * (fast effects), the body folds up under its title at once
+ * (default spatial); the panel hides only at the end.
  */
 function close(trigger: HTMLButtonElement, panel: HTMLElement): void {
   keepTitleInSight(trigger);
   const rows = [...panel.children].slice(0, 12);
-  const leaving = rows.map((row) => play(row, [{ opacity: 1 }, { opacity: 0 }], { duration: M3.fadeMs, easing: M3.accelerate, fill: 'forwards' }));
+  const leaving = rows.map((row) => play(row, [{ opacity: 1 }, { opacity: 0 }], { ...EFFECTS.fast, fill: 'forwards' }));
   panel.style.overflow = 'hidden';
   const { full, folded } = foldFrames(panel);
   const fold = trigger.matches(SMALL)
-    ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { duration: M3.fadeMs, easing: M3.accelerate, fill: 'forwards' })
-    : play(panel, [full, folded], { duration: M3.resizeMs, easing: M3.emphasized, fill: 'forwards' });
+    ? play(panel, [{ opacity: 1 }, { opacity: 0 }], { ...EFFECTS.fast, fill: 'forwards' })
+    : play(panel, [full, folded], { ...SPATIAL.default, fill: 'forwards' });
   whenDone(fold, () => {
     panel.style.removeProperty('overflow');
     leaving.forEach((run) => run?.cancel());
@@ -140,7 +140,7 @@ export function foldShut(trigger: HTMLButtonElement): void {
   for (let next = panel.nextElementSibling; next instanceof HTMLElement; next = next.nextElementSibling) {
     const below = next;
     const { full, folded } = foldFrames(below);
-    const grow = play(below, [folded, full], { duration: M3.resizeMs, easing: M3.emphasized });
+    const grow = play(below, [folded, full], SPATIAL.default);
     below.style.overflow = 'hidden';
     whenDone(grow, () => below.style.removeProperty('overflow'));
   }

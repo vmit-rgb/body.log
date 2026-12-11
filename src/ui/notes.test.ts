@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_HEIGHT, wireNotes } from './notes';
 import { fakeAnimate } from './test-animate';
+import { EFFECTS, SPATIAL } from './motion';
 
 /*
  * The note and the text fields (MICROINTERACTIONS.md, «нотатка й поля в
@@ -43,7 +44,7 @@ describe('«зберігається, поки пишеш»', () => {
     vi.useFakeTimers();
     typing();
     expect(hint().dataset.busy).toBe('');
-    vi.advanceTimersByTime(240);
+    vi.advanceTimersByTime(EFFECTS.slow.duration);
     expect(hint().dataset.busy).toBeUndefined();
     expect(hint().textContent).toBe('зберігається, поки пишеш');
     vi.advanceTimersByTime(1000);
@@ -81,7 +82,7 @@ describe('stretching by the corner grip', () => {
     expect(area().style.height).toBe('290px');
     expect(grip().classList.contains('field-grip--on')).toBe(false);
     const settle = fake.on(area()).find((run) => run.keyframes.at(-1)?.height === '290px');
-    expect(settle?.options).toMatchObject({ duration: 360, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    expect(settle?.options).toMatchObject(SPATIAL.default);
   });
 
   it('past 2/3 of the screen it stretches only a little, like dough, and goes back to 2/3', () => {

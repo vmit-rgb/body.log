@@ -3,7 +3,7 @@ import { plural } from '../domain/numbers';
 import { layer } from '../ui/dialog';
 import { esc } from '../ui/html';
 import { iconSvg } from '../ui/icons';
-import { EASE, MS, play } from '../ui/motion';
+import { EFFECTS, play, SPATIAL } from '../ui/motion';
 import { t } from '../i18n/lang';
 
 /*
@@ -81,8 +81,8 @@ export function openFilter(spec: FilterSpec): Promise<HistoryFilter | null> {
   recount();
   (boxes[0] ?? root.querySelector<HTMLElement>('[data-filter="close"].ctl'))?.focus();
   // comes in from the right edge; with «зменшити рух» it is just there
-  play(root.querySelector('.filter-sheet__panel'), [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
-  play(root.querySelector('.filter-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
+  play(root.querySelector('.filter-sheet__panel'), [{ transform: 'translateX(100%)' }, { transform: 'none' }], SPATIAL.default);
+  play(root.querySelector('.filter-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
   return new Promise((resolve) => {
     let answered = false;
     answer = (value) => {

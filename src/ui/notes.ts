@@ -1,4 +1,4 @@
-import { decode, EASE, moving, MS, play } from './motion';
+import { decode, EFFECTS, moving, play, SPATIAL } from './motion';
 
 /*
  * The note and the other text fields with the corner grip (MICROINTERACTIONS.md,
@@ -38,7 +38,7 @@ function onTyping(event: Event): void {
   if (!(hint instanceof HTMLElement) || !hint.hasAttribute('data-saving') || !moving()) return;
   if (Date.now() - savingShown < SAVING_EVERY_MS) return;
   savingShown = Date.now();
-  decode(hint, MS.s);
+  decode(hint, EFFECTS.slow.duration);
 }
 
 interface Pull {
@@ -66,7 +66,7 @@ function endPull(pull: Pull): void {
   const final = Math.round(clamp(now));
   pull.field.style.height = `${final}px`;
   if (pull.field.dataset.key) heights.set(pull.field.dataset.key, final);
-  play(pull.field, [{ height: `${Math.round(now)}px` }, { height: `${final}px` }], { duration: MS.m, easing: EASE.spring });
+  play(pull.field, [{ height: `${Math.round(now)}px` }, { height: `${final}px` }], SPATIAL.default);
 }
 
 /** A field drawn anew gets back the height it had on the same day. */

@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wireTapMotion } from './taps';
 import { fakeAnimate } from './test-animate';
+import { SPATIAL } from './motion';
 
 /*
  * Chips and tabs switch in stripes (MICROINTERACTIONS.md: «чип / таб
  * увімкнено», «таби експорту»; Figma tabs/segmented 179:3188): the fill
  * breaks into vertical stripes, thins out and gathers into the new state,
- * 360 ms; the text colour changes halfway.
+ * in the fast spatial time; the text colour changes halfway.
  */
 
 /** A chip and two tabs that draw themselves anew on every tap, as the app does. */
@@ -56,7 +57,7 @@ describe('chips and tabs switch in stripes', () => {
   });
   wireTapMotion(document);
 
-  it('fills a chip that turns on with accent stripes, left to right, within 360 ms', () => {
+  it('fills a chip that turns on with accent stripes, left to right, within the fast spatial time', () => {
     widthOf(120);
     chip().click();
     vi.advanceTimersByTime(0);
@@ -65,10 +66,10 @@ describe('chips and tabs switch in stripes', () => {
     const runs = stripes.map((stripe) => fake.on(stripe)[0]!);
     // off before, on after: each stripe starts unseen and ends filled
     expect(runs.every((run) => run.keyframes[0]!.opacity === 0 && run.keyframes.at(-1)!.opacity === 1)).toBe(true);
-    // left to right: the delays grow with the place, and nothing runs past 360 ms
+    // left to right: the delays grow with the place, and nothing runs past that time
     const delays = runs.map((run) => Number(run.options.delay));
     expect(delays).toEqual([...delays].sort((a, b) => a - b));
-    expect(runs.every((run) => Number(run.options.delay) + Number(run.options.duration) <= 360)).toBe(true);
+    expect(runs.every((run) => Number(run.options.delay) + Number(run.options.duration) <= SPATIAL.fast.duration)).toBe(true);
     expect(chip().classList.contains('fx-run')).toBe(true);
   });
 
@@ -82,7 +83,7 @@ describe('chips and tabs switch in stripes', () => {
     const runs = stripesIn(chip()).map((stripe) => fake.on(stripe)[0]!);
     expect(runs.every((run) => run.keyframes[0]!.opacity === 1 && run.keyframes.at(-1)!.opacity === 0)).toBe(true);
     const text = fake.on(chip()).find((run) => run.keyframes.some((frame) => frame.color));
-    expect(text?.options.duration).toBe(360);
+    expect(text?.options.duration).toBe(SPATIAL.fast.duration);
     expect(text!.keyframes.map((frame) => frame.offset ?? null)).toEqual([null, 0.5, 0.51, null]);
   });
 

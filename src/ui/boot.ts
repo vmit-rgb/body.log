@@ -1,4 +1,4 @@
-import { EASE, MS, STAGGER_MS, moving, play, whenDone } from './motion';
+import { EFFECTS, moving, play, SPATIAL, STAGGER_MS, whenDone } from './motion';
 
 /*
  * Loading → home (MICROINTERACTIONS.md): the ASCII spinner of index.html runs
@@ -20,12 +20,12 @@ function partsOf(host: HTMLElement): Element[] {
 function comeIn(host: HTMLElement, after: number): void {
   partsOf(host).forEach((part, i) => {
     play(part, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], {
-      duration: MS.l, delay: after + i * MS.xs, easing: EASE.out, fill: 'backwards',
+      ...SPATIAL.default, delay: after + i * STAGGER_MS * 3, fill: 'backwards',
     });
   });
   const sections = host.querySelector('.home > .home__sections');
   [...(sections?.children ?? [])].slice(0, 8).forEach((section, i) => {
-    play(section, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.s, delay: after + MS.xs + i * STAGGER_MS, easing: EASE.out, fill: 'backwards' });
+    play(section, [{ opacity: 0 }, { opacity: 1 }], { ...EFFECTS.default, delay: after + STAGGER_MS * 3 + i * STAGGER_MS, fill: 'backwards' });
   });
 }
 
@@ -44,9 +44,9 @@ export function leaveLoading(doc: Document, host: HTMLElement, sinceStart: numbe
   layer.dataset.leaving = '';
   layer.style.pointerEvents = 'none';
   layer.removeAttribute('role');
-  const wait = Math.max(0, Math.round(MS.s - sinceStart));
-  const melt = { duration: MS.m, delay: wait, easing: EASE.in, fill: 'forwards' } as const;
+  const wait = Math.max(0, Math.round(EFFECTS.slow.duration - sinceStart));
+  const melt = { ...SPATIAL.fast, delay: wait, fill: 'forwards' } as const;
   play(layer.querySelector('.ld'), [{ transform: 'none', gap: '2px', opacity: 1 }, { transform: 'scale(1.7)', gap: '14px', opacity: 0 }], melt);
   whenDone(play(layer, [{ opacity: 1 }, { opacity: 0 }], melt), () => layer.remove());
-  comeIn(host, wait + MS.s);
+  comeIn(host, wait + EFFECTS.slow.duration);
 }

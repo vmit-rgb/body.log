@@ -161,7 +161,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-no-motion]) .avg-card__title {
-    transition: transform 120ms cubic-bezier(.2, .8, .2, 1), background-color 120ms;
+    transition: transform var(--spatial-fast) var(--spatial-ease), background-color var(--effects-fast) var(--effects-fast-ease);
   }
   :root:not([data-no-motion]) .avg-card__title:active {
     transform: scale(1.06);
@@ -588,7 +588,7 @@ button.cal-day--today {
 }
 @media (prefers-reduced-motion: no-preference) {
   .flash {
-    animation: flash 360ms ease-out;
+    animation: flash var(--effects-slow) var(--effects-slow-ease);
   }
 }
 @media (prefers-reduced-motion: reduce) {

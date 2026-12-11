@@ -1,4 +1,4 @@
-import { decode, EASE, glyphs, moving, MS, play, scrambleTo, stagger, whenDone } from '../ui/motion';
+import { decode, EFFECTS, glyphs, moving, play, scrambleTo, SPATIAL, stagger, whenDone } from '../ui/motion';
 import type { StopwatchState } from './session';
 
 /*
@@ -29,15 +29,15 @@ export function rowLeaving(row: Element | null): () => void {
     ghost.inert = true;
     Object.assign(ghost.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
     document.body.append(ghost);
-    const out = play(ghost, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(28px)' }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
+    const out = play(ghost, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(28px)' }], { ...SPATIAL.fast, fill: 'forwards' });
     whenDone(out, () => ghost.remove());
   };
 }
 
-/** A new set, «ще раз» timer or lap floats in from the left (360 ms): the last row next to `button`. */
+/** A new set, «ще раз» timer or lap floats in from the left (default spatial): the last row next to `button`. */
 export function rowAdded(button: Element | undefined): void {
   const row = button?.closest('.wo-ex, .sw-block, .mv-kind')?.querySelector('.sets')?.lastElementChild;
-  play(row, [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }], { duration: MS.m, easing: EASE.out, fill: 'backwards' });
+  play(row, [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'none' }], { ...SPATIAL.default, fill: 'backwards' });
 }
 
 const ROWS = '.set-row, .wo-ex';
@@ -61,7 +61,7 @@ export function rowsNow(screen: ParentNode): Map<string, number> {
   return count;
 }
 
-/** What «скасувати» brought back returns with a spring (420 ms): the rows that were not there before. */
+/** What «скасувати» brought back returns with a spring (default spatial): the rows that were not there before. */
 export function rowsBack(screen: ParentNode, before: Map<string, number>): void {
   const left = new Map(before);
   const fresh = [...screen.querySelectorAll(ROWS)].filter((row) => {
@@ -70,7 +70,7 @@ export function rowsBack(screen: ParentNode, before: Map<string, number>): void 
     return n <= 0;
   });
   fresh.filter((row) => !fresh.some((other) => other !== row && other.contains(row))).slice(0, 6).forEach((row) => {
-    play(row, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: MS.l, easing: EASE.spring, fill: 'backwards' });
+    play(row, [{ opacity: 0, transform: 'scale(.94)' }, { opacity: 1, transform: 'none' }], { ...SPATIAL.default, fill: 'backwards' });
   });
 }
 
@@ -125,7 +125,7 @@ export function timeDissolves(time: HTMLElement | null | undefined, was: string)
 
 /** «готово» / «скасувати» in the timer's place, or the timer back after them: a short fade in (240 ms). */
 export function comesIn(el: Element | null | undefined): void {
-  play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.s, easing: EASE.out, fill: 'backwards' });
+  play(el, [{ opacity: 0 }, { opacity: 1 }], { ...EFFECTS.default, fill: 'backwards' });
 }
 
 /* ---- the slider: saved → the thumb drops into a grey dot and the value re-forms; «скинути» → the thumb pops back ---- */
@@ -133,7 +133,7 @@ export function comesIn(el: Element | null | undefined): void {
 function flag(el: Element | undefined, name: string): void {
   if (!el || !moving()) return;
   el.classList.add(name);
-  setTimeout(() => el.classList.remove(name), MS.l);
+  setTimeout(() => el.classList.remove(name), SPATIAL.default.duration);
 }
 
 export function sliderSaved(slider: HTMLInputElement | undefined): void {

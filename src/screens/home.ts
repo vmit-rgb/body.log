@@ -8,7 +8,7 @@ import { HERO_STYLES, heroStyle, type HeroStyle } from '../home/hero-fit';
 import {
   dayArrives, popShownDay, reward, sheetIn, sheetOut, swapMonth, titleTops, type TitleTops,
 } from '../home/home-motion';
-import { MS } from '../ui/motion';
+import { SPATIAL } from '../ui/motion';
 import { completed } from '../domain/progress';
 import { heroFor, homeSections, sectionDone, type SectionId, type SectionSpec } from '../home/home-view';
 import {
@@ -306,7 +306,7 @@ function wireCalendar(host: HTMLElement, state: HomeState, go: (date: DayKey) =>
   let sceneLater = 0;
   const sceneFollows = (month: MonthKey) => {
     clearTimeout(sceneLater);
-    sceneLater = window.setTimeout(() => turned(month), MS.s);
+    sceneLater = window.setTimeout(() => turned(month), SPATIAL.fast.duration);
   };
   signal.addEventListener('abort', () => clearTimeout(sceneLater));
 

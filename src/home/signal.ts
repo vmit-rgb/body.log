@@ -1,4 +1,5 @@
 import type { Accessibility } from '../domain/settings';
+import { EFFECTS } from '../ui/motion';
 
 /*
  * The start of the pulse timer and of a stopwatch (after 3 s to get ready):
@@ -34,8 +35,8 @@ function beep(): void {
   tone.stop(audio.currentTime + 0.36);
 }
 
-/** 360 ms, from the duration scale (MICROINTERACTIONS.md); one flash, far from the 3-a-second limit. */
-export const FLASH_MS = 360;
+/** The slow effects time (M3); one flash, far from the 3-a-second limit. */
+export const FLASH_MS = EFFECTS.slow.duration;
 
 function flash(): void {
   const layer = document.createElement('div');

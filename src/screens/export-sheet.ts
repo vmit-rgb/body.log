@@ -5,7 +5,7 @@ import { plural } from '../domain/numbers';
 import { layer } from '../ui/dialog';
 import { esc } from '../ui/html';
 import { iconSvg } from '../ui/icons';
-import { M3, play, whenDone } from '../ui/motion';
+import { EFFECTS, play, SPATIAL, whenDone } from '../ui/motion';
 import { filterFieldsets } from './history-filter';
 import { t } from '../i18n/lang';
 
@@ -68,8 +68,8 @@ function transform(root: HTMLElement, from: HTMLElement | null, back: boolean): 
   };
   const big: Keyframe = { transform: 'none', backgroundColor: look.backgroundColor, borderRadius: look.borderRadius };
   const timing = back
-    ? { duration: M3.transformBackMs, easing: M3.emphasizedAccelerate, fill: 'forwards' as const }
-    : { duration: M3.transformMs, easing: M3.emphasized };
+    ? { ...SPATIAL.fast, fill: 'forwards' as const }
+    : SPATIAL.default;
   // the content shows only once the panel is big enough to hold it (M3: fade through)
   const content = back ? [{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }];
   play(panel.querySelector('.export-sheet__content'), content, timing);
@@ -130,7 +130,7 @@ export function openExportSheet(spec: ExportSheetSpec): Promise<ExportChoice | n
   root.querySelector<HTMLElement>('[data-period="all"]')!.focus();
   if (!transform(root, spec.from, false)) {
     // nothing to grow from: it just fades in
-    play(root, [{ opacity: 0 }, { opacity: 1 }], { duration: M3.resizeMs, easing: M3.emphasized });
+    play(root, [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
   }
   return new Promise((resolve) => {
     let answered = false;

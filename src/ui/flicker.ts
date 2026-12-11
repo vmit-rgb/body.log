@@ -1,16 +1,16 @@
-import { MS, moving } from './motion';
+import { LINEAR, moving, SPATIAL } from './motion';
 
 /*
  * Theme and accent change (MICROINTERACTIONS.md «Перемикання теми»): two slow
- * flickers like an old TV's noise, 720 ms in all; the new look appears in the
+ * flickers like an old TV's noise, the slow spatial time in all; the new look appears in the
  * middle. An accent change flickers only the accent colour. Ported from
  * 0.81's `tvFlicker` and `accentFlicker` (strength 0.7 of the first, Olesia 2026-11-03).
  */
 
-/** When the new look is put on, as a part of 720 ms. */
+/** When the new look is put on, as a part of the whole run. */
 const SWAP_AT = 0.55;
 
-/** The TV layer's opacity over the 720 ms: two flickers. */
+/** The TV layer's opacity over the run: two flickers. */
 export const TV_KEYFRAMES: Keyframe[] = [
   { opacity: 0 },
   { opacity: 0.644, offset: 0.14 },
@@ -48,17 +48,17 @@ export function tvFlicker(apply: () => void): void {
     end: () => tv.remove(),
   };
   current = run;
-  tv.animate?.(TV_KEYFRAMES, { duration: MS.xl, easing: 'linear', fill: 'forwards' });
+  tv.animate?.(TV_KEYFRAMES, { duration: SPATIAL.slow.duration, easing: LINEAR, fill: 'forwards' });
   run.timers.push(
     setTimeout(() => {
       run.apply = null;
       apply();
-    }, Math.round(MS.xl * SWAP_AT)),
+    }, Math.round(SPATIAL.slow.duration * SWAP_AT)),
     setTimeout(() => {
       // a newer flicker would have cleared this timer: this one is still the current
       current = null;
       tv.remove();
-    }, MS.xl),
+    }, SPATIAL.slow.duration),
   );
 }
 

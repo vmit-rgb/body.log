@@ -1,46 +1,40 @@
 /*
- * Motion of «бета 0.9» (MICROINTERACTIONS.md), ported from 0.81's motion
- * code. No library: the Web Animations API and CSS.
- * Durations only from the scale; 120–420 for ordinary work, 720 and 1200 for
- * rewards. The stagger step and glyph frames are steps, not durations.
- * Errors never animate.
+ * Motion (MICROINTERACTIONS.md). No library: the Web Animations API and CSS.
+ * Every animation takes its curve and duration from Material 3 motion, the
+ * standard scheme (m3.material.io, «Motion: Specs», the CSS form of its
+ * springs): spatial for what moves or changes size, effects for colour and
+ * opacity; fast for small parts, default for sheets and panels, slow for the
+ * whole screen. The same values are CSS variables in tokens.css; a test keeps
+ * any other curve or duration out of the code.
+ * The stagger step and glyph frames are steps, not durations. Errors never animate.
  */
 
-export const MS = { xs: 120, s: 240, m: 360, l: 420, xl: 720, xxl: 1200 } as const;
+/** A spring with a small overshoot, as CSS: the standard scheme's spatial tokens. */
+const SPRING = 'cubic-bezier(.27,1.06,.18,1)';
+
+/** Position, size, rotation, clip. */
+export const SPATIAL = {
+  fast: { duration: 350, easing: SPRING },
+  default: { duration: 500, easing: SPRING },
+  slow: { duration: 750, easing: SPRING },
+} as const;
+
+/** Colour and opacity: no overshoot. */
+export const EFFECTS = {
+  fast: { duration: 150, easing: 'cubic-bezier(.31,.94,.34,1)' },
+  default: { duration: 200, easing: 'cubic-bezier(.34,.8,.34,1)' },
+  slow: { duration: 300, easing: 'cubic-bezier(.34,.88,.34,1)' },
+} as const;
+
+/** Frames that must keep their own pace (a timer, the noise of the old TV): no curve at all. */
+export const LINEAR = 'linear';
+
 /** Between the items that come in one by one. */
 export const STAGGER_MS = 40;
 /** One glyph frame of the checkbox and of + → −. */
 export const FRAME_MS = 80;
-
-export const EASE = {
-  out: 'cubic-bezier(.2,.8,.2,1)',
-  in: 'cubic-bezier(.4,0,1,1)',
-  spring: 'cubic-bezier(.34,1.56,.64,1)',
-} as const;
-
-/**
- * Material 3 motion tokens (m3.material.io, «Easing and duration»), the one
- * exception to the scale: closing an accordion and the export pop-up follow
- * Google's guideline (Olesia, 2026-11-29, FIXES-1.3 items 11 and 19).
- */
-export const M3 = {
-  /** medium2: a container that changes size and stays on screen. */
-  resizeMs: 300,
-  /** short2: what leaves inside it fades first, so nothing is seen being cut. */
-  fadeMs: 100,
-  /** short1: a small shape that settles after a tap. */
-  shortMs: 50,
-  /** «emphasized» as one curve (the CSS form M3 gives for it). */
-  emphasized: 'cubic-bezier(.2,0,0,1)',
-  /** «standard accelerate»: leaving the screen. */
-  accelerate: 'cubic-bezier(.3,0,1,1)',
-  /** long2: a container transform, a button growing into what it opens. */
-  transformMs: 500,
-  /** short4: the way back, faster, as M3 has every exit. */
-  transformBackMs: 200,
-  /** «emphasized accelerate»: the container shrinking back into the button. */
-  emphasizedAccelerate: 'cubic-bezier(.3,0,.8,.15)',
-} as const;
+/** One frame of the text spinner | / - \\. */
+const SPIN_STEP_MS = 120;
 
 /** Motion is allowed: neither «вимкнути всі анімації» nor the phone's «reduce motion». */
 export function moving(): boolean {
@@ -70,12 +64,12 @@ export function whenDone(run: Animation | null, done: () => void): void {
 
 /** The small spring after a tap (no decode on ordinary buttons). */
 export function pop(el: Element | null | undefined, scale = 1.06): void {
-  play(el, [{ transform: 'scale(1)' }, { transform: `scale(${scale})`, offset: 0.45 }, { transform: 'scale(1)' }], { duration: MS.s, easing: EASE.spring });
+  play(el, [{ transform: 'scale(1)' }, { transform: `scale(${scale})`, offset: 0.45 }, { transform: 'scale(1)' }], SPATIAL.fast);
 }
 
 /** A screen other than home comes in: a fade and a rise of 12 px. */
 export function enter(screen: Element | null): void {
-  play(screen, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: MS.m, easing: EASE.out });
+  play(screen, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], SPATIAL.slow);
 }
 
 const fading = new WeakMap<HTMLElement, boolean>();
@@ -87,10 +81,10 @@ export function fadeShown(el: HTMLElement, shown: boolean): void {
   el.getAnimations?.().forEach((run) => run.cancel());
   if (shown) {
     el.hidden = false;
-    play(el, [{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], { duration: MS.s, easing: EASE.out });
+    play(el, [{ opacity: 0, transform: 'scale(.86)' }, { opacity: 1, transform: 'none' }], SPATIAL.fast);
     return;
   }
-  const out = play(el, [{ opacity: 1 }, { opacity: 0 }], { duration: MS.xs, easing: EASE.in, fill: 'forwards' });
+  const out = play(el, [{ opacity: 1 }, { opacity: 0 }], { ...EFFECTS.fast, fill: 'forwards' });
   whenDone(out, () => {
     if (fading.get(el)) return;
     el.hidden = true;
@@ -102,7 +96,7 @@ export function fadeShown(el: HTMLElement, shown: boolean): void {
 export function stagger(container: Element): void {
   [...container.children].slice(0, 12).forEach((child, i) => {
     play(child, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], {
-      duration: MS.s, delay: i * STAGGER_MS, easing: EASE.out, fill: 'backwards',
+      ...SPATIAL.default, delay: i * STAGGER_MS, fill: 'backwards',
     });
   });
 }
@@ -128,13 +122,13 @@ export function glyphs(el: HTMLElement, frames: readonly string[], done: () => v
       return;
     }
     el.dataset.g = frame;
-    play(el, [{ opacity: 0.35 }, { opacity: 1 }], { duration: FRAME_MS, easing: EASE.out });
+    play(el, [{ opacity: 0.35 }, { opacity: 1 }], { duration: FRAME_MS, easing: EFFECTS.fast.easing });
     glyphTimers.set(el, setTimeout(() => step(i + 1), FRAME_MS));
   };
   step(0);
 }
 
-/** Letter by letter within 360 ms; an element inside comes in whole, as one letter. */
+/** Letter by letter within the slow effects time; an element inside comes in whole, as one letter. */
 export function typeIn(el: HTMLElement): void {
   if (!moving()) return;
   const parts: Element[] = [];
@@ -152,9 +146,9 @@ export function typeIn(el: HTMLElement): void {
     node.replaceWith(...letters);
     parts.push(...letters);
   }
-  const step = parts.length > 1 ? Math.min(MS.m, parts.length * 14) / (parts.length - 1) : 0;
+  const step = parts.length > 1 ? Math.min(EFFECTS.slow.duration, parts.length * 14) / (parts.length - 1) : 0;
   parts.forEach((part, i) => {
-    play(part, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.xs, delay: Math.round(step * i), easing: EASE.out, fill: 'backwards' });
+    play(part, [{ opacity: 0 }, { opacity: 1 }], { ...EFFECTS.fast, delay: Math.round(step * i), fill: 'backwards' });
   });
 }
 
@@ -167,6 +161,7 @@ const space = /\s/;
 
 interface TextRun {
   readonly timer: ReturnType<typeof setInterval>;
+  readonly end: ReturnType<typeof setTimeout>;
   readonly text: string;
   /** The element's text after the last frame: anything else means someone wrote a new text. */
   drawn: string;
@@ -178,15 +173,15 @@ function stopText(el: HTMLElement): void {
   const run = textRuns.get(el);
   if (!run) return;
   clearInterval(run.timer);
+  clearTimeout(run.end);
   textRuns.delete(el);
   delete el.dataset.busy;
   if (el.textContent === run.drawn) el.textContent = run.text;
 }
 
-/** Draws `frame(progress)` every 40 ms until `duration`, then `text` and `end`. */
+/** Draws `frame(progress)` every 40 ms; at exactly `duration` puts `text` and calls `end`. */
 function runText(el: HTMLElement, text: string, duration: number, frame: (progress: number) => void, end: () => void): void {
-  const steps = Math.max(1, Math.round(duration / TEXT_STEP_MS));
-  let i = 0;
+  const started = Date.now();
   const draw = (progress: number) => {
     frame(progress);
     run.drawn = el.textContent ?? '';
@@ -194,12 +189,11 @@ function runText(el: HTMLElement, text: string, duration: number, frame: (progre
   const run: TextRun = {
     text,
     drawn: '',
-    timer: setInterval(() => {
-      i += 1;
-      if (i < steps) return draw(i / steps);
+    timer: setInterval(() => draw(Math.min(1, (Date.now() - started) / duration)), TEXT_STEP_MS),
+    end: setTimeout(() => {
       stopText(el);
       end();
-    }, TEXT_STEP_MS),
+    }, duration),
   };
   el.dataset.busy = '';
   textRuns.set(el, run);
@@ -212,7 +206,7 @@ function runText(el: HTMLElement, text: string, duration: number, frame: (progre
  * hidden from it gets the glyphs in place). Only where the content changed
  * (MICROINTERACTIONS.md, decode).
  */
-export function decode(el: HTMLElement | null | undefined, duration: number = MS.s): void {
+export function decode(el: HTMLElement | null | undefined, duration: number = EFFECTS.slow.duration): void {
   if (!el) return;
   stopText(el);
   const text = el.textContent ?? '';
@@ -236,7 +230,7 @@ function withSpokenCopy(el: HTMLElement, text: string): HTMLElement {
   return shown;
 }
 
-/** Digits dissolve in a run of glyphs (240 ms) and give way to `target`. */
+/** Digits dissolve in a run of glyphs (slow effects) and give way to `target`. */
 export function scrambleTo(el: HTMLElement, target: string, done: () => void = () => {}): void {
   stopText(el);
   if (!moving()) {
@@ -245,7 +239,7 @@ export function scrambleTo(el: HTMLElement, target: string, done: () => void = (
     return;
   }
   const n = [...(el.textContent ?? '')].length;
-  runText(el, target, MS.s, (progress) => {
+  runText(el, target, EFFECTS.slow.duration, (progress) => {
     el.textContent = Array.from({ length: n }, () => (Math.random() < progress * 0.6 ? ' ' : glyph())).join('');
   }, done);
 }
@@ -255,7 +249,7 @@ export const SPIN = ['|', '/', '-', '\\'] as const;
 
 /**
  * The spinner on a button while `work` runs (one frame every 120 ms), shown at
- * least 240 ms so it doesn't just blink; then the label comes back. Without
+ * least the slow effects time so it doesn't just blink; then the label comes back. Without
  * motion the button shows «…» and stays still.
  */
 export async function spinWhile<T>(button: HTMLElement | null | undefined, work: Promise<T>): Promise<T> {
@@ -269,9 +263,9 @@ export async function spinWhile<T>(button: HTMLElement | null | undefined, work:
   spin.textContent = moving() ? SPIN[0] : '…';
   button.setAttribute('aria-busy', 'true');
   button.replaceChildren(spin);
-  const timer = moving() ? setInterval(() => (spin.textContent = SPIN[++frame % SPIN.length]!), MS.xs) : undefined;
+  const timer = moving() ? setInterval(() => (spin.textContent = SPIN[++frame % SPIN.length]!), SPIN_STEP_MS) : undefined;
   const settle = async () => {
-    await new Promise((wait) => setTimeout(wait, Math.max(0, MS.s - (Date.now() - started))));
+    await new Promise((wait) => setTimeout(wait, Math.max(0, EFFECTS.slow.duration - (Date.now() - started))));
     clearInterval(timer);
     button.removeAttribute('aria-busy');
     if (button.isConnected) button.innerHTML = label;
@@ -285,7 +279,7 @@ export async function spinWhile<T>(button: HTMLElement | null | undefined, work:
 
 /**
  * Export, copy for AI, a copy of the settings: the accent fill runs through
- * the button and leaves (1200 ms) and the label re-forms. Only on success:
+ * the button and leaves (slow spatial) and the label re-forms. Only on success:
  * errors never animate.
  */
 export function fillThrough(button: HTMLElement | null | undefined): void {
@@ -299,9 +293,9 @@ export function fillThrough(button: HTMLElement | null | undefined): void {
     { backgroundSize: '100% 100%', backgroundPosition: '0% 0', color: onAccent, offset: 0.4 },
     { backgroundSize: '100% 100%', backgroundPosition: '100% 0', color: onAccent, offset: 0.62 },
     { backgroundSize: '0% 100%', backgroundPosition: '100% 0', color },
-  ], { duration: MS.xxl, easing: EASE.out });
+  ], SPATIAL.slow);
   whenDone(run, () => button.classList.remove('fx-fill'));
-  decode(button, MS.xxl);
+  decode(button, SPATIAL.slow.duration);
 }
 
 /**

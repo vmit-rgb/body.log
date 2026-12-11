@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { circleOver, fillThrough, middleOf, SPIN, spinWhile } from './motion';
+import { circleOver, EFFECTS, fillThrough, middleOf, SPATIAL, SPIN, spinWhile } from './motion';
 import { fakeAnimate } from './test-animate';
 
 const root = document.documentElement;
@@ -42,20 +42,20 @@ describe('the ASCII spinner where something waits', () => {
     expect(button.hasAttribute('aria-busy')).toBe(false);
   });
 
-  it('stays at least 240 ms, so it doesn’t just blink', async () => {
+  it('stays at least the slow effects time, so it doesn’t just blink', async () => {
     let settled = false;
     void spinWhile(button, Promise.resolve(1)).then(() => (settled = true));
-    await vi.advanceTimersByTimeAsync(239);
+    await vi.advanceTimersByTimeAsync(EFFECTS.slow.duration - 1);
     expect(settled).toBe(false);
     expect(button.querySelector('.spin')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(1);
     expect(settled).toBe(true);
   });
 
-  it('ends with the work when it took longer than 240 ms', async () => {
+  it('ends with the work when it took longer than that', async () => {
     let settled = false;
-    void spinWhile(button, new Promise((resolve) => setTimeout(resolve, 300))).then(() => (settled = true));
-    await vi.advanceTimersByTimeAsync(301);
+    void spinWhile(button, new Promise((resolve) => setTimeout(resolve, EFFECTS.slow.duration + 60))).then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(EFFECTS.slow.duration + 61);
     expect(settled).toBe(true);
   });
 
@@ -89,9 +89,9 @@ describe('the ASCII spinner where something waits', () => {
 });
 
 describe('the fill through a button whose work is done', () => {
-  it('runs the accent through it and away in 1200 ms', () => {
+  it('runs the accent through it and away on the slow spatial spring', () => {
     fillThrough(button);
-    const run = fake.on(button).find((r) => r.options.duration === 1200)!;
+    const run = fake.on(button).find((r) => r.options.duration === SPATIAL.slow.duration)!;
     expect(run.keyframes.map((k) => k.backgroundSize)).toEqual(['0% 100%', '100% 100%', '100% 100%', '0% 100%']);
     expect(run.keyframes.map((k) => k.backgroundPosition)).toEqual(['0% 0', '0% 0', '100% 0', '100% 0']);
     expect(button.classList.contains('fx-fill')).toBe(true);
@@ -102,7 +102,7 @@ describe('the fill through a button whose work is done', () => {
   it('re-forms the label out of glyphs and ends with it whole', () => {
     fillThrough(button);
     expect(button.dataset.busy).toBe('');
-    vi.advanceTimersByTime(1200);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(button.textContent).toBe('зберегти PDF');
   });
 

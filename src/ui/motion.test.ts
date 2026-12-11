@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { decode, fadeShown, GLYPHS, glyphs, MS, play, pop, scrambleTo, stagger, typeIn, whenDone } from './motion';
+import { decode, EFFECTS, fadeShown, GLYPHS, glyphs, play, pop, scrambleTo, SPATIAL, stagger, typeIn, whenDone } from './motion';
 import { fakeAnimate } from './test-animate';
 
 describe('motion', () => {
@@ -22,13 +22,15 @@ describe('motion', () => {
     vi.useRealTimers();
   });
 
-  it('uses only the durations of the scale (MICROINTERACTIONS.md)', () => {
-    expect(Object.values(MS)).toEqual([120, 240, 360, 420, 720, 1200]);
+  it('takes the standard scheme of Material 3 motion (MICROINTERACTIONS.md)', () => {
+    expect(Object.values(SPATIAL).map((t) => t.duration)).toEqual([350, 500, 750]);
+    expect(new Set(Object.values(SPATIAL).map((t) => t.easing))).toEqual(new Set(['cubic-bezier(.27,1.06,.18,1)']));
+    expect(Object.values(EFFECTS).map((t) => t.duration)).toEqual([150, 200, 300]);
   });
 
   it('plays nothing with «вимкнути всі анімації»', () => {
     root.setAttribute('data-no-motion', '');
-    expect(play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.s })).toBeNull();
+    expect(play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 })).toBeNull();
     pop(el);
     expect(fake.played).toEqual([]);
   });
@@ -43,7 +45,7 @@ describe('motion', () => {
     const done = vi.fn();
     whenDone(null, done);
     expect(done).toHaveBeenCalledTimes(1);
-    const run = play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: MS.s });
+    const run = play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 240 });
     whenDone(run, done);
     expect(done).toHaveBeenCalledTimes(1);
     fake.finishAll();
@@ -52,10 +54,10 @@ describe('motion', () => {
     expect(done).toHaveBeenCalledTimes(2);
   });
 
-  it('pops a tapped control with a spring: up and back in 240 ms', () => {
+  it('pops a tapped control with a spring: up and back on the fast spatial spring', () => {
     pop(el, 1.15);
     const [run] = fake.on(el);
-    expect(run!.options.duration).toBe(MS.s);
+    expect(run!.options.duration).toBe(SPATIAL.fast.duration);
     expect(run!.keyframes.map((k) => k.transform)).toEqual(['scale(1)', 'scale(1.15)', 'scale(1)']);
   });
 
@@ -89,14 +91,14 @@ describe('motion', () => {
     expect(el.dataset.g).toBeUndefined();
   });
 
-  it('types a text in letter by letter within 360 ms and keeps it readable whole', () => {
+  it('types a text in letter by letter within the slow effects time and keeps it readable whole', () => {
     el.textContent = 'збережено';
     typeIn(el);
     expect(el.textContent).toBe('збережено');
     const delays = fake.played.map((run) => run.options.delay!);
     expect(delays).toHaveLength(9);
     expect(delays[0]).toBe(0);
-    expect(Math.max(...delays)).toBeLessThanOrEqual(MS.m);
+    expect(Math.max(...delays)).toBeLessThanOrEqual(EFFECTS.slow.duration);
     expect([...delays].sort((a, b) => a - b)).toEqual(delays);
   });
 
@@ -182,7 +184,7 @@ describe('a text that changed re-forms out of ASCII glyphs (decode)', () => {
   });
 
   it('shows glyphs first, spaces stay spaces, and a screen reader hears only the real text', () => {
-    decode(el, MS.s);
+    decode(el, 240);
     expect(spoken()).toBe('пн, 9 лис');
     expect([...shown()]).toHaveLength(9);
     expect(shown()[3]).toBe(' ');
@@ -190,8 +192,8 @@ describe('a text that changed re-forms out of ASCII glyphs (decode)', () => {
   });
 
   it('ends as the plain text when its time is up, not a step before', () => {
-    decode(el, MS.s);
-    vi.advanceTimersByTime(MS.s - 40);
+    decode(el, 240);
+    vi.advanceTimersByTime(240 - 40);
     expect(el.dataset.busy).toBeDefined();
     vi.advanceTimersByTime(40);
     expect(el.dataset.busy).toBeUndefined();
@@ -201,8 +203,8 @@ describe('a text that changed re-forms out of ASCII glyphs (decode)', () => {
 
   it('resolves left to right: the first letter is in place before the last', () => {
     el.textContent = 'abcdefghijklmnopqrst';
-    decode(el, MS.xxl);
-    vi.advanceTimersByTime(MS.xxl * 0.35);
+    decode(el, 1200);
+    vi.advanceTimersByTime(1200 * 0.35);
     expect(shown()[0]).toBe('a');
     expect(shown().at(-1)).not.toBe('t');
   });
@@ -231,32 +233,32 @@ describe('a text that changed re-forms out of ASCII glyphs (decode)', () => {
 
   it('leaves a text with an element inside as it is', () => {
     el.innerHTML = 'пн <b>9</b>';
-    decode(el, MS.s);
+    decode(el, 240);
     expect(el.innerHTML).toBe('пн <b>9</b>');
     expect(el.dataset.busy).toBeUndefined();
   });
 
   it('lets a new decode replace one still going, keeping the newest text', () => {
-    decode(el, MS.s);
+    decode(el, 240);
     vi.advanceTimersByTime(80);
     el.textContent = 'вт, 10 лис';
-    decode(el, MS.s);
-    vi.advanceTimersByTime(MS.s);
+    decode(el, 240);
+    vi.advanceTimersByTime(240);
     expect(el.textContent).toBe('вт, 10 лис');
   });
 
   it('draws the glyphs in place in a text a screen reader skips anyway', () => {
     el.setAttribute('aria-hidden', 'true');
-    decode(el, MS.s);
+    decode(el, 240);
     expect(el.childElementCount).toBe(0);
     expect([...el.textContent!]).toHaveLength(9);
-    vi.advanceTimersByTime(MS.s);
+    vi.advanceTimersByTime(240);
     expect(el.textContent).toBe('пн, 9 лис');
   });
 
   it('keeps the text still with «вимкнути всі анімації»', () => {
     root.setAttribute('data-no-motion', '');
-    decode(el, MS.s);
+    decode(el, 240);
     expect(el.childElementCount).toBe(0);
     expect(el.textContent).toBe('пн, 9 лис');
   });
@@ -276,14 +278,14 @@ describe('digits dissolve into glyphs and give way to the new text (scramble)', 
     vi.useRealTimers();
   });
 
-  it('runs through glyphs for 240 ms, then shows the new text and calls back', () => {
+  it('runs through glyphs for the slow effects time, then shows the new text and calls back', () => {
     const done = vi.fn();
     scrambleTo(el, '00.00.00', done);
-    vi.advanceTimersByTime(MS.xs);
+    vi.advanceTimersByTime(EFFECTS.slow.duration / 2);
     expect(el.textContent).not.toBe('00.12.40');
     expect(el.dataset.busy).toBeDefined();
     expect(done).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(MS.xs);
+    vi.advanceTimersByTime(EFFECTS.slow.duration / 2);
     expect(el.textContent).toBe('00.00.00');
     expect(el.dataset.busy).toBeUndefined();
     expect(done).toHaveBeenCalledTimes(1);

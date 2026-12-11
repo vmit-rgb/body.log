@@ -6,6 +6,7 @@ import { EXAMPLE_DIARY } from '../domain/examples';
 import { browserChoice, diaryStore, sectionMemory } from '../storage/store';
 import { LIFT_MS } from '../screens/drag';
 import { fakeAnimate } from '../ui/test-animate';
+import { EFFECTS, SPATIAL } from '../ui/motion';
 import { mountToast } from '../ui/toast';
 import { startApp } from './app';
 import { fakeDevice } from './test-env';
@@ -57,7 +58,7 @@ const box = (el: Element, top: number, height = 100) =>
 
 const exercises = () => [...host.querySelectorAll<HTMLElement>('.st-item[data-family="wo-ex"]')];
 const entry = (name: string) => exercises().find((el) => el.querySelector('.st-actions')!.textContent === `дії: ${name}`)!;
-const springs = (el: Element | null) => fake.on(el).filter((run) => run.options.easing === 'cubic-bezier(.34,1.56,.64,1)');
+const springs = (el: Element | null) => fake.on(el).filter((run) => run.options.easing === SPATIAL.default.easing);
 
 async function openWorkout(): Promise<void> {
   start();
@@ -124,7 +125,7 @@ describe('an entry lifted for dragging', () => {
 });
 
 describe('letting go', () => {
-  it('settles the moved entry in its new place with a spring (360)', async () => {
+  it('settles the moved entry in its new place with a spring', async () => {
     await openWorkout();
     const [first] = exercises();
     box(first!, 0);
@@ -136,7 +137,7 @@ describe('letting go', () => {
     const moved = exercises()[0]!;
     expect(moved.querySelector('.st-actions')!.textContent).toBe('дії: вправа 8');
     const settled = springs(moved).find((run) => run.keyframes[0]!.transform === 'scale(1.03)');
-    expect(settled?.options.duration).toBe(360);
+    expect(settled?.options.duration).toBe(SPATIAL.default.duration);
   });
 
   it('pulls an exercise into the group it makes: the frame flashes, its rows come one by one', async () => {
@@ -150,7 +151,7 @@ describe('letting go', () => {
     vi.useRealTimers();
     const group = host.querySelector('.st-group')!;
     const flash = fake.on(group).find((run) => run.keyframes.some((frame) => String(frame.outline).includes('solid')));
-    expect(flash?.options.duration).toBe(360);
+    expect(flash?.options.duration).toBe(SPATIAL.default.duration);
     const rows = [...group.querySelector('.st-list')!.children];
     expect(rows.map((row) => fake.on(row).find((run) => run.options.delay !== undefined)?.options.delay)).toEqual([0, 40]);
     // the dragged one is pulled from where it was let go
@@ -159,12 +160,12 @@ describe('letting go', () => {
 });
 
 describe('the action menu (Н)', () => {
-  it('opens out of its entry as a circle (240) and its choices come in one by one', async () => {
+  it('opens out of its entry as a circle and its choices come in one by one', async () => {
     await openWorkout();
     await tap('дії: вправа 8');
     const menu = host.querySelector('.st-menu')!;
     const circle = fake.on(menu).find((run) => String(run.keyframes[0]!.clipPath).startsWith('circle(0px'));
-    expect(circle?.options.duration).toBe(240);
+    expect(circle?.options.duration).toBe(SPATIAL.fast.duration);
     expect([...menu.children].map((item) => fake.on(item)[0]?.options.delay)).toEqual([0, 40, 80]);
   });
 
@@ -187,7 +188,7 @@ describe('the action menu (Н)', () => {
     await tap('дії: вправа 8');
     await tap('обʼєднати в групу з…');
     await choose('вправа 7');
-    expect(fake.on(host.querySelector('.st-group')).some((run) => run.options.duration === 360)).toBe(true);
+    expect(fake.on(host.querySelector('.st-group')).some((run) => run.options.duration === SPATIAL.default.duration)).toBe(true);
   });
 });
 
@@ -290,18 +291,18 @@ describe('«створити групу»', () => {
     await tap('вправа 7');
     fake.played.length = 0;
     await tap('зібрати групу');
-    expect(fake.on(host.querySelector('.st-group')).some((run) => run.options.duration === 360)).toBe(true);
+    expect(fake.on(host.querySelector('.st-group')).some((run) => run.options.duration === SPATIAL.default.duration)).toBe(true);
   });
 });
 
 describe('💾 «зберегти»', () => {
-  it('turns the ASCII spinner for at least 240 ms, then shows the icon again', async () => {
+  it('turns the ASCII spinner for at least the slow effects time, then shows the icon again', async () => {
     await openWorkout();
     await tap('зберегти налаштування');
     const save = () => button('зберегти налаштування');
     expect(save().querySelector('.spin')!.textContent).toBe('|');
     expect(save().getAttribute('aria-busy')).toBe('true');
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    await new Promise((resolve) => setTimeout(resolve, EFFECTS.slow.duration + 20));
     expect(save().querySelector('.spin')).toBeNull();
     expect(save().querySelector('svg')).not.toBeNull();
   });

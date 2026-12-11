@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import index from '../../index.html?raw';
 import { leaveLoading } from './boot';
 import { fakeAnimate } from './test-animate';
+import { EFFECTS, SPATIAL, STAGGER_MS } from './motion';
 
 const root = document.documentElement;
 let fake: ReturnType<typeof fakeAnimate>;
@@ -39,30 +40,30 @@ describe('the loading screen (Figma screen/loading 347:9064)', () => {
 });
 
 describe('loading → home (MICROINTERACTIONS.md)', () => {
-  it('lets the spinner fly apart and melt in 360 ms, then takes the screen away', () => {
+  it('lets the spinner fly apart and melt on the fast spatial spring, then takes the screen away', () => {
     host.innerHTML = homeMarkup;
     leaveLoading(document, host, 1000);
     const spinner = fake.on(layer()!.querySelector('.ld'))[0]!;
-    expect(spinner.options.duration).toBe(360);
+    expect(spinner.options.duration).toBe(SPATIAL.fast.duration);
     expect(spinner.keyframes.at(-1)).toMatchObject({ transform: 'scale(1.7)', gap: '14px', opacity: 0 });
     expect(layer()!.style.pointerEvents).toBe('none');
     fake.on(layer()).forEach((run) => run.finish());
     expect(layer()).toBeNull();
   });
 
-  it('keeps the spinner at least 240 ms from the start of the page', () => {
+  it('keeps the spinner at least the slow effects time from the start of the page', () => {
     host.innerHTML = homeMarkup;
     leaveLoading(document, host, 100);
-    expect(fake.on(layer())[0]!.options.delay).toBe(140);
+    expect(fake.on(layer())[0]!.options.delay).toBe(EFFECTS.slow.duration - 100);
   });
 
   it('brings hero, sections and calendar in one after another', () => {
     host.innerHTML = homeMarkup;
     leaveLoading(document, host, 1000);
     const delays = ['.hero', '.home__sections', '.cal-block'].map((selector) => fake.on(host.querySelector(selector))[0]!.options.delay);
-    expect(delays).toEqual([240, 360, 480]);
+    expect(delays).toEqual([0, 1, 2].map((i) => EFFECTS.slow.duration + i * STAGGER_MS * 3));
     const sections = [...host.querySelectorAll('.home__sections > section')].map((s) => fake.on(s)[0]!.options.delay);
-    expect(sections).toEqual([360, 400]);
+    expect(sections).toEqual([3, 4].map((i) => EFFECTS.slow.duration + i * STAGGER_MS));
   });
 
   it('brings any other first screen in whole', () => {

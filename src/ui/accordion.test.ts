@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { foldShut, wireAccordions } from './accordion';
 import { fakeAnimate } from './test-animate';
+import { EFFECTS, SPATIAL } from './motion';
 
 describe('accordion', () => {
   let root: HTMLElement;
@@ -100,11 +101,11 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     vi.useRealTimers();
   });
 
-  it('opens: the body grows in 360 ms and the rows come one by one, 40 ms apart', () => {
+  it('opens: the body grows on the default spatial spring and the rows come one by one, 40 ms apart', () => {
     trigger().click();
     expect(panel().hidden).toBe(false);
     const grow = fake.on(panel())[0]!;
-    expect(grow.options.duration).toBe(360);
+    expect(grow.options.duration).toBe(SPATIAL.default.duration);
     expect(grow.keyframes[0]).toMatchObject({ height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' });
     expect(rows().map((row) => fake.on(row)[0]!.options.delay)).toEqual([0, 40, 80]);
   });
@@ -112,7 +113,7 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
   it('runs the glint from the title down the body while it opens', () => {
     trigger().click();
     const glint = root.querySelector('.fx-glint')!;
-    expect(fake.on(glint)[0]!.options.duration).toBe(360);
+    expect(fake.on(glint)[0]!.options.duration).toBe(SPATIAL.default.duration);
     fake.finishAll();
     expect(root.querySelector('.fx-glint')).toBeNull();
   });
@@ -127,19 +128,19 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     expect(frames).toEqual(['*', '=', '-', undefined]);
   });
 
-  it('closes by Material 3: rows fade together in 100 ms, the body folds in 300 ms (emphasized), and only then it hides', () => {
+  it('closes by Material 3: rows fade together (fast effects), the body folds (default spatial), and only then it hides', () => {
     trigger().click();
     fake.finishAll();
     fake.played.length = 0;
     trigger().click();
     expect(trigger().getAttribute('aria-expanded')).toBe('false');
     expect(panel().hidden).toBe(false);
-    expect(rows().map((row) => fake.on(row)[0]!.options)).toEqual(rows().map(() => expect.objectContaining({ duration: 100, easing: 'cubic-bezier(.3,0,1,1)' })));
+    expect(rows().map((row) => fake.on(row)[0]!.options)).toEqual(rows().map(() => expect.objectContaining({ ...EFFECTS.fast })));
     expect(rows().map((row) => fake.on(row)[0]!.options.delay ?? 0)).toEqual([0, 0, 0]);
     const fold = fake.on(panel())[0]!;
     // padding and the gap before the body fold with it, so nothing is left to snap shut when it hides
     expect(fold.keyframes.at(-1)).toMatchObject({ height: '0px', minHeight: '0px', paddingTop: '0px', paddingBottom: '0px' });
-    expect(fold.options).toEqual(expect.objectContaining({ duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }));
+    expect(fold.options).toEqual(expect.objectContaining({ ...SPATIAL.default }));
     expect(fold.options.delay ?? 0).toBe(0);
     fold.finish();
     expect(panel().hidden).toBe(true);
@@ -184,7 +185,7 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     foldShut(trigger());
     const below = fake.on(root.querySelector('.btn--tertiary')!)[0]!;
     expect(below.keyframes[0]).toMatchObject({ height: '0px', minHeight: '0px' });
-    expect(below.options).toEqual(expect.objectContaining({ duration: 300, easing: 'cubic-bezier(.2,0,0,1)' }));
+    expect(below.options).toEqual(expect.objectContaining({ ...SPATIAL.default }));
   });
 
   it('stays open when tapped again while it folds', () => {
@@ -201,6 +202,6 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     trigger().click();
     const [drop] = fake.on(panel());
     expect(drop!.keyframes[0]).toEqual({ opacity: 0, transform: 'translateY(-6px)' });
-    expect(drop!.options.duration).toBe(240);
+    expect(drop!.options.duration).toBe(SPATIAL.default.duration);
   });
 });
