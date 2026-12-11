@@ -103,7 +103,7 @@ describe('a finished workout in the day record (`wo.done`)', () => {
 describe('the slider saves only with «зберегти» (Olesia, 2026-11-17)', () => {
   it('its tip sits above «зберегти», points at it and no longer promises 20 s', async () => {
     start(EXAMPLE_DIARY);
-    await tap('самопочуття зранку');
+    await tap('вранці');
     await tap('більше: енергія');
     const tip = host.querySelector<HTMLElement>('[data-tip-id="slider"]')!;
     expect(tip.classList.contains('tip--above')).toBe(true);
@@ -117,7 +117,7 @@ describe('the slider saves only with «зберегти» (Olesia, 2026-11-17)',
 
   it('a dragged slider gets the tip above its «зберегти» too, without drawing home anew', async () => {
     start(EXAMPLE_DIARY);
-    await tap('самопочуття зранку');
+    await tap('вранці');
     const slider = host.querySelector<HTMLInputElement>('input.slider')!;
     slider.value = '6';
     slider.dispatchEvent(new Event('input', { bubbles: true }));
@@ -129,7 +129,7 @@ describe('the slider saves only with «зберегти» (Olesia, 2026-11-17)',
 
   it('a tap anywhere hides the bubble and still does what it was for: one tap on «зберегти» saves', async () => {
     start(EXAMPLE_DIARY);
-    await tap('самопочуття зранку');
+    await tap('вранці');
     await tap('більше: енергія');
     const save = buttons('зберегти')[0]!;
     save.dispatchEvent(new Event('pointerdown', { bubbles: true }));

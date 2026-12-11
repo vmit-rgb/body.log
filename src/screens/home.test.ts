@@ -70,7 +70,7 @@ describe('home', () => {
   });
 
   it('shows the sections that are switched on, in order', () => {
-    expect(titles()).toEqual(['самопочуття зранку', 'денна розминка', 'нотатка']);
+    expect(titles()).toEqual(['вранці', 'денна розминка', 'нотатка']);
     expect(text('#sec-dw')).toContain('слухай тіло. якщо щось не так — зупинись <3');
   });
 

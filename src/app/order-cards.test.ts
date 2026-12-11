@@ -67,7 +67,7 @@ describe('«порядок секцій» (FIXES-1.3 item 12)', () => {
     const group = host.querySelector('[aria-labelledby="settings-group-look"]')!;
     expect([...group.querySelectorAll('.st-part .accordion__title')].map((el) => el.textContent)).toContain('порядок секцій');
     await tap('порядок секцій');
-    expect(rows('ord')).toEqual(['самопочуття зранку', 'ранкова розминка', 'денна розминка', 'тренування', 'рух', 'їжа', 'самопочуття ввечері', 'нотатка']);
+    expect(rows('ord')).toEqual(['вранці', 'ранкова розминка', 'денна розминка', 'тренування', 'рух', 'їжа', 'ввечері', 'нотатка']);
     const movement = host.querySelector<HTMLElement>('.st-item[data-family="ord"][data-name="рух"]')!;
     expect(movement.classList.contains('st-ord--off')).toBe(true);
     expect(movement.textContent).toContain('вимкнено');
@@ -88,7 +88,7 @@ describe('«порядок секцій» (FIXES-1.3 item 12)', () => {
     await tap('зберегти налаштування');
     expect((stored().profile.layout as { sections: string[] }).sections).toEqual(['note', 'ck-morning', 'mw', 'dw', 'wo', 'mv', 'ck-evening', 'food']);
     await tap('закрити налаштування');
-    expect(homeTitles()).toEqual(['нотатка', 'самопочуття зранку', 'ранкова розминка', 'денна розминка', 'тренування', 'рух', 'самопочуття ввечері', 'їжа']);
+    expect(homeTitles()).toEqual(['нотатка', 'вранці', 'ранкова розминка', 'денна розминка', 'тренування', 'рух', 'ввечері', 'їжа']);
   });
 
   it('stays the app\'s: the copy for the AI leaves it out', async () => {
