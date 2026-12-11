@@ -2,7 +2,7 @@ import { announce } from './announce';
 import { emoticonsHtml, withoutEmoticons } from './emoticons';
 import { esc } from './html';
 import { iconSvg } from './icons';
-import { EASE, glyphs, moving, MS, play, typeIn, whenDone } from './motion';
+import { glyphs, moving, play, SPATIAL, typeIn, whenDone } from './motion';
 import { t } from '../i18n/lang';
 
 export interface ToastMessage {
@@ -103,7 +103,7 @@ function slideUnderBar(box: HTMLElement): { rise(): void; hide(): void; flyOff(d
   let leaving = false;
   function leave(keyframes: Keyframe[]): void {
     leaving = true;
-    const run = play(box, keyframes, { duration: MS.s, easing: EASE.in, fill: 'forwards' });
+    const run = play(box, keyframes, { ...SPATIAL.fast, fill: 'forwards' });
     whenDone(run, () => {
       if (!leaving) return;
       leaving = false;
@@ -119,7 +119,7 @@ function slideUnderBar(box: HTMLElement): { rise(): void; hide(): void; flyOff(d
       unCarry(box);
       leaving = false;
       box.hidden = false;
-      if (coming) play(box, [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: MS.m, easing: EASE.out });
+      if (coming) play(box, [{ transform: 'translateY(100%)', opacity: 0 }, { transform: 'none', opacity: 1 }], SPATIAL.default);
     },
     hide() {
       leave([{ transform: 'none', opacity: 1 }, { transform: 'translateY(100%)', opacity: 0 }]);
@@ -187,7 +187,7 @@ function wireSwipe(box: HTMLElement, gone: (dx: number) => void): void {
       gone(dx);
       return;
     }
-    play(box, [{ transform: `translateX(${dx}px)`, opacity: box.style.opacity || 1 }, { transform: 'none', opacity: 1 }], { duration: MS.s, easing: EASE.out });
+    play(box, [{ transform: `translateX(${dx}px)`, opacity: box.style.opacity || 1 }, { transform: 'none', opacity: 1 }], SPATIAL.fast);
     unCarry(box);
   };
   box.addEventListener('pointerup', end);

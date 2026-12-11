@@ -160,14 +160,9 @@ describe('stylesheets', () => {
     expect(css).toMatch(/\.btn--destructive:not\(:disabled, \[aria-disabled='true'\], :active\):hover::after/);
   });
 
-  it('time every CSS motion on the scale 120 / 240 / 360 / 420 / 720 / 1200 ms (MICROINTERACTIONS.md)', () => {
+  it('step every CSS delay by the stagger, 40 ms (durations: ui/motion-guard.test.ts)', () => {
     const all = Object.keys(FILES).filter((file) => file.endsWith('.css')).map(read).join('\n');
-    // a delay is a step of the stagger (40 ms), not a duration (MICROINTERACTIONS.md, general rules)
-    const delay = /animation-delay:\s*-?(\d+)ms/g;
-    const delays = [...all.matchAll(delay)].map((m) => Number(m[1]));
-    const durations = [...all.replace(delay, '').matchAll(/(\d+)ms/g)].map((m) => Number(m[1]));
-    expect(durations.length).toBeGreaterThan(3);
-    expect(durations.filter((ms) => ![120, 240, 360, 420, 720, 1200].includes(ms))).toEqual([]);
+    const delays = [...all.matchAll(/animation-delay:\s*-?(\d+)ms/g)].map((m) => Number(m[1]));
     expect(delays.length).toBeGreaterThan(0);
     expect(delays.filter((ms) => ms % 40 !== 0)).toEqual([]);
   });

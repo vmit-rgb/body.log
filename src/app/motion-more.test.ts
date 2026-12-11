@@ -6,6 +6,7 @@ import { readDay } from '../domain/day';
 import { EXAMPLE_DIARY } from '../domain/examples';
 import { browserChoice, diaryStore, sectionMemory } from '../storage/store';
 import { fakeAnimate } from '../ui/test-animate';
+import { SPATIAL } from '../ui/motion';
 import { mountToast } from '../ui/toast';
 import { editText } from '../ui/dialog';
 import { startApp } from './app';
@@ -60,12 +61,12 @@ describe('the menu opens from ≡ and closes back into it', () => {
     tap('меню');
     const menu = host.querySelector('.menu');
     const circle = fake.on(menu).find((run) => String(run.keyframes[0]?.clipPath).startsWith('circle(0px'));
-    expect(circle?.options.duration).toBe(360);
+    expect(circle?.options.duration).toBe(SPATIAL.slow.duration);
     const blocks = [host.querySelector('.menu__top'), ...host.querySelector('.menu__content')!.children];
     const flights = blocks.map((block) => fake.on(block)[0]!);
     expect(flights.map((run) => run.options.delay)).toEqual(blocks.map((_, i) => i * 40));
     expect(flights.every((run) => /rotate\(-?[\d.]+deg\) scale\(\.6\)/.test(String(run.keyframes[0]!.transform)))).toBe(true);
-    expect(flights[0]!.options.easing).toBe('cubic-bezier(.34,1.56,.64,1)');
+    expect(flights[0]!.options.easing).toBe(SPATIAL.default.easing);
   });
 
   it('doesn’t open again when it is drawn anew in place (a copy saved)', () => {
@@ -83,7 +84,7 @@ describe('the menu opens from ≡ and closes back into it', () => {
     const menu = host.querySelector<HTMLElement>('.menu')!;
     expect(menu.inert).toBe(true);
     const fold = fake.on(menu).find((run) => String(run.keyframes.at(-1)?.clipPath).startsWith('circle(0px'))!;
-    expect(fold.options.duration).toBe(240);
+    expect(fold.options.duration).toBe(SPATIAL.default.duration);
     expect(device.depth()).toBe(1);
     fold.finish();
     expect(device.depth()).toBe(0);
@@ -111,7 +112,7 @@ describe('export, copy for AI, a copy of the settings: the fill and a light vibr
     await settle();
   }
   // while the label re-forms the button holds glyphs, so it is found by what it does
-  const filled = (act: string) => fake.on(host.querySelector(`[data-act="${act}"]`)).some((run) => run.options.duration === 1200);
+  const filled = (act: string) => fake.on(host.querySelector(`[data-act="${act}"]`)).some((run) => run.options.duration === SPATIAL.slow.duration);
   /** The records go out through the pop-up (FIXES-1.3 item 19). */
   const tapAndExport = async (name: string) => {
     tap(name);
@@ -166,14 +167,14 @@ describe('export, copy for AI, a copy of the settings: the fill and a light vibr
       await settle();
       const panel = document.querySelector('.export-sheet__panel')!;
       const [open] = fake.on(panel);
-      expect(open!.options).toMatchObject({ duration: 500, easing: 'cubic-bezier(.2,0,0,1)' });
+      expect(open!.options).toMatchObject(SPATIAL.default);
       expect(open!.keyframes[0]!.transform).toBe('translate(16px, 500px) scale(0.8, 0.096)');
       expect(open!.keyframes[1]!.transform).toBe('none');
       // the content waits until the panel is big enough
       expect(fake.on(panel.querySelector('.export-sheet__content'))[0]!.keyframes[1]).toEqual({ opacity: 0, offset: 0.3 });
       (document.querySelector('.export-sheet [data-export="close"].icon-btn') as HTMLElement).click();
       const back = fake.on(panel)[1]!;
-      expect(back.options).toMatchObject({ duration: 200, easing: 'cubic-bezier(.3,0,.8,.15)' });
+      expect(back.options).toMatchObject(SPATIAL.fast);
       expect(back.keyframes[1]!.transform).toBe('translate(16px, 500px) scale(0.8, 0.096)');
       expect(document.querySelector('.export-sheet')).not.toBeNull();
       back.finish();
@@ -188,7 +189,7 @@ describe('export, copy for AI, a copy of the settings: the fill and a light vibr
     start({ ...EXAMPLE_DIARY, profile });
     tap('меню');
     tap('зберегти копію');
-    expect(fake.on(host.querySelector('[data-menu="backup"]')).some((run) => run.options.duration === 1200)).toBe(true);
+    expect(fake.on(host.querySelector('[data-menu="backup"]')).some((run) => run.options.duration === SPATIAL.slow.duration)).toBe(true);
     expect(vibrate).not.toHaveBeenCalled();
   });
 });
@@ -214,11 +215,11 @@ describe('search in notes', () => {
 });
 
 describe('the text overlay', () => {
-  it('fills the screen gradually, gaining brightness (420 ms)', () => {
+  it('fills the screen gradually, gaining brightness (slow spatial)', () => {
     document.body.innerHTML = '';
     void editText({ label: 'фраза', value: 'ok', maxLength: 40 });
     const run = fake.on(document.querySelector('.text-edit'))[0]!;
-    expect(run.options.duration).toBe(420);
+    expect(run.options.duration).toBe(SPATIAL.slow.duration);
     expect(run.keyframes[0]).toMatchObject({ filter: 'brightness(.3)', clipPath: 'inset(30% 0 30% 0)' });
     expect(run.keyframes.at(-1)).toMatchObject({ filter: 'brightness(1)', clipPath: 'inset(0 0 0 0)' });
   });

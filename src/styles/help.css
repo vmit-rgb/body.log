@@ -134,7 +134,7 @@
   opacity: 0;
   pointer-events: none;
   transform-origin: 0 0;
-  transition: opacity 240ms;
+  transition: opacity var(--effects-default) var(--effects-default-ease);
 }
 .help-scene__glass .help-scene__frame--on {
   opacity: 1;

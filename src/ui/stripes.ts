@@ -1,4 +1,4 @@
-import { EASE, M3, MS, moving, play, whenDone } from './motion';
+import { moving, play, SPATIAL, whenDone } from './motion';
 
 /*
  * Chips and tabs switch in stripes (MICROINTERACTIONS.md: «чип / таб
@@ -6,15 +6,15 @@ import { EASE, M3, MS, moving, play, whenDone } from './motion';
  * of animation 1» and «selected4»; ported from 0.81's `stripeRun`). The accent
  * fill breaks into vertical stripes of uneven width in a light neutral, the
  * stripes thin out, then gather into the new state; the text colour changes
- * halfway. 360 ms in all: each stripe runs 270 and starts up to 90 later,
+ * halfway. The fast spatial time in all: each stripe runs three quarters of it and starts up to a quarter later,
  * by its place in the direction of the move.
  */
 
 /** Whether the point at `x` (0 … 1 across the host) is filled. */
 type Filled = (x: number) => boolean;
 
-const LAG = MS.m / 4;
-const RUN = MS.m - LAG;
+const LAG = SPATIAL.fast.duration / 4;
+const RUN = SPATIAL.fast.duration - LAG;
 
 /** Uneven widths, wide and narrow bars mixed, as in the Figma frames. */
 function cuts(n: number): { left: number; width: number }[] {
@@ -63,7 +63,7 @@ function stripeRun(host: HTMLElement, was: Filled, will: Filled, dir: 1 | -1, do
       { backgroundColor: middle, opacity: 1, transform: thin(0.5, 0.35), offset: 0.35 },
       { backgroundColor: middle, opacity: 1, transform: thin(0.25, 0.35), offset: 0.7 },
       { backgroundColor: accent, opacity: will(mid) ? 1 : 0, transform: 'scaleX(1)' },
-    ], { duration: RUN, delay: Math.round((dir < 0 ? 1 - mid : mid) * LAG), easing: EASE.out, fill: 'both' });
+    ], { duration: RUN, delay: Math.round((dir < 0 ? 1 - mid : mid) * LAG), easing: SPATIAL.fast.easing, fill: 'both' });
   });
   let left = runs.length;
   const one = () => {
@@ -77,7 +77,7 @@ function stripeRun(host: HTMLElement, was: Filled, will: Filled, dir: 1 | -1, do
 
 /** The label turns from `from` to `to` halfway through. */
 function swapText(el: HTMLElement, from: string, to: string): void {
-  play(el, [{ color: from }, { color: from, offset: 0.5 }, { color: to, offset: 0.51 }, { color: to }], { duration: MS.m });
+  play(el, [{ color: from }, { color: from, offset: 0.5 }, { color: to, offset: 0.51 }, { color: to }], { duration: SPATIAL.fast.duration });
 }
 
 /** A chip just turned on (or off): the stripes left to right inside it. */
@@ -102,7 +102,7 @@ function shrinkFill(chip: HTMLElement): void {
   play(chip, [
     { width: `${box.width}px`, height: `${box.height}px` },
     { width: disc.width, height: disc.height },
-  ], { duration: M3.shortMs, easing: M3.emphasized, pseudoElement: '::before' });
+  ], { ...SPATIAL.fast, pseudoElement: '::before' });
 }
 
 /** Tabs side by side: the fill flows out of `from` and gathers in `to`. */

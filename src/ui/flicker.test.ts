@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accentFlicker, dimmed, rgbOf, TV_KEYFRAMES, tvFlicker } from './flicker';
 import { fakeAnimate } from './test-animate';
+import { SPATIAL } from './motion';
+
+/** When the new look goes on: a little past the middle of the run. */
+const swapAt = Math.round(SPATIAL.slow.duration * 0.55);
 
 const root = document.documentElement;
 let fake: ReturnType<typeof fakeAnimate>;
@@ -20,18 +24,18 @@ afterEach(() => {
 
 const tv = () => document.querySelector('.fx-tv');
 
-describe('theme change: two flickers of TV noise, 720 ms (MICROINTERACTIONS.md)', () => {
+describe('theme change: two flickers of TV noise in the slow spatial time (MICROINTERACTIONS.md)', () => {
   it('puts the new theme on in the middle, under the noise', () => {
     const apply = vi.fn();
     tvFlicker(apply);
     expect(tv()).not.toBeNull();
     expect(tv()!.getAttribute('aria-hidden')).toBe('true');
-    expect(fake.on(tv())[0]!.options.duration).toBe(720);
-    vi.advanceTimersByTime(395);
+    expect(fake.on(tv())[0]!.options.duration).toBe(SPATIAL.slow.duration);
+    vi.advanceTimersByTime(swapAt - 1);
     expect(apply).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(apply).toHaveBeenCalledOnce();
-    vi.advanceTimersByTime(324);
+    vi.advanceTimersByTime(SPATIAL.slow.duration - swapAt);
     expect(tv()).toBeNull();
   });
 
@@ -55,7 +59,7 @@ describe('theme change: two flickers of TV noise, 720 ms (MICROINTERACTIONS.md)'
     fake.restore();
     const apply = vi.fn();
     tvFlicker(apply);
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(apply).toHaveBeenCalledOnce();
     expect(tv()).toBeNull();
     fake = fakeAnimate();
@@ -77,7 +81,7 @@ describe('theme change: two flickers of TV noise, 720 ms (MICROINTERACTIONS.md)'
     tvFlicker(second);
     expect(first).toHaveBeenCalledOnce();
     expect(document.querySelectorAll('.fx-tv')).toHaveLength(1);
-    vi.advanceTimersByTime(720);
+    vi.advanceTimersByTime(SPATIAL.slow.duration);
     expect(second).toHaveBeenCalledOnce();
     expect(first).toHaveBeenCalledOnce();
   });

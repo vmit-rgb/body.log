@@ -1,5 +1,5 @@
 import { rubber, swipeMonths } from './gestures';
-import { EASE, moving, MS, play, whenDone } from '../ui/motion';
+import { moving, play, SPATIAL, whenDone } from '../ui/motion';
 import { swapMonth } from './home-motion';
 
 /*
@@ -63,7 +63,7 @@ export function wireMonthSwipe(root: HTMLElement, turn: TurnMonth, signal: Abort
   function springBack(grid: HTMLElement, dx: number): void {
     release(grid);
     slide(grid, [{ transform: `translateX(${dx}px)`, opacity: 1 - Math.min(Math.abs(dx) / grid.offsetWidth, 1) * 0.5 }, { transform: 'none', opacity: 1 }], {
-      duration: MS.s, easing: EASE.spring,
+      ...SPATIAL.fast, 
     });
   }
 

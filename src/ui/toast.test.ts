@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mountAnnouncer } from './announce';
 import { mountToast, TOAST_MS, undo, type Toast } from './toast';
 import { fakeAnimate } from './test-animate';
+import { SPATIAL } from './motion';
 
 describe('toast', () => {
   let host: HTMLElement;
@@ -353,11 +354,11 @@ describe('toast in motion (MICROINTERACTIONS.md)', () => {
     vi.useRealTimers();
   });
 
-  it('comes out from under the bar in 360 ms', () => {
+  it('comes out from under the bar on the default spatial spring', () => {
     toast.show({ message: 'збережено' });
     const [rise] = fake.on(box());
     expect(rise!.keyframes[0]).toMatchObject({ transform: 'translateY(100%)' });
-    expect(rise!.options.duration).toBe(360);
+    expect(rise!.options.duration).toBe(SPATIAL.default.duration);
   });
 
   it('types the message in letter by letter, the emoticon as one', () => {
@@ -386,13 +387,13 @@ describe('toast in motion (MICROINTERACTIONS.md)', () => {
     expect(frames).toEqual(['.', '\\', 'v', undefined]);
   });
 
-  it('hides faster than it comes, in 240 ms, and only then is gone', () => {
+  it('hides faster than it comes, on the fast spatial spring, and only then is gone', () => {
     toast.show({ message: 'видалено' });
     fake.finishAll();
     host.querySelector<HTMLButtonElement>('.toast__close')!.click();
     expect(box().hidden).toBe(false);
     const fall = fake.on(box()).at(-1)!;
-    expect(fall.options.duration).toBe(240);
+    expect(fall.options.duration).toBe(SPATIAL.fast.duration);
     fall.finish();
     expect(box().hidden).toBe(true);
   });
@@ -453,13 +454,13 @@ describe('swiping a toast away (FIXES-1.3 item 10)', () => {
     expect(Number(box().style.opacity)).toBeCloseTo(0.7);
   });
 
-  it('let go past a third of its width, flies off to that side in 240 ms and is gone', () => {
+  it('let go past a third of its width, flies off to that side fast and is gone', () => {
     toast.show({ message: 'збережено' });
     fake.finishAll();
     swipe(-120);
     const fly = fake.on(box()).at(-1)!;
     expect(fly.keyframes.at(-1)).toEqual({ transform: 'translateX(-100%)', opacity: 0 });
-    expect(fly.options.duration).toBe(240);
+    expect(fly.options.duration).toBe(SPATIAL.fast.duration);
     fly.finish();
     expect(box().hidden).toBe(true);
     expect(box().style.transform).toBe('');

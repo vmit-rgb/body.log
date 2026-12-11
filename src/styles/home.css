@@ -183,7 +183,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .bar {
-    transition: transform 240ms ease-out;
+    transition: transform var(--spatial-default) var(--spatial-ease);
   }
 }
 .bar__menu {

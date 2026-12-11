@@ -5,6 +5,7 @@ import type { Diary } from '../domain/diary';
 import { EXAMPLE_DIARY } from '../domain/examples';
 import { browserChoice, diaryStore, sectionMemory } from '../storage/store';
 import { fakeAnimate } from '../ui/test-animate';
+import { SPATIAL } from '../ui/motion';
 import { mountToast } from '../ui/toast';
 import { startApp } from './app';
 import { fakeDevice } from './test-env';
@@ -33,9 +34,9 @@ function start(diary: Diary | null): void {
 }
 
 const tap = (name: string) => [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent!.trim()) === name)!.click();
-/** The screen came in: a fade and a rise of 12 px in 360 ms. */
+/** The screen came in: a fade and a rise of 12 px on the slow spatial spring. */
 const cameIn = () => fake.on(host.firstElementChild).some((run) =>
-  run.options.duration === 360 && run.keyframes[0]?.transform === 'translateY(12px)' && run.keyframes[0]?.opacity === 0);
+  run.options.duration === SPATIAL.slow.duration && run.keyframes[0]?.transform === 'translateY(12px)' && run.keyframes[0]?.opacity === 0);
 
 beforeEach(() => {
   localStorage.clear();

@@ -3,7 +3,7 @@ import { confirmDialog, editText, keepAboveKeyboard, layer } from '../ui/dialog'
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { searchFieldHtml, wireSearchFields } from '../ui/search-field';
-import { EASE, MS, play } from '../ui/motion';
+import { EFFECTS, play, SPATIAL } from '../ui/motion';
 import { announce } from '../ui/announce';
 import { undo, type ToastMessage } from '../ui/toast';
 import { t } from '../i18n/lang';
@@ -564,8 +564,8 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
   // the title takes the focus, not a field: the keyboard opens only where the person taps (Olesia, 2026-11-23)
   panel.querySelector<HTMLElement>('#food-sheet-title')?.focus({ preventScroll: true });
   const unfit = keepAboveKeyboard(root);
-  play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
-  play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
+  play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], SPATIAL.default);
+  play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
 
   wireSearchFields(root);
   root.addEventListener('click', (event) => {
@@ -671,7 +671,7 @@ export function dishSheet(spec: DishSheetSpec): Promise<DishAnswer> {
   // as in the meal sheet: no keyboard until the person taps a field
   panel.querySelector<HTMLElement>('#dish-sheet-title')?.focus({ preventScroll: true });
   const unfit = keepAboveKeyboard(root);
-  play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: MS.m, easing: EASE.out });
+  play(panel, [{ transform: 'translateY(100%)' }, { transform: 'none' }], SPATIAL.default);
   root.addEventListener('input', (event) => {
     const target = event.target as HTMLInputElement;
     const key = target.dataset.dish as keyof typeof state | undefined;

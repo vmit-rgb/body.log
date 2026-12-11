@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { wireTapMotion } from './taps';
 import { fakeAnimate } from './test-animate';
+import { SPATIAL } from './motion';
 
 /** A screen that draws itself anew on every change, as home does. */
 function screen(host: HTMLElement) {
@@ -75,7 +76,7 @@ describe('tap motion', () => {
     vi.advanceTimersByTime(0);
     const [squat, lunge] = host.querySelectorAll('[data-act]');
     expect(fake.on(squat!)).toEqual([]);
-    expect(fake.on(lunge!).map((run) => run.options.easing)).toEqual(['cubic-bezier(.34,1.56,.64,1)']);
+    expect(fake.on(lunge!).map((run) => run.options.easing)).toEqual([SPATIAL.fast.easing]);
   });
 
   it('leaves the controls with motion of their own to it: accordion, chip, calendar day', () => {
@@ -158,7 +159,7 @@ describe('tap motion', () => {
     days.querySelector<HTMLButtonElement>('[data-act]')!.click();
     vi.advanceTimersByTime(0);
     expect(days.querySelector('.on')!.textContent).toBe('4');
-    expect(grown()?.options).toMatchObject({ duration: 240, easing: 'cubic-bezier(.34,1.56,.64,1)' });
+    expect(grown()?.options).toMatchObject(SPATIAL.fast);
     const slider = days.querySelector<HTMLInputElement>('input')!;
     slider.value = '6';
     slider.dispatchEvent(new Event('input', { bubbles: true }));

@@ -1,6 +1,6 @@
 import { detectPlatform, type Phone } from '../app/start';
 import { layer } from '../ui/dialog';
-import { EASE, MS, moving, play } from '../ui/motion';
+import { EFFECTS, moving, play, SPATIAL } from '../ui/motion';
 import { mountInstallDemo } from '../ui/install-demo';
 import { chromeIntent } from '../app/in-app';
 import { INSTALL_BUTTON, platformToggles, wireInAppNote, wireInstallSteps } from './parts';
@@ -40,8 +40,8 @@ export function showInstallHow(phone: Phone): void {
   wireInstallSteps(root, phone);
   wireDemo(root, phone);
   root.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus();
-  play(root.querySelector('.dialog__panel'), [{ opacity: 0, transform: 'translateY(32px)' }, { opacity: 1, transform: 'none' }], { duration: MS.m, easing: EASE.out });
-  play(root.querySelector('.dialog__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
+  play(root.querySelector('.dialog__panel'), [{ opacity: 0, transform: 'translateY(32px)' }, { opacity: 1, transform: 'none' }], SPATIAL.default);
+  play(root.querySelector('.dialog__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
   root.addEventListener('click', (event) => {
     if ((event.target as Element).closest('[data-close]')) close();
   });

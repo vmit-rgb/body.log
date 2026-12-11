@@ -1,4 +1,4 @@
-import { circleOver, EASE, moving, MS, play, stagger, STAGGER_MS } from '../ui/motion';
+import { circleOver, moving, play, SPATIAL, stagger, STAGGER_MS } from '../ui/motion';
 
 /*
  * Motion of dragging in «налаштування» (MICROINTERACTIONS.md, «перетягування
@@ -14,7 +14,7 @@ import { circleOver, EASE, moving, MS, play, stagger, STAGGER_MS } from '../ui/m
 /** Lifted: a spring up to 1.03, resting at 1.02 until it is let go. */
 export function liftUp(el: HTMLElement): void {
   play(el, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)', offset: 0.6 }, { transform: 'scale(1.02)' }], {
-    duration: MS.s, easing: EASE.spring, fill: 'forwards',
+    ...SPATIAL.fast, fill: 'forwards',
   });
 }
 
@@ -44,7 +44,7 @@ export function entryNow(key: string, list?: string): HTMLElement | null {
 /** Released: it settles into its place (360, spring). */
 export function settled(el: HTMLElement | null): void {
   play(el, [{ transform: 'scale(1.03)', boxShadow: '0 8px 24px rgb(0 0 0 / 45%)' }, { transform: 'none', boxShadow: '0 0 0 rgb(0 0 0 / 0%)' }], {
-    duration: MS.m, easing: EASE.spring,
+    ...SPATIAL.default, 
   });
 }
 
@@ -59,14 +59,14 @@ export function joined(el: HTMLElement | null, from?: DOMRect): void {
   if (from) {
     const to = el.getBoundingClientRect();
     play(el, [{ transform: `translate(${Math.round(from.left - to.left)}px, ${Math.round(from.top - to.top)}px) scale(1.03)` }, { transform: 'none' }], {
-      duration: MS.m, easing: EASE.spring,
+      ...SPATIAL.default, 
     });
   }
   play(group, [
     { outline: '1.3px solid transparent', outlineOffset: '6px' },
     { outline: '1.3px solid rgb(var(--accent-rgb))', outlineOffset: '0px', offset: 0.6 },
     { outline: '1.3px solid transparent', outlineOffset: '0px' },
-  ], { duration: MS.m, easing: EASE.out });
+  ], SPATIAL.default);
   const rows = group.querySelector(':scope > .st-list');
   if (rows) stagger(rows);
 }
@@ -77,7 +77,7 @@ export function menuOpened(menu: HTMLElement | null): void {
   if (!menu) return;
   const box = menu.closest('.st-item')!.getBoundingClientRect();
   const { from, to } = circleOver(menu, { x: box.left + Math.min(box.width, 80), y: menu.getBoundingClientRect().top - 8 }, 20);
-  play(menu, [{ clipPath: from }, { clipPath: to }], { duration: MS.s, easing: EASE.out });
+  play(menu, [{ clipPath: from }, { clipPath: to }], SPATIAL.fast);
   menuChoices(menu);
 }
 
@@ -85,7 +85,7 @@ export function menuOpened(menu: HTMLElement | null): void {
 export function menuChoices(menu: HTMLElement): void {
   [...menu.children].slice(0, 8).forEach((choice, i) => {
     play(choice, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], {
-      duration: MS.s, delay: i * STAGGER_MS, easing: EASE.out, fill: 'backwards',
+      ...SPATIAL.fast, delay: i * STAGGER_MS, fill: 'backwards',
     });
   });
 }

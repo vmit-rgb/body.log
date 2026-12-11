@@ -2,7 +2,7 @@ import type { DayKey } from '../domain/dates';
 import type { Completed } from '../domain/progress';
 import type { Accessibility } from '../domain/settings';
 import { foldShut } from '../ui/accordion';
-import { decode, EASE, M3, moving, MS, play, whenDone } from '../ui/motion';
+import { decode, EFFECTS, moving, play, SPATIAL, STAGGER_MS, whenDone } from '../ui/motion';
 import { buzz } from './signal';
 
 /*
@@ -15,7 +15,7 @@ import { buzz } from './signal';
 export function popShownDay(root: ParentNode): void {
   for (const cell of root.querySelectorAll('.cal-day--shown')) {
     play(cell, [{ transform: 'scale(.6)', opacity: 0.3 }, { transform: 'scale(1.15)', opacity: 1, offset: 0.6 }, { transform: 'scale(1)' }], {
-      duration: MS.l, delay: MS.xs, easing: EASE.out, fill: 'backwards',
+      ...SPATIAL.fast, delay: STAGGER_MS * 3, fill: 'backwards',
     });
   }
 }
@@ -28,9 +28,9 @@ export function dayArrives(host: HTMLElement, from: DayKey, to: DayKey): void {
   if (from === to) return;
   const dx = to > from ? 32 : -32;
   for (const part of host.querySelectorAll('.hero, .home__sections')) {
-    play(part, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { duration: MS.m, easing: EASE.out, fill: 'backwards' });
+    play(part, [{ opacity: 0, transform: `translateX(${dx}px)` }, { opacity: 1, transform: 'none' }], { ...SPATIAL.default, fill: 'backwards' });
   }
-  play(host.querySelector('.home > .cal-block'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, delay: MS.xs, easing: EASE.out, fill: 'backwards' });
+  play(host.querySelector('.home > .cal-block'), [{ opacity: 0 }, { opacity: 1 }], { ...EFFECTS.default, delay: STAGGER_MS * 3, fill: 'backwards' });
   decode(host.querySelector<HTMLElement>('.date-nav__date span[aria-hidden="true"]'));
   popShownDay(host.querySelector('.home > .cal-block') ?? host);
 }
@@ -67,7 +67,7 @@ function assemble(root: ParentNode, fromHeap: boolean): void {
   const from = heaps(cells, centreOf(root), fromHeap ? 0.82 : 0.6);
   cells.forEach((cell, i) => {
     play(cell, [{ transform: from[i]!, opacity: fromHeap ? 0.85 : 0 }, { transform: 'none', opacity: 1 }], {
-      duration: MS.s, delay: (i % 7) * 6, easing: EASE.spring, fill: 'backwards',
+      ...SPATIAL.fast, delay: (i % 7) * 6, fill: 'backwards',
     });
   });
   if (fromHeap) decode(root.querySelector<HTMLElement>('.cal__month'));
@@ -76,8 +76,8 @@ function assemble(root: ParentNode, fromHeap: boolean): void {
 const swapping = new WeakSet<HTMLElement>();
 
 /**
- * Another month, by the arrows or a swipe: the cells pull into a heap (120 ms),
- * `redraw` puts the new month in, and it flies apart (240 ms). `redraw` may
+ * Another month, by the arrows or a swipe: the cells pull into a heap (fast spatial),
+ * `redraw` puts the new month in, and it flies apart (fast spatial). `redraw` may
  * return the block it drew, when the whole screen is drawn anew (the history).
  * A tap during the heap redraws at once. `done` when the new month is in.
  */
@@ -89,7 +89,7 @@ export function swapMonth(block: HTMLElement, redraw: () => HTMLElement | null |
   }
   const to = heaps(cells, centreOf(block), 0.82);
   const runs = cells.map((cell, i) => play(cell, [{ transform: 'none', opacity: 1 }, { transform: to[i]!, opacity: 0.85 }], {
-    duration: MS.xs, easing: EASE.in, fill: 'forwards',
+    ...SPATIAL.fast, fill: 'forwards',
   }));
   const last = runs.at(-1);
   // nothing plays (no motion, or a browser that can't animate): the new month at once, nothing to assemble
@@ -115,13 +115,13 @@ function circleFrom(panel: Element, origin: Element): (radius: number | null) =>
   return (radius) => `circle(${radius ?? full}px at ${x}px ${y}px)`;
 }
 
-/** The sheet opens out of the date (360 ms), the scrim fades in, the days come together. */
+/** The sheet opens out of the date (default spatial), the scrim fades in, the days come together. */
 export function sheetIn(sheet: HTMLElement, origin: Element): void {
   const panel = sheet.querySelector('.cal-sheet__panel');
   if (!panel) return;
   const circle = circleFrom(panel, origin);
-  play(panel, [{ clipPath: circle(0) }, { clipPath: circle(null) }], { duration: MS.m, easing: EASE.out });
-  play(sheet.querySelector('.cal-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], { duration: MS.m, easing: EASE.out });
+  play(panel, [{ clipPath: circle(0) }, { clipPath: circle(null) }], SPATIAL.default);
+  play(sheet.querySelector('.cal-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
   assemble(panel, false);
 }
 
@@ -130,13 +130,13 @@ export function sheetOut(sheet: HTMLElement, origin: Element, done: () => void):
   const panel = sheet.querySelector('.cal-sheet__panel');
   if (!panel) return done();
   const circle = circleFrom(panel, origin);
-  play(sheet.querySelector('.cal-sheet__scrim'), [{ opacity: 1 }, { opacity: 0 }], { duration: MS.s, easing: EASE.in, fill: 'forwards' });
-  whenDone(play(panel, [{ clipPath: circle(null) }, { clipPath: circle(0) }], { duration: MS.s, easing: EASE.in, fill: 'forwards' }), done);
+  play(sheet.querySelector('.cal-sheet__scrim'), [{ opacity: 1 }, { opacity: 0 }], { ...EFFECTS.fast, fill: 'forwards' });
+  whenDone(play(panel, [{ clipPath: circle(null) }, { clipPath: circle(0) }], { ...SPATIAL.fast, fill: 'forwards' }), done);
 }
 
 /* ---- rewards: what an edit finished (0.81 rewLevel, rewDay) ---- */
 
-/** The level's title is struck through (720 ms); the drawn line-through takes over at the end. */
+/** The level's title is struck through (slow spatial); the drawn line-through takes over at the end. */
 function strike(title: Element): void {
   if (!moving()) return;
   const text = title.textContent ?? '';
@@ -145,7 +145,7 @@ function strike(title: Element): void {
   line.textContent = text;
   title.classList.add('fx-striking');
   title.replaceChildren(line);
-  whenDone(play(line, [{ backgroundSize: '0% 2px' }, { backgroundSize: '100% 2px' }], { duration: MS.xl, easing: EASE.out, fill: 'forwards' }), () => {
+  whenDone(play(line, [{ backgroundSize: '0% 2px' }, { backgroundSize: '100% 2px' }], { ...SPATIAL.slow, fill: 'forwards' }), () => {
     title.classList.remove('fx-striking');
     title.textContent = text;
   });
@@ -163,7 +163,7 @@ export function titleTops(host: HTMLElement): TitleTops {
 }
 
 /** The glide and the fold move together. */
-const FOLD = { duration: M3.resizeMs, easing: M3.emphasized };
+const FOLD = SPATIAL.default;
 
 /**
  * The text above the levels can change its height as the section gets done
@@ -196,7 +196,7 @@ function levelDoneMotion(host: HTMLElement, memo: string, off: Off, tops?: Title
 const accent = (alpha: number) => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || '185 179 189'} / ${alpha})`;
 
 /**
- * An accent glow rises from the bottom bar (1200 ms), then leaves the page.
+ * An accent glow rises from the bottom bar (slow spatial), then leaves the page.
  * It starts at the bar's top edge: the bar is opaque, and from under it the
  * glow hardly shows (seen live, 2026-11-12).
  */
@@ -209,28 +209,28 @@ function barGlow(host: HTMLElement): void {
   glow.style.bottom = `${Math.max(0, innerHeight - barTop)}px`;
   document.body.append(glow);
   whenDone(play(glow, [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: 0.35 }, { opacity: 0, transform: 'scaleY(1.6)' }], {
-    duration: MS.xxl, easing: EASE.out,
+    ...SPATIAL.slow, 
   }), () => glow.remove());
 }
 
 /**
- * A day counted / +1 to the weekly goal: the goal line re-forms (1200 ms) and
+ * A day counted / +1 to the weekly goal: the goal line re-forms (slow spatial) and
  * grows for about half a second; an accent glow spreads round the day and up
- * from the bar (1200 ms); vibration [40, 180, 40].
+ * from the bar (slow spatial); vibration [40, 180, 40].
  */
 function dayCounted(host: HTMLElement, date: DayKey, off: Pick<Accessibility, 'noVibration'>): void {
   buzz([40, 180, 40], off);
   // a day counts only with the goal on, so its line is always shown
   const goal = host.querySelector<HTMLElement>('.bar__goal');
   if (goal) {
-    decode(goal, MS.xxl);
+    decode(goal, SPATIAL.slow.duration);
     play(goal, [{ transform: 'scale(1)' }, { transform: 'scale(1.12)', offset: 0.15 }, { transform: 'scale(1.12)', offset: 0.55 }, { transform: 'scale(1)' }], {
-      duration: MS.xxl, easing: EASE.out,
+      ...SPATIAL.slow, 
     });
   }
   for (const cell of host.querySelectorAll<HTMLElement>(`.cal-day--shown[data-day="${date}"]`)) {
     play(cell, [{ boxShadow: `0 0 0 0 ${accent(0)}` }, { boxShadow: `0 0 14px 8px ${accent(0.55)}`, offset: 0.35 }, { boxShadow: `0 0 26px 18px ${accent(0)}` }], {
-      duration: MS.xxl, easing: EASE.out,
+      ...SPATIAL.slow, 
     });
   }
   barGlow(host);
@@ -241,5 +241,5 @@ export function reward(host: HTMLElement, date: DayKey, done: Completed, off: Of
   for (const id of done.levels) levelDoneMotion(host, `${date}|level|${id}`, off, tops);
   if (!done.day) return;
   if (done.levels.length === 0) dayCounted(host, date, off);
-  else setTimeout(() => dayCounted(host, date, off), MS.xl);
+  else setTimeout(() => dayCounted(host, date, off), SPATIAL.slow.duration);
 }

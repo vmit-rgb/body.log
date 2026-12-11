@@ -105,6 +105,20 @@
   --checkbox-w: calc(17px * var(--text-scale) * 0.582 * 3);
 
   --font: 'Noto Sans Mono', ui-monospace, 'DejaVu Sans Mono', monospace;
+
+  /* motion: Material 3 standard scheme, the same values as SPATIAL and EFFECTS in
+     ui/motion.ts (motion-guard.test.ts keeps them equal). Spatial moves, grows and
+     clips; effects change opacity and colour. */
+  --spatial-fast: 350ms;
+  --spatial-default: 500ms;
+  --spatial-slow: 750ms;
+  --spatial-ease: cubic-bezier(.27,1.06,.18,1);
+  --effects-fast: 150ms;
+  --effects-fast-ease: cubic-bezier(.31,.94,.34,1);
+  --effects-default: 200ms;
+  --effects-default-ease: cubic-bezier(.34,.8,.34,1);
+  --effects-slow: 300ms;
+  --effects-slow-ease: cubic-bezier(.34,.88,.34,1);
 }
 
 :root[data-theme='light'] {

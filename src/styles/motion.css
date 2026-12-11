@@ -1,6 +1,7 @@
 /*
- * Motion, stage 7a (MICROINTERACTIONS.md). Durations only from the scale
- * 120 / 240 / 360 / 420 / 720 / 1200 ms. The moves played from code live in
+ * Motion, stage 7a (MICROINTERACTIONS.md). Durations and curves only from the
+ * Material 3 tokens in tokens.css; the shake is a loop and keeps its own beat
+ * (motion-guard.test.ts lists such exceptions). The moves played from code live in
  * ui/motion.ts; these are the ones CSS does by itself. All of it stays still
  * with «вимкнути всі анімації» (settings.css) and with the phone's «reduce motion».
  */
@@ -10,7 +11,7 @@
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-no-motion]) .ctl,
   :root:not([data-no-motion]) .icon-btn .icon {
-    transition: transform 120ms cubic-bezier(.2, .8, .2, 1);
+    transition: transform var(--spatial-fast) var(--spatial-ease);
   }
   :root:not([data-no-motion]) :is(.btn--primary, .btn--secondary, .tab, .chip):active { transform: scale(0.97); }
   :root:not([data-no-motion]) .icon-btn:active .icon { transform: scale(0.86); }
@@ -18,9 +19,9 @@
   :root:not([data-no-motion]) :is(.checkbox, .accordion--mini):active { transform: translateX(3px); }
   :root:not([data-no-motion]) .cal-day:active { transform: scale(0.88); }
 
-  /* a number field's brackets take the focus colour in 120 ms; an error never animates */
+  /* a number field's brackets take the focus colour (fast effects); an error never animates */
   :root:not([data-no-motion]) .number:focus-within .number__bracket {
-    transition: color 120ms ease-out;
+    transition: color var(--effects-fast) var(--effects-fast-ease);
   }
   :root:not([data-no-motion]) .number:has([aria-invalid='true']) .number__bracket {
     transition: none;
@@ -103,14 +104,14 @@
 @keyframes fx-thumb-drop { from { transform: scale(2); } to { transform: scale(1); } }
 @keyframes fx-thumb-back { from { transform: scale(0); } 60% { transform: scale(1.15); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-no-motion]) .slider::-webkit-slider-thumb { transition: transform 120ms cubic-bezier(.2, .8, .2, 1); }
-  :root:not([data-no-motion]) .slider::-moz-range-thumb { transition: transform 120ms cubic-bezier(.2, .8, .2, 1); }
+  :root:not([data-no-motion]) .slider::-webkit-slider-thumb { transition: transform var(--spatial-fast) var(--spatial-ease); }
+  :root:not([data-no-motion]) .slider::-moz-range-thumb { transition: transform var(--spatial-fast) var(--spatial-ease); }
   :root:not([data-no-motion]) .slider:not(:disabled):active::-webkit-slider-thumb { transform: scale(1.4); }
   :root:not([data-no-motion]) .slider:not(:disabled):active::-moz-range-thumb { transform: scale(1.4); }
-  :root:not([data-no-motion]) .slider.fx-lock::-webkit-slider-thumb { animation: fx-thumb-drop 420ms cubic-bezier(.2, .8, .2, 1); }
-  :root:not([data-no-motion]) .slider.fx-lock::-moz-range-thumb { animation: fx-thumb-drop 420ms cubic-bezier(.2, .8, .2, 1); }
-  :root:not([data-no-motion]) .slider.fx-unlock::-webkit-slider-thumb { animation: fx-thumb-back 420ms cubic-bezier(.34, 1.56, .64, 1); }
-  :root:not([data-no-motion]) .slider.fx-unlock::-moz-range-thumb { animation: fx-thumb-back 420ms cubic-bezier(.34, 1.56, .64, 1); }
+  :root:not([data-no-motion]) .slider.fx-lock::-webkit-slider-thumb { animation: fx-thumb-drop var(--spatial-default) var(--spatial-ease); }
+  :root:not([data-no-motion]) .slider.fx-lock::-moz-range-thumb { animation: fx-thumb-drop var(--spatial-default) var(--spatial-ease); }
+  :root:not([data-no-motion]) .slider.fx-unlock::-webkit-slider-thumb { animation: fx-thumb-back var(--spatial-default) var(--spatial-ease); }
+  :root:not([data-no-motion]) .slider.fx-unlock::-moz-range-thumb { animation: fx-thumb-back var(--spatial-default) var(--spatial-ease); }
 }
 
 /* ---- stage 7c1 ---- */

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { confirmDialog, editText } from './dialog';
 import { fakeAnimate } from './test-animate';
+import { EFFECTS, SPATIAL } from './motion';
 
 const key = (target: Element, name: string) => target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 const click = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text)!.click();
@@ -123,7 +124,7 @@ describe('confirmDialog in motion (MICROINTERACTIONS.md)', () => {
     void confirmDialog({ title: 'видалити?', confirm: 'видалити', cancel: 'скасувати' });
     const [rise] = fake.on(document.querySelector('.dialog__panel'));
     expect(rise!.keyframes[0]).toMatchObject({ opacity: 0, transform: 'translateY(32px)' });
-    expect(rise!.options.duration).toBe(360);
+    expect(rise!.options.duration).toBe(SPATIAL.default.duration);
   });
 
   it('dissolves after the answer: the focus is back at once, the layer goes when it has faded', async () => {
@@ -135,7 +136,7 @@ describe('confirmDialog in motion (MICROINTERACTIONS.md)', () => {
     expect(dialog.inert).toBe(true);
     const fade = fake.on(dialog).at(-1)!;
     expect(fade.keyframes.at(-1)).toEqual({ opacity: 0 });
-    expect(fade.options.duration).toBe(240);
+    expect(fade.options.duration).toBe(EFFECTS.fast.duration);
     fade.finish();
     expect(document.querySelector('.dialog')).toBeNull();
   });
