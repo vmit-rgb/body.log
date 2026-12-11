@@ -173,7 +173,7 @@
   background: transparent;
 }
 /* the small disc of a chip waits until the stripes are gone, then grows out of them (ui/stripes.ts) */
-.chip.fx-run::before {
+.food-portions .chip.fx-run::before {
   opacity: 0;
 }
 .fx-stripes {

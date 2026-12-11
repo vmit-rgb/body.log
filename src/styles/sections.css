@@ -282,17 +282,18 @@
   flex-wrap: wrap;
   gap: var(--gap-items);
 }
-/* chips have no frame: the underline says it can be chosen, the fill says it is chosen */
-.chip,
-.chips .icon-btn--round {
+/* a meal's portions have no frame: the underline says it can be chosen, the fill says it is chosen.
+   Other chips (the daytime warm-up) keep their frame and full fill. */
+.food-portions .chip,
+.food-portions .icon-btn--round {
   --ring-w-0: 0px;
   --ring-w-hover: 0px;
   isolation: isolate;
   background: none;
 }
 /* the fill is a small disc (a pill for a long word) in the middle; the tap area stays 48 px */
-.chip::before,
-.chips .icon-btn--round::before {
+.food-portions .chip::before,
+.food-portions .icon-btn--round::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -305,6 +306,9 @@
   transform: translate(-50%, -50%);
 }
 .chip {
+  --ring-0: var(--accent);
+  --ring-w-0: var(--stroke-2);
+  --ring-pressed: var(--muted);
   padding: var(--gap-items) var(--gap-group);
   border-radius: var(--radius-pill);
   font-size: calc(14px * var(--text-scale));
@@ -314,7 +318,7 @@
   text-underline-position: from-font;
 }
 .chip[aria-pressed='true'],
-.chips .icon-btn--round[aria-pressed='true'] {
+.food-portions .icon-btn--round[aria-pressed='true'] {
   --fill-0: var(--accent);
   --fg-0: var(--on-accent);
   --fill-hover: var(--accent-mid);
