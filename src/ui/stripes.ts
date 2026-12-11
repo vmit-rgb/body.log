@@ -102,7 +102,7 @@ function shrinkFill(chip: HTMLElement): void {
   play(chip, [
     { width: `${box.width}px`, height: `${box.height}px` },
     { width: disc.width, height: disc.height },
-  ], { duration: M3.resizeMs, easing: M3.emphasized, pseudoElement: '::before' });
+  ], { duration: M3.shortMs, easing: M3.emphasized, pseudoElement: '::before' });
 }
 
 /** Tabs side by side: the fill flows out of `from` and gathers in `to`. */

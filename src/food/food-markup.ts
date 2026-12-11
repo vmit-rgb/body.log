@@ -17,15 +17,15 @@ function fieldHtml({ key, label, value }: TotalsField): string {
 
 const joined = (fields: readonly TotalsField[]) => fields.map(fieldHtml).join(`${NB}${SEP_HTML} `);
 
-/** «765 / 1980 ккал | б 45 / 60 | …»; in two lines, kcal alone on the first (the open section). */
-export function totalsHtml(totals: Totals, ref: FoodSettings['ref'] = {}, twoLines = false): string {
+/** «765 / 1980 ккал | б 45 / 60 | …»; grouped, kcal stands apart from б | ж | в (the open section). */
+export function totalsHtml(totals: Totals, ref: FoodSettings['ref'] = {}, grouped = false): string {
   const fields = totalsFields(totals, ref);
-  if (!twoLines) return joined(fields);
-  return `<span class="kbju__line">${fieldHtml(fields[0]!)}</span><span class="kbju__line">${joined(fields.slice(1))}</span>`;
+  if (!grouped) return joined(fields);
+  return `<span class="kbju__line">${fieldHtml(fields[0]!)}</span> <span class="kbju__line">${joined(fields.slice(1))}</span>`;
 }
 
 /**
- * The day's sum: in the open section in two lines with the guide lines; in the closed
+ * The day's sum: in the open section kcal apart from б | ж | в, with the guide lines; in the closed
  * header in one line, only what was eaten (Figma 544:1580). Without numbers, «2 прийоми».
  */
 export function daySummaryHtml(meals: readonly Meal[], settings: FoodSettings, open: boolean): string {

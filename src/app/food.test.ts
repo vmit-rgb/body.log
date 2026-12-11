@@ -108,7 +108,7 @@ describe('the section «їжа»', () => {
     expect(hint()!.querySelector('.kbju__line')).toBeNull();
     expect(plain(hint()!.textContent)).toBe('546 ккал | б 31 | ж 16 | в 70');
     expect(hint()!.querySelectorAll('.sep')).toHaveLength(3);
-    // the open section: kcal alone on the first line, with the guide lines
+    // the open section: kcal as a group of its own, then б | ж | в, with the guide lines
     const lines = [...section()!.querySelectorAll('.food-day .kbju__line')].map((line) => plain(line.textContent));
     expect(lines).toEqual(['546 / 1 980 ккал', 'б 31 / 60 | ж 16 | в 70']);
     // a meal: each dish whole, then the sum with its words marked
