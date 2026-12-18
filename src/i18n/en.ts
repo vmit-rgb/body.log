@@ -929,6 +929,9 @@ export const EN: Readonly<Record<string, string>> = {
   "останні 14 днів": "the last 14 days",
   "як записати їжу?": "how do I log food?",
   // the help and the news
+  "бета 1.4.5 | 18.12.2026": "beta 1.4.5 | 18.12.2026",
+  "згортання без стрибків": "folding without jumps",
+  "**секції й рівні** згортаються до свого заголовка, сторінка не стрибає.": "**sections and levels** fold up to their title, and the page no longer jumps.",
   "бета 1.4.4 | 18.12.2026": "beta 1.4.4 | 18.12.2026",
   "дрібні правки": "small fixes",
   "**графіки** не рвуться через день-два без записів.": "**charts** no longer break over a day or two without entries.",
@@ -947,7 +950,7 @@ export const EN: Readonly<Record<string, string>> = {
   "овочеве рагу": "vegetable stew",
   "тарілка, 300 г": "a plate, 300 g",
   "бета 1.4.0 | 02.12.2026": "beta 1.4.0 | 02.12.2026",
-  "бета 1.4.4": "beta 1.4.4",
+  "бета 1.4.5": "beta 1.4.5",
   "питання не щодня": "questions not every day",
   "вагу чи інше питання можна ставити раз на кілька днів. воно зʼявиться, коли від останньої відповіді мине стільки днів, і чекатиме, доки не відповіси. у підсумках — остання відповідь і зміна від попередньої.": "your weight or any other question can be asked once every few days. it shows up when that many days have passed since your last answer and waits until you answer. the summary shows the last answer and the change since the one before.",
   "налаштування -> «самопочуття», «питати щодня» під питанням": "settings -> “wellbeing”, “ask every day” under the question",
