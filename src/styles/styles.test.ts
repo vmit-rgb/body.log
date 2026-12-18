@@ -338,11 +338,11 @@ describe('wave 5: sections (Olesia, MY-FIXES)', () => {
 });
 
 describe('notes on home', () => {
-  it('are 14 px, as hints, with 2.5 lines of room under the line being typed, kept in sight as the field scrolls', () => {
+  it('are 14 px, as hints, with 1.5 lines of room under the line being typed, kept in sight as the field scrolls', () => {
     const note = block(read('./sections.css'), '.note-field');
     expect(note).toContain('font-size: calc(14px * var(--text-scale));');
     expect(note).toContain('line-height: var(--lh-14);');
-    expect(note).toContain('padding-bottom: calc(var(--lh-14) * 2.5);');
-    expect(note).toContain('scroll-padding-bottom: calc(var(--lh-14) * 2.5);');
+    expect(note).toContain('padding-bottom: calc(var(--lh-14) * 1.5);');
+    expect(note).toContain('scroll-padding-bottom: calc(var(--lh-14) * 1.5);');
   });
 });

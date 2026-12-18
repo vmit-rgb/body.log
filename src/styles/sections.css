@@ -674,12 +674,12 @@
 }
 
 /* ---- the note ---- */
-/* notes in 14 px, as hints and descriptions; 2.5 lines of room under the line being typed,
+/* notes in 14 px, as hints and descriptions; 1.5 lines of room under the line being typed,
    kept in sight as the field scrolls (padding alone leaves the caret on the edge) */
 .note-field {
   min-height: calc(var(--tap) * 2);
-  padding-bottom: calc(var(--lh-14) * 2.5);
-  scroll-padding-bottom: calc(var(--lh-14) * 2.5);
+  padding-bottom: calc(var(--lh-14) * 1.5);
+  scroll-padding-bottom: calc(var(--lh-14) * 1.5);
   font-size: calc(14px * var(--text-scale));
   font-stretch: 98%;
   line-height: var(--lh-14);
