@@ -146,3 +146,37 @@ describe('«картки підсумків» (FIXES-1.3 item 13)', () => {
     expect(kept.cards[0]).toBe('tired');
   });
 });
+
+describe('«порядок самопочуття»', () => {
+  const morningOnHome = () => [...new Set([...host.querySelectorAll<HTMLElement>('[data-moment="morning"][data-tracker]')]
+    .map((el) => el.dataset.tracker))];
+
+  it('stands in «вигляд і доступність» and lists every question in home order, whatever its kind', async () => {
+    await openSettings(withDots);
+    const group = host.querySelector('[aria-labelledby="settings-group-look"]')!;
+    expect([...group.querySelectorAll('.st-part .accordion__title')].map((el) => el.textContent)).toContain('порядок самопочуття');
+    await tap('порядок самопочуття');
+    expect(rows('qord')).toEqual(['енергія', 'пульс', 'було важко?', 'втома']);
+  });
+
+  it('⋯ moves a question past another kind; 💾 keeps it, home and the copy follow it, and a restart too', async () => {
+    await openSettings(withDots);
+    await tap('порядок самопочуття');
+    await tap('дії: втома');
+    expect(menuItems()).toEqual(['вище', 'на початок', 'скасувати']);
+    await tap('дії: пульс');
+    await tap('на початок');
+    expect(rows('qord')).toEqual(['пульс', 'енергія', 'було важко?', 'втома']);
+    await tap('зберегти налаштування');
+    expect((stored().profile.trackers as { id: string }[]).map((tr) => tr.id)).toEqual(['pulse', 'energy', 'hard', 'tired']);
+    await tap('закрити налаштування');
+    expect(morningOnHome()).toEqual(['pulse', 'energy']);
+    await tap('меню');
+    await tap('зберегти копію');
+    const copy = parseDiary(device.saved[0]!.text)!;
+    expect((copy.profile.trackers as { id: string }[]).map((tr) => tr.id)).toEqual(['pulse', 'energy', 'hard', 'tired']);
+    start(stored());
+    await settle();
+    expect(morningOnHome()).toEqual(['pulse', 'energy']);
+  });
+});
