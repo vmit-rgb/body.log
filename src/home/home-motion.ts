@@ -2,7 +2,7 @@ import type { DayKey } from '../domain/dates';
 import type { Completed } from '../domain/progress';
 import type { Accessibility } from '../domain/settings';
 import { foldShut } from '../ui/accordion';
-import { decode, EFFECTS, moving, play, SPATIAL, STAGGER_MS, whenDone } from '../ui/motion';
+import { decode, EFFECTS, FOLD, moving, play, SPATIAL, STAGGER_MS, whenDone } from '../ui/motion';
 import { buzz } from './signal';
 
 /*
@@ -151,19 +151,20 @@ function strike(title: Element): void {
   });
 }
 
-/** Where each remembered accordion title stood on the screen, by its memo. */
-export type TitleTops = ReadonlyMap<string, number>;
+/** Where the page was scrolled and each remembered accordion title stood on the screen, by its memo. */
+export interface TitleTops {
+  readonly y: number;
+  readonly tops: ReadonlyMap<string, number>;
+}
 
 const MEMO_TRIGGERS = 'button.accordion[data-memo]';
 
 /** Taken before home draws itself anew, so what moved can glide from where it was. */
 export function titleTops(host: HTMLElement): TitleTops {
   const triggers = [...host.querySelectorAll<HTMLButtonElement>(MEMO_TRIGGERS)];
-  return new Map(triggers.map((trigger) => [trigger.dataset.memo!, trigger.getBoundingClientRect().top]));
+  const tops = new Map(triggers.map((trigger) => [trigger.dataset.memo!, trigger.getBoundingClientRect().top]));
+  return { y: scrollY, tops };
 }
-
-/** The glide and the fold move together. */
-const FOLD = SPATIAL.default;
 
 /**
  * The text above the levels can change its height as the section gets done
@@ -189,8 +190,9 @@ function levelDoneMotion(host: HTMLElement, memo: string, off: Off, tops?: Title
   if (!trigger) return;
   const title = trigger.querySelector('.accordion__title');
   if (title) strike(title);
-  if (moving()) glideFrom(trigger, tops?.get(memo));
-  foldShut(trigger);
+  // the fold first: it reads where the title stands before anything glides
+  foldShut(trigger, tops?.y);
+  if (moving()) glideFrom(trigger, tops?.tops.get(memo));
 }
 
 const accent = (alpha: number) => `rgb(${getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim() || '185 179 189'} / ${alpha})`;

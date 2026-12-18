@@ -25,6 +25,13 @@ export interface Version {
 
 export const NEWS: readonly Version[] = [
   {
+    version: t('бета 1.4.5 | 18.12.2026'),
+    about: t('згортання без стрибків'),
+    changes: [
+      t('**секції й рівні** згортаються до свого заголовка, сторінка не стрибає.'),
+    ],
+  },
+  {
     version: t('бета 1.4.4 | 18.12.2026'),
     about: t('дрібні правки'),
     changes: [
