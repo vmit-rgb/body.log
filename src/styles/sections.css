@@ -47,9 +47,6 @@
   display: flex;
   justify-content: flex-end;
 }
-.home-section__end[hidden] {
-  display: none;
-}
 /* one axis: the text under «як робити» starts where that title's text does */
 .acc-body--paragraph,
 .acc-body--mini {

@@ -1038,7 +1038,7 @@ export const EN: Readonly<Record<string, string>> = {
   "**денна**: хоч одну групу.": "**daytime**: at least one group.",
   "**тренування**: натиснуто «закінчити тренування».": "**workout**: “finish workout” is tapped.",
   "**рух**: хоч одне коло.": "**movement**: at least one lap.",
-  "тоді під назвою стоїть «хороша робота <3» (у самопочутті й нотатці — «записано <3»), а внизу секції — «згорнути секцію».": "then under the name it says “good job <3” (in wellbeing and the note, “logged <3”), and at the bottom of the section there's “collapse section”.",
+  "тоді під назвою стоїть «хороша робота <3» (у самопочутті й нотатці — «записано <3»).": "then under the name it says “good job <3” (in wellbeing and the note, “logged <3”).",
   "натисни «скасувати» в повідомленні внизу, і все повернеться.": "tap “cancel” in the message at the bottom, and everything comes back.",
   "повідомлення зʼявляється **на кілька секунд** і зникає, щойно зробиш щось інше.": "the message shows **for a few seconds** and goes away as soon as you do something else.",
   "щоб повідомлення не зникали самі, увімкни це в **«доступності»**.": "to keep messages from going away on their own, turn that on in **“accessibility”**.",
