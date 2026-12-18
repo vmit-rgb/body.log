@@ -164,6 +164,35 @@ describe('accordion in motion (MICROINTERACTIONS.md)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('closing with its title above the screen, keeps what is under it in place instead of riding up', () => {
+    const below = document.createElement('p');
+    below.textContent = 'наступна секція';
+    root.append(below);
+    const ride = vi.fn();
+    const by = vi.fn();
+    vi.stubGlobal('scrollTo', ride);
+    vi.stubGlobal('scrollBy', by);
+    trigger().click();
+    fake.finishAll();
+    let titleTop = -500;
+    vi.spyOn(trigger(), 'getBoundingClientRect').mockImplementation(() => ({ top: titleTop }) as DOMRect);
+    let belowTop = 400;
+    vi.spyOn(below, 'getBoundingClientRect').mockImplementation(() => ({ top: belowTop }) as DOMRect);
+    vi.spyOn(below, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    trigger().click();
+    expect(document.documentElement.style.overflowAnchor).toBe('none');
+    // the body folds by 120 px: the page follows, so the next section stays where it was
+    belowTop = 280;
+    vi.advanceTimersByTime(20);
+    expect(by).toHaveBeenLastCalledWith(0, -120);
+    // folded, the title has come down into sight on its own
+    titleTop = 260;
+    fake.finishAll();
+    expect(ride).not.toHaveBeenCalled();
+    expect(document.documentElement.style.overflowAnchor).toBe('');
+    vi.unstubAllGlobals();
+  });
+
   it('takes back the gap its flex parent keeps before the body as it folds', () => {
     root.innerHTML = `
       <div style="display: flex; flex-direction: column; row-gap: 8px">
