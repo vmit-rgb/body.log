@@ -674,8 +674,15 @@
 }
 
 /* ---- the note ---- */
+/* notes in 14 px, as hints and descriptions; 2.5 lines of room under the line being typed,
+   kept in sight as the field scrolls (padding alone leaves the caret on the edge) */
 .note-field {
   min-height: calc(var(--tap) * 2);
+  padding-bottom: calc(var(--lh-14) * 2.5);
+  scroll-padding-bottom: calc(var(--lh-14) * 2.5);
+  font-size: calc(14px * var(--text-scale));
+  font-stretch: 98%;
+  line-height: var(--lh-14);
 }
 
 /* wave 5b (Olesia, 2026-11-17): a done section has a tick at the start of its header */
