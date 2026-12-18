@@ -14,10 +14,12 @@ describe('«що нового»', () => {
 
   it('shows the versions whole down to the last one with large changes, newest on top', () => {
     const entries = [...open().querySelectorAll('.news__entry')];
-    expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.2 | 11.12.2026']);
-    expect(entries[0]!.querySelectorAll('.help-change')).toHaveLength(1);
-    expect(entries[0]!.querySelector('.help-change h3')!.textContent).toBe('що таке одна порція');
-    expect(entries[0]!.querySelector('.accordion__title')!.textContent).toBe('ще 5 дрібних змін');
+    expect(entries.map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.4 | 18.12.2026', 'бета 1.4.2 | 11.12.2026']);
+    expect(entries[0]!.querySelectorAll('.help-change')).toHaveLength(0);
+    expect(entries[0]!.querySelectorAll('li')).toHaveLength(4);
+    expect(entries[1]!.querySelectorAll('.help-change')).toHaveLength(1);
+    expect(entries[1]!.querySelector('.help-change h3')!.textContent).toBe('що таке одна порція');
+    expect(entries[1]!.querySelector('.accordion__title')!.textContent).toBe('ще 5 дрібних змін');
   });
 
   it('folds every older version under what it was about', () => {
@@ -33,7 +35,7 @@ describe('«що нового»', () => {
 
   it('makes the words that carry a line bold, and leaves no ** behind', () => {
     const host = open();
-    expect(host.querySelector('.help-key')!.textContent).toBe('розминка не зранку');
+    expect(host.querySelector('.help-key')!.textContent).toBe('графіки');
     expect(host.textContent).not.toContain('**');
   });
 });
