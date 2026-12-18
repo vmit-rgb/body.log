@@ -48,6 +48,8 @@ export interface HistoryActions {
   close(): void;
   /** Home on that day. */
   goTo(date: DayKey): void;
+  /** The search panel was closed by the person. */
+  searchClosed?(): void;
   toast(message: ToastMessage): void;
   /** Tips for newcomers: the long tap that chooses a period (wave 9). */
   tips?: TipMemory | undefined;
@@ -356,7 +358,7 @@ export function showHistory(host: HTMLElement, state: HistoryState, actions: His
     else set.delete(key);
   });
 
-  const search = searchSwitch(host, state, actions.goTo);
+  const search = searchSwitch(host, state, actions);
   wirePagesBar(host, { menu: actions.menu, close: actions.close, search: search.toggle });
 
   wireScroll(host, listeners.signal, search.isOpen);
@@ -423,13 +425,15 @@ function holdOnDays(root: HTMLElement, hold: (date: DayKey) => void, signal: Abo
 }
 
 /** search/panel over the bar: 🔍 opens and closes it and shows which it is. */
-function searchSwitch(host: HTMLElement, state: HistoryState, pick: (date: DayKey) => void) {
+function searchSwitch(host: HTMLElement, state: HistoryState, actions: HistoryActions) {
   const button = part<HTMLButtonElement>(host, '.bar__search');
+  const pick = actions.goTo;
   let close: (() => void) | null = null;
   const closed = () => {
     close = null;
     button.setAttribute('aria-pressed', 'false');
     button.focus();
+    actions.searchClosed?.();
   };
   return {
     isOpen: () => close !== null,

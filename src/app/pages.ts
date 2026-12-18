@@ -5,6 +5,7 @@ import { readSettings } from '../domain/settings';
 import { showHowToUse, showWhatsNew, type HelpActions } from '../screens/help';
 import { showHistory, type HistoryMemory } from '../screens/history';
 import { showMenu, type MenuItem } from '../screens/menu';
+import { closeSearchIn } from '../screens/search';
 import { menuIn, menuOut } from '../screens/menu-motion';
 import type { PdfFonts } from '../pdf/pdf';
 import type { backupMemory, ThemeChoice, TipMemory } from '../storage/store';
@@ -167,6 +168,8 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
       return 'stay';
     }
     if (entry.page === 'settings') leaveSettingsNow();
+    // the search over the history is its own layer: «назад» closes it first, the history stays
+    if (entry === drawn && closeSearchIn(home.host)) return 'stay';
     closeFrom(pages.indexOf(entry));
   }
 
@@ -228,7 +231,9 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
 
   const help: HelpActions = { menu: menuOver, search: () => open('search'), close: () => backTo(0) };
 
-  function history(search: boolean, memory: HistoryMemory): () => void {
+  function history(entry: Entry): () => void {
+    const { memory } = entry;
+    const search = entry.page === 'search';
     const diary = home.diary();
     return showHistory(home.host, {
       settings: readSettings(diary.profile),
@@ -241,6 +246,10 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
       close: () => backTo(0),
       // A-11: the day opens over the history, and «назад» comes back to the same place
       goTo: (date) => open('day', date),
+      // closed, it stays closed when the history shows again (under the menu, after a day)
+      searchClosed: () => {
+        entry.page = 'history';
+      },
       toast: (message) => home.toast.show(message),
       tips: env.tips,
     }, memory);
@@ -256,8 +265,8 @@ export function pagesOverHome(env: DeviceEnv, home: Home, steps: BackSteps): { o
     menu: () => menu(),
     'whats-new': helpPage(showWhatsNew),
     'how-to-use': helpPage(showHowToUse),
-    history: (entry) => history(false, entry.memory),
-    search: (entry) => history(true, entry.memory),
+    history,
+    search: history,
     // the menu creates the page before opening it
     settings: () => settings!.draw(),
   };

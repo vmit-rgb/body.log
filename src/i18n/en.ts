@@ -570,6 +570,7 @@ export const EN: Readonly<Record<string, string>> = {
   "продовжити без цього": "continue without it",
   "скопіювати для ШІ": "copy for AI",
   "очистити": "clear",
+  "закрити пошук": "close search",
   "нічого не знайшлося :( спробуй інше слово": "nothing found :( try another word",
   "знайдено:": "found:",
   "з 7": "of 7",

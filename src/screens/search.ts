@@ -17,7 +17,7 @@ export interface SearchActions {
   find(query: string): SearchHit[];
   /** A result: that day. */
   pick(date: DayKey): void;
-  /** The panel is gone (🔍 again or Escape). */
+  /** The panel is gone (🔍 again, × on an empty field, «назад» or Escape). */
   closed(): void;
 }
 
@@ -26,7 +26,7 @@ const PANEL = `
     <div class="search__field">
       ${iconSvg('search')}
       <input class="search__input" type="search" autocomplete="off" enterkeyhint="search" placeholder="${t('пошук у нотатках')}" aria-label="${t('пошук у нотатках')}" />
-      <button type="button" class="ctl icon-btn icon-btn--secondary search__clear" aria-label="${t('очистити')}" hidden>${iconSvg('close')}</button>
+      <button type="button" class="ctl icon-btn icon-btn--secondary search__clear" aria-label="${t('закрити пошук')}">${iconSvg('close')}</button>
     </div>
     <div class="search__results" aria-live="polite"></div>
   </div>`;
@@ -92,6 +92,18 @@ export function fitAboveKeyboard(panel: HTMLElement, view: VisualViewport | null
   return stop;
 }
 
+/** How to close each open panel, for the phone's «назад». */
+const closers = new WeakMap<Element, () => void>();
+
+/** Closes the search panel open in `host`, if there is one; says whether there was. */
+export function closeSearchIn(host: ParentNode): boolean {
+  const panel = host.querySelector('.search');
+  const close = panel && closers.get(panel);
+  if (!close) return false;
+  close();
+  return true;
+}
+
 /** Opens the panel at the end of `host` with the focus in the field; returns how to close it. */
 export function openSearch(host: HTMLElement, actions: SearchActions): () => void {
   host.insertAdjacentHTML('beforeend', PANEL);
@@ -101,7 +113,7 @@ export function openSearch(host: HTMLElement, actions: SearchActions): () => voi
   const list = part<HTMLElement>(panel, '.search__results');
 
   const show = () => {
-    clear.hidden = input.value === '';
+    clear.setAttribute('aria-label', input.value === '' ? t('закрити пошук') : t('очистити'));
     list.innerHTML = results(input.value, actions.find(input.value));
     slideIn(list);
   };
@@ -111,9 +123,12 @@ export function openSearch(host: HTMLElement, actions: SearchActions): () => voi
     panel.remove();
     actions.closed();
   };
+  closers.set(panel, close);
 
   input.addEventListener('input', show);
+  // × clears the query; with the field already empty it closes the search
   clear.addEventListener('click', () => {
+    if (input.value === '') return close();
     input.value = '';
     show();
     input.focus();
