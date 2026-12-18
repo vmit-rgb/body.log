@@ -4,6 +4,7 @@ import type { DayKey } from '../domain/dates';
 import { readDay } from '../domain/day';
 import { parseDiary, type Diary } from '../domain/diary';
 import { EXAMPLE_DIARY } from '../domain/examples';
+import { EN } from '../i18n/en';
 import { browserChoice, diaryStore, sectionMemory } from '../storage/store';
 import { mountToast } from '../ui/toast';
 import { startApp } from './app';
@@ -67,7 +68,7 @@ describe('the menu (Figma screen/menu 183:3210)', () => {
     for (const name of ['історія', 'налаштування', 'пошук у нотатках', 'зберегти копію', 'що нового в застосунку', 'як користуватись', 'поділитися застосунком']) {
       expect(button(name), name).toBeTruthy();
     }
-    expect(host.querySelector('footer')!.textContent).toContain('бета 1.4.3');
+    expect(host.querySelector('footer')!.textContent).toContain('бета 1.4.4');
   });
 
   it('keeps the bottom bar, with ✕ instead of ≡', () => {
@@ -200,6 +201,9 @@ describe('the theme switch ☼ / ☾', () => {
 });
 
 describe('«поділитися застосунком»', () => {
+  const SHARE_UK =
+    'щоденник руху й самопочуття, який підлаштовується під тебе: можна налаштувати разом із ШІ. записи лишаються тільки на телефоні.';
+
   beforeEach(() => {
     start();
     openMenu();
@@ -209,8 +213,15 @@ describe('«поділитися застосунком»', () => {
     tap('поділитися застосунком');
     await vi.waitFor(() => expect(device.shared).toHaveLength(1));
     expect(device.shared[0]!.url).toBe('https://vmit-rgb.github.io/body.log-landing/');
-    expect(device.shared[0]!.text).toContain('підлаштовується під твоє тіло');
+    expect(device.shared[0]!.title).toBe('body.log');
+    expect(device.shared[0]!.text).toBe(SHARE_UK);
     expect(toastText()).toBeUndefined();
+  });
+
+  it('has the same text in English', () => {
+    expect(EN[SHARE_UK]).toBe(
+      'a movement and wellbeing diary that adapts to you: you can set it up with an AI. your entries stay only on your phone.',
+    );
   });
 
   it('copies the link when there is no share sheet', async () => {
@@ -237,8 +248,8 @@ describe('«що нового» and «як користуватись»', () => 
   it('shows what is new, newest on top', () => {
     tap('що нового в застосунку');
     expect(heading()).toBe('що нового');
-    expect(host.querySelectorAll('.news__entry')).toHaveLength(1);
-    expect(host.querySelector('.news__entry h2')!.textContent).toContain('бета 1.4.2 | 11.12.2026');
+    const entries = host.querySelectorAll('.news__entry');
+    expect([...entries].map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.4 | 18.12.2026', 'бета 1.4.2 | 11.12.2026']);
     // the name in bold and the accent, the emoticon in the accent and bold (copy fix A9, A10; bold: beta 1.2.4)
     expect(host.querySelector('.news__changes .brand')!.textContent).toBe('body.log');
     expect(host.querySelector('.news__changes .emoticon')!.textContent).toBe(':)');

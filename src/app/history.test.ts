@@ -462,17 +462,52 @@ describe('search in notes (Figma search/panel 210:4110)', () => {
     expect(host.querySelector('.search__hit')!.textContent).toContain('<b>');
   });
 
-  it('clears the query with ×, which shows only with a query', () => {
+  it('clears the query with × while there is one', () => {
     openHistory();
     tap('пошук у нотатках');
-    expect(button('очистити')!.hidden).toBe(true);
     type('коліно');
     expect(button('очистити')!.hidden).toBe(false);
     tap('очистити');
-    expect(button('очистити')!.hidden).toBe(true);
+    expect(button('очистити')).toBeUndefined();
     expect(searchInput()!.value).toBe('');
     expect(host.querySelector('.search__hit')).toBeNull();
     expect(document.activeElement).toBe(searchInput());
+  });
+
+  it('closes with × once the field is empty, back to the history as it was', () => {
+    openHistory();
+    const cardsBefore = cards().length;
+    tap('пошук у нотатках');
+    expect(button('закрити пошук')!.hidden).toBe(false);
+    tap('закрити пошук');
+    expect(searchInput()).toBeNull();
+    expect(heading()).toBe('історія');
+    expect(cards()).toHaveLength(cardsBefore);
+    expect(document.activeElement).toBe(button('пошук у нотатках'));
+    expect(button('пошук у нотатках')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('closes with «назад», and the next «назад» leaves the history', () => {
+    openHistory();
+    tap('пошук у нотатках');
+    type('коліно');
+    device.pressBack();
+    expect(searchInput()).toBeNull();
+    expect(heading()).toBe('історія');
+    device.pressBack();
+    expect(heading()).toBe('меню');
+  });
+
+  it('opened from the menu, closes with «назад» and stays closed under the menu', () => {
+    tap('меню');
+    tap('пошук у нотатках');
+    device.pressBack();
+    expect(searchInput()).toBeNull();
+    expect(heading()).toBe('історія');
+    tap('меню');
+    tap('закрити меню');
+    expect(heading()).toBe('історія');
+    expect(searchInput()).toBeNull();
   });
 
   it('stays open on a tap beside the results and on other keys', () => {

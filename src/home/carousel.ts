@@ -61,6 +61,8 @@ interface ChartData {
   /** Under each point (≤ 7 points), or at both ends. */
   readonly x: readonly string[];
   readonly ends: boolean;
+  /** A point per week, so one missing point is a week without answers. */
+  readonly weekly: boolean;
 }
 
 function chartData(chart: Chart): ChartData {
@@ -69,7 +71,24 @@ function chartData(chart: Chart): ChartData {
   const x = ends
     ? [dayMonth(chart.starts[0]!), `${chart.weekly ? t('по тижнях | ') : ''}${dayMonth(chart.end)}`]
     : chart.starts.map(chart.dated ? dayMonth : weekday);
-  return { min: chart.min, max: chart.max, lines: chart.lines.map((line) => line.points), x, ends };
+  return { min: chart.min, max: chart.max, lines: chart.lines.map((line) => line.points), x, ends, weekly: chart.weekly };
+}
+
+/** Up to this many days in a row without an answer, the line goes on from point to point; more, and it breaks. */
+const JOIN_UP_TO_DAYS = 2;
+
+/** The line's `d`: one piece per run of points; a short run of days without answers doesn't end a piece. */
+function linePath(points: readonly (number | null)[], weekly: boolean, at: (i: number, v: number) => string): string {
+  const daysPerPoint = weekly ? 7 : 1;
+  let d = '';
+  let last = -1;
+  points.forEach((v, i) => {
+    if (v === null) return;
+    const missedDays = (i - last - 1) * daysPerPoint;
+    d += `${last >= 0 && missedDays <= JOIN_UP_TO_DAYS ? 'L' : 'M'}${at(i, v)} `;
+    last = i;
+  });
+  return d.trim();
 }
 
 /**
@@ -105,17 +124,8 @@ export function chartSvg(data: ChartData, width: number, textScale: number): str
     svg += `<text class="chart__text" x="${left - 6}" y="${(Y(v) + font * 0.35).toFixed(1)}" text-anchor="end">${label(v)}</text>`;
   }
   data.lines.forEach((points, li) => {
-    let d = '';
-    let pen = false;
-    points.forEach((v, i) => {
-      if (v === null) {
-        pen = false;
-        return;
-      }
-      d += `${pen ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)} `;
-      pen = true;
-    });
-    if (d) svg += `<path class="chart__line" d="${d.trim()}"${dash(li)}/>`;
+    const d = linePath(points, data.weekly, (i, v) => `${X(i).toFixed(1)} ${Y(v).toFixed(1)}`);
+    if (d) svg += `<path class="chart__line" d="${d}"${dash(li)}/>`;
     points.forEach((v, i) => {
       if (v !== null) svg += shape(li, X(i), Y(v));
     });

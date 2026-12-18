@@ -172,8 +172,8 @@ function fitToVisible(root: HTMLElement): () => void {
 
 /**
  * A bottom sheet stays whole above the phone's keyboard: the layer covers only
- * what is visible and the panel's height follows it (food.css). The field being
- * typed in moves to the top of the panel (ui/keyboard.ts).
+ * what is visible and the panel's height follows it (food.css). A field being
+ * typed in that the keyboard hides glides up right above it (ui/keyboard.ts).
  */
 export function keepAboveKeyboard(root: HTMLElement): () => void {
   return fitToVisible(root);

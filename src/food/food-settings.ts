@@ -90,7 +90,7 @@ function dishesBlock(food: FoodSettings, typed: string): string {
     ? searchFieldHtml({ label: t('пошук у моїх стравах'), value: found, attrs: 'data-input="food-find"' }) : '';
   return `
     <h4 class="t-2nd-bold">${t('мої страви')}</h4>
-    <p class="t-2nd-regular muted">${t('їх пропонує пошук 🔍 і підказка під назвою страви. зміна тут не змінює вже записані прийоми.')}</p>
+    <p class="t-2nd-regular muted">${t('їх пропонує підказка під назвою страви. зміна тут не змінює вже записані прийоми.')}</p>
     ${search}
     ${items ? `<ul class="food-dishes" role="list" tabindex="0" aria-label="${t('мої страви')}">${items}</ul>` : `<p class="t-2nd-regular muted">${t('поки порожньо.')}</p>`}
     <div class="st-end">${tertiary(t('додати страву'), act('food-dish-add'))}</div>`;

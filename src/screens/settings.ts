@@ -18,7 +18,7 @@ import {
   daytimeBody, KIND_NAMES, morningBody, movementBody, QUESTIONS, sectionMetas, wellbeingBody, workoutBody, type EditKind, type SectionsView,
 } from './settings-sections';
 import { goalKinds } from '../domain/progress';
-import { cardsBody, layoutMetas, orderBody } from './settings-layout';
+import { cardsBody, layoutMetas, orderBody, questionsBody } from './settings-layout';
 import { t } from '../i18n/lang';
 import { wireSearchFields } from '../ui/search-field';
 import { foodMeta, foodSettingsBody, type FoodSwitch, type FoodView } from '../food/food-settings';
@@ -37,7 +37,7 @@ export const GOAL_ANY = t('будь-яка активність зарахову
  * «Settings» and «Added 2026-11-08 in Figma».
  */
 
-export type PartId = 'goal' | 'phrase' | 'accent' | 'access' | 'order' | 'cards' | 'wellbeing' | 'morning' | 'daytime' | 'workout' | 'movement' | 'food' | 'ai' | 'backup' | 'delete';
+export type PartId = 'goal' | 'phrase' | 'accent' | 'access' | 'order' | 'questions' | 'cards' | 'wellbeing' | 'morning' | 'daytime' | 'workout' | 'movement' | 'food' | 'ai' | 'backup' | 'delete';
 
 export interface SettingsState {
   /** The settings as edited, not saved yet. */
@@ -155,7 +155,7 @@ const PHRASES = ['фраза', 'фрази', 'фраз'] as const;
  */
 export const GROUPS: readonly (readonly [id: string, name: string, parts: readonly PartId[]])[] = [
   ['tracked', t('що відстежую'), ['wellbeing', 'morning', 'daytime', 'workout', 'movement', 'food', 'goal']],
-  ['look', t('вигляд і доступність'), ['accent', 'phrase', 'access', 'order', 'cards']],
+  ['look', t('вигляд і доступність'), ['accent', 'phrase', 'access', 'order', 'questions', 'cards']],
   ['data', t('дані'), ['ai', 'backup', 'delete']],
 ];
 
@@ -279,6 +279,7 @@ function metas(state: SettingsState): Record<PartId, string> {
     accent: ACCENT_NAMES[settings.accent],
     access: accessMeta(settings, state.motionReduced),
     order: layout.order,
+    questions: layout.questions,
     cards: layout.cards,
     wellbeing: `${fields} ${plural(fields, QUESTIONS)}`,
     morning: sections.morningWarmup,
@@ -302,6 +303,7 @@ function markup(state: SettingsState): string {
     accent: [t('акцентний колір'), () => accentBody(settings)],
     access: [t('доступність'), () => accessBody(settings, state.motionReduced)],
     order: [t('порядок секцій'), () => orderBody(ctx)],
+    questions: [t('порядок самопочуття'), () => questionsBody(ctx)],
     cards: [t('картки підсумків'), () => cardsBody(ctx)],
     wellbeing: [t('самопочуття'), () => wellbeingBody(ctx)],
     morning: [t('ранкова розминка'), () => morningBody(ctx)],

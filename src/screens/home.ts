@@ -138,12 +138,12 @@ function sectionMarkup({ id, title, description }: SectionSpec, open: boolean, c
       <div class="home-section__body" id="sec-${id}"${open ? '' : ' hidden'}>
         ${sectionTop(id, ctx)}<p class="${leadClass(id)}" data-lead>${leadOf(id, description, done)}</p>
         ${BODIES[id](ctx)}
-        <div class="home-section__end"${done ? '' : ' hidden'}><button type="button" class="ctl btn btn--tertiary" data-collapse="${id}" aria-label="${t('згорнути секцію:')} ${title}">${t('згорнути секцію')}</button></div>
+        <div class="home-section__end"><button type="button" class="ctl btn btn--tertiary" data-collapse="${id}" aria-label="${t('згорнути секцію:')} ${title}">${t('згорнути секцію')}</button></div>
       </div>
     </section>`;
 }
 
-/** After an edit that doesn't draw home anew (typing): the tick, the lines and «згорнути секцію» follow what is done now. */
+/** After an edit that doesn't draw home anew (typing): the tick and the lines follow what is done now. */
 function refreshDone(host: HTMLElement, day: Day, settings: Settings): void {
   for (const section of host.querySelectorAll<HTMLElement>('.home-section')) {
     const id = section.querySelector<HTMLElement>('[data-section]')?.dataset.section as SectionId | undefined;
@@ -152,7 +152,6 @@ function refreshDone(host: HTMLElement, day: Day, settings: Settings): void {
     section.classList.toggle('home-section--done', done);
     const lead = leadOf(id, String(section.dataset.description), done);
     for (const line of section.querySelectorAll<HTMLElement>('[data-lead]')) if (line.innerHTML !== lead) line.innerHTML = lead;
-    section.querySelector<HTMLElement>('.home-section__end')!.hidden = !done;
   }
 }
 

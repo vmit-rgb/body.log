@@ -74,11 +74,21 @@ afterEach(() => {
 });
 
 describe('home: «хороша робота <3» and «згорнути секцію» (Olesia, MY-FIXES)', () => {
-  it('a section where nothing is done keeps its description and has no «згорнути секцію»', async () => {
+  it('a section where nothing is done keeps its description and still has «згорнути секцію»', async () => {
     start(EXAMPLE_DIARY);
     await tap('ранкова розминка');
     expect(leads('mw')).toEqual(['слухай тіло. якщо щось не так — зупинись <3', 'слухай тіло. якщо щось не так — зупинись <3']);
-    expect(collapse('mw').hidden).toBe(true);
+    expect(collapse('mw').hidden).toBe(false);
+    collapse('mw').querySelector<HTMLButtonElement>('[data-collapse]')!.click();
+    await settle();
+    expect(host.querySelector('#sec-mw-title')!.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('every section has «згорнути секцію» before anything is typed', async () => {
+    start({ ...EXAMPLE_DIARY, days: { ...EXAMPLE_DIARY.days, [TODAY]: readDay({}, TODAY) } });
+    const ends = [...host.querySelectorAll<HTMLElement>('.home-section__end')];
+    expect(ends.length).toBeGreaterThan(0);
+    expect(ends.filter((end) => end.hidden)).toEqual([]);
   });
 
   it('a finished level turns the line into «хороша робота <3», <3 in the accent, open and closed (5b: not the first tick)', async () => {
@@ -86,7 +96,7 @@ describe('home: «хороша робота <3» and «згорнути секц
     await tap('ранкова розминка');
     host.querySelector<HTMLInputElement>('[data-input="tick"]')!.click();
     await settle();
-    expect(collapse('mw').hidden).toBe(true);
+    expect(leads('mw')[0]).not.toBe('хороша робота <3');
     await tap('позначити весь рівень');
     expect(leads('mw')).toEqual(['хороша робота <3', 'хороша робота <3']);
     expect(section('mw').querySelector('.emoticon')!.textContent).toBe('<3');

@@ -319,7 +319,7 @@ function noteTracker(ctx: SectionContext, moment: Moment, tracker: Tracker): str
   return `
     <div class="tracker">
       <label class="tracker__note"><span class="t-1st-semibold">${esc(tracker.name || t('без назви'))}</span>
-        ${withGrip(`<textarea class="field" rows="3" placeholder="${t('напиши щось')}" data-input="tracker-note" ${trackerData(moment, tracker)}
+        ${withGrip(`<textarea class="field note-field" rows="3" placeholder="${t('напиши щось')}" data-input="tracker-note" ${trackerData(moment, tracker)}
           ${keyed(dayKey(ctx, `tnote|${moment}|${tracker.id}`))}>${esc(typeof saved === 'string' ? saved : '')}</textarea>`)}</label>${hint(tracker)}
     </div>`;
 }

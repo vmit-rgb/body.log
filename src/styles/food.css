@@ -127,6 +127,8 @@
 .food-row__name {
   flex: 1;
   min-width: 0;
+  /* sideways swipes scroll the name (ui/side-scroll.ts); up and down scroll the sheet */
+  touch-action: pan-y;
 }
 .food-row__numbers {
   display: flex;
@@ -154,7 +156,6 @@
   align-items: center;
 }
 .food-suggest,
-.food-list,
 .food-dishes {
   display: flex;
   flex-direction: column;
@@ -173,16 +174,6 @@
   border-bottom: var(--stroke-4) solid var(--sunk);
   text-align: left;
   overflow-wrap: anywhere;
-}
-.food-search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-items);
-}
-.food-list {
-  max-height: 40vh;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 .food-paste {
   display: flex;

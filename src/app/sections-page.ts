@@ -62,7 +62,7 @@ const LIST_THING: Readonly<Record<string, Thing>> = {
 };
 
 /** The families whose menu also has «на початок» / «в кінець». */
-const ENDS = new Set(['ord', 'card']);
+const ENDS = new Set(['ord', 'qord', 'card']);
 
 /** The list a group sits in, for an entry inside the group. */
 const outside = (list: string) => list.replace(/\.\d+\.set$/, '');
@@ -327,7 +327,7 @@ export class SectionsEditor {
     if (this.containers(slot).length) items.push({ key: 'move', label: t('перемістити в…') });
     if (this.step(slot, family, -1)) items.push({ key: 'up', label: t('вище') });
     if (this.step(slot, family, 1)) items.push({ key: 'down', label: t('нижче') });
-    // «порядок секцій», «картки підсумків»: also straight to the top or the end (FIXES-1.3 items 12, 13)
+    // «порядок секцій», «порядок самопочуття», «картки підсумків»: also straight to the top or the end (FIXES-1.3 items 12, 13)
     if (ENDS.has(family) && slot.index > 0) items.push({ key: 'first', label: t('на початок') });
     if (ENDS.has(family) && this.step(slot, family, 1)) items.push({ key: 'last', label: t('в кінець') });
     return items;

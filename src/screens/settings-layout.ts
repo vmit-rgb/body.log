@@ -1,5 +1,5 @@
 import { HEALTH_CARD, FOOD_CARDS } from '../domain/layout';
-import { CARD_ORDER, SECTION_ORDER } from '../domain/sections-edit';
+import { CARD_ORDER, SECTION_ORDER, TRACKERS } from '../domain/sections-edit';
 import type { Settings } from '../domain/settings';
 import { MACROS_NAME, TIMES_NAME } from '../food/food-cards';
 import { HEALTH_NAME } from '../health/health';
@@ -21,6 +21,8 @@ import { t } from '../i18n/lang';
 const ORDER_HINT = t('затисни секцію й веди, щоб змінити порядок на головній. вимикається секція в її власних налаштуваннях.');
 const CARDS_HINT = t('порядок карток — і на головній, і в історії. галочка — картка видна на головній; в історії видно всі.');
 const NO_CARDS = t('карток поки немає: вони зʼявляються з питань самопочуття.');
+const QUESTIONS_HINT = t('затисни питання й веди, щоб змінити порядок на головній.');
+const NO_QUESTIONS = t('питань поки немає.');
 const SHOW_ON_HOME = t('показувати на головній');
 
 /** Why a section doesn't show on home now. */
@@ -56,13 +58,34 @@ export function cardsBody(ctx: Ctx): string {
   return `<p class="t-2nd-regular muted">${CARDS_HINT}</p>${list('card', CARD_ORDER, rows)}`;
 }
 
-/** The closed parts' lines: the first sections on home; how many cards show on home. */
-export function layoutMetas(settings: Settings): { order: string; cards: string } {
+/**
+ * «порядок самопочуття»: every question in one list, whatever its kind, in
+ * the order home asks them. «самопочуття» itself groups them by kind, where
+ * a question moves only among its own kind.
+ */
+export function questionsBody(ctx: Ctx): string {
+  const { trackers } = ctx.settings;
+  if (!trackers.length) return `<p class="t-2nd-regular muted">${NO_QUESTIONS}</p>`;
+  const rows = trackers.map((tracker, index) => {
+    const name = tracker.name.trim() || t('без назви');
+    const inner = `<div class="st-row"><span class="t-1st-regular st-grow">${esc(name)}</span></div>`;
+    return entry(ctx, 'qord', { list: TRACKERS, index }, tracker.id, name, inner, ' st-ord');
+  });
+  return `<p class="t-2nd-regular muted">${QUESTIONS_HINT}</p>${list('qord', TRACKERS, rows)}`;
+}
+
+/** The first few of a list of names, as the closed part's line. */
+const firstOf = (names: readonly string[]) => (names.length > 3 ? `${names.slice(0, 3).join(', ')}…` : names.join(', '));
+
+/** The closed parts' lines: the first sections and questions on home; how many cards show on home. */
+export function layoutMetas(settings: Settings): { order: string; questions: string; cards: string } {
   const shown = settings.layout.sections.filter((id) => sectionShown(settings, id)).map((id) => SECTION_TITLES[id]);
   const { cards, hiddenCards } = settings.layout;
   const onHome = cards.filter((id) => !hiddenCards.includes(id)).length;
+  const questions = settings.trackers.map((tracker) => tracker.name.trim() || t('без назви'));
   return {
-    order: shown.length > 3 ? `${shown.slice(0, 3).join(', ')}…` : shown.join(', '),
+    order: firstOf(shown),
+    questions: questions.length ? firstOf(questions) : t('немає'),
     cards: cards.length ? t('{n} з {all} на головній', { n: String(onHome), all: String(cards.length) }) : t('немає'),
   };
 }
