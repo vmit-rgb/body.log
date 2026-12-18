@@ -156,7 +156,6 @@
   align-items: center;
 }
 .food-suggest,
-.food-list,
 .food-dishes {
   display: flex;
   flex-direction: column;
@@ -175,16 +174,6 @@
   border-bottom: var(--stroke-4) solid var(--sunk);
   text-align: left;
   overflow-wrap: anywhere;
-}
-.food-search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap-items);
-}
-.food-list {
-  max-height: 40vh;
-  overflow: auto;
-  overscroll-behavior: contain;
 }
 .food-paste {
   display: flex;

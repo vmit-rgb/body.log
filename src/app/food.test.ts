@@ -233,30 +233,15 @@ describe('the section «їжа»', () => {
       .toMatchObject({ name: 'гречка', portion: 'миска, 200 г' });
   });
 
-  it('the search looks as the one of the notes and keeps its text when the sheet is drawn anew', async () => {
+  it('the dish name has no 🔍 beside it, so it is wider; «мої страви» come as hints under the name', async () => {
     const dish = (name: string) => ({ name, p: 1, f: 1, c: 1, kcal: 17, portion: '' });
     start(withFoodOn({ dishes: ['гречка', 'суп', 'омлет'].map(dish) }));
     section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
     await settle();
-    sheetButton('+ ще страва').click();
-    inSheet('[data-food="find"]').click();
-    const field = () => inSheet<HTMLInputElement>('[data-food="search"]');
-    const found = () => [...sheet()!.querySelectorAll('[data-food-results] [data-food="pick"]')]
-      .map((b) => b.textContent);
-    expect(field().closest('.search__field')!.querySelector('.icon')).not.toBeNull();
-    expect(inSheet('[data-search-clear]').hidden).toBe(true);
-    type(field(), 'суп');
-    expect(inSheet('[data-search-clear]').hidden).toBe(false);
-    // the second dish goes (two taps): the sheet is drawn anew each time, the search stays
-    sheet()!.querySelectorAll<HTMLElement>('[data-food="rm"]')[1]!.click();
-    sheet()!.querySelectorAll<HTMLElement>('[data-food="rm"]')[1]!.click();
-    expect(sheet()!.querySelectorAll('[data-food="name"]')).toHaveLength(1);
-    expect(field().value).toBe('суп');
-    expect(found()).toEqual(['суп']);
-    inSheet('[data-search-clear]').click();
-    expect(field().value).toBe('');
-    expect(found()).toHaveLength(3);
-    expect(document.activeElement).toBe(field());
+    expect(sheet()!.querySelector('[data-food="find"]')).toBeNull();
+    expect(sheet()!.querySelector('[data-food="search"]')).toBeNull();
+    type(inSheet<HTMLInputElement>('[data-food="name"]'), 'су');
+    expect([...sheet()!.querySelectorAll('[data-suggest] [data-food="pick"]')].map((b) => b.textContent)).toEqual(['суп']);
   });
 
   it('a meal opens again to change it, and «видалити прийом» has «скасувати»', async () => {
