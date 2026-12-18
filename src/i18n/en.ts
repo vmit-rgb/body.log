@@ -19,7 +19,7 @@ export const EN: Readonly<Record<string, string>> = {
   "копію збережено": "backup saved",
   "посилання скопійовано — надішли, кому хочеш :)": "link copied — send it to anyone you like :)",
   "не вдалося поділитися": "couldn't share",
-  "щоденник руху, який підлаштовується під твоє тіло: твої вправи, твої питання про самопочуття, твої шкали. налаштовує твій ШІ за одну розмову, а змінити можна все й будь-коли. без сповіщень, записи лишаються тільки на телефоні.": "a movement diary that adapts to your body: your exercises, your wellbeing questions, your scales. your AI sets it up in one conversation, and you can change anything, anytime. no notifications, and your entries stay only on your phone.",
+  "щоденник руху й самопочуття, який підлаштовується під тебе: можна налаштувати разом із ШІ. записи лишаються тільки на телефоні.": "a movement and wellbeing diary that adapts to you: you can set it up with an AI. your entries stay only on your phone.",
   "меню": "menu",
   "що нового": "what's new",
   "як користуватись": "how to use",
