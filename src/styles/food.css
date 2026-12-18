@@ -127,6 +127,8 @@
 .food-row__name {
   flex: 1;
   min-width: 0;
+  /* sideways swipes scroll the name (ui/side-scroll.ts); up and down scroll the sheet */
+  touch-action: pan-y;
 }
 .food-row__numbers {
   display: flex;

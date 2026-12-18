@@ -3,6 +3,7 @@ import { confirmDialog, editText, keepAboveKeyboard, layer } from '../ui/dialog'
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { searchFieldHtml, wireSearchFields } from '../ui/search-field';
+import { wireSideScroll } from '../ui/side-scroll';
 import { EFFECTS, play, SPATIAL } from '../ui/motion';
 import { announce } from '../ui/announce';
 import { undo, type ToastMessage } from '../ui/toast';
@@ -568,6 +569,8 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
   play(root.querySelector('.list-sheet__scrim'), [{ opacity: 0 }, { opacity: 1 }], EFFECTS.default);
 
   wireSearchFields(root);
+  // a long dish name is read by swiping it sideways
+  wireSideScroll(root, '.food-row__name');
   root.addEventListener('click', (event) => {
     const button = (event.target as Element).closest<HTMLElement>('button[data-food], [data-food="scrim"]');
     if (button) tapped(button);
