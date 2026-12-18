@@ -19,6 +19,13 @@ export const SPATIAL = {
   slow: { duration: 750, easing: SPRING },
 } as const;
 
+/**
+ * An accordion folding, and what moves with it (the page riding to its
+ * title, the levels gliding): the one time outside the scheme, 360 ms on the
+ * spatial curve. Default spatial (500) let a long body hang too long.
+ */
+export const FOLD = { duration: 360, easing: SPRING } as const;
+
 /** Colour and opacity: no overshoot. */
 export const EFFECTS = {
   fast: { duration: 150, easing: 'cubic-bezier(.31,.94,.34,1)' },
