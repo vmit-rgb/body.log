@@ -298,27 +298,21 @@ export interface FilterGroup {
 const SECTION_NAMES: Record<FilterSection, string> = {
   morningWarmup: t('ранкова розминка'), daytimeWarmup: t('денна розминка'), workout: t('тренування'), movement: t('рух'), food: t('їжа'),
 };
-const QUESTION_GROUPS: readonly [Tracker['kind'], string][] = [
-  ['scale', t('повзунки')], ['yesno', t('питання так / ні')], ['numbers', t('два числа')], ['number', t('одне число')], ['note', t('нотатки')],
-];
-
 /**
- * The groups of the filter panel, as many as the settings have (Olesia):
- * the sections that are on, then the questions by kind, each by its name;
- * the day's note goes first among the notes. A group with nothing is left out.
+ * The groups of the filter panel: the sections that are on and the day's
+ * note, then every question in one list, by its name. A person looks for
+ * «пульс», not for «одне число», so the questions are not split by kind.
+ * A group with nothing is left out.
  */
 export function filterGroups(settings: Settings): FilterGroup[] {
   const sections = (Object.keys(SECTION_NAMES) as FilterSection[])
     .filter((section) => settings[section].enabled)
-    .map((section) => ({ key: section, label: SECTION_NAMES[section] }));
-  const questions = QUESTION_GROUPS.map(([kind, title]) => ({
-    title,
-    items: [
-      ...(kind === 'note' ? [{ key: 'note' as const, label: t('нотатка дня') }] : []),
-      ...settings.trackers.filter((tracker) => tracker.kind === kind).map((tracker) => ({ key: questionKey(tracker.id), label: tracker.name || t('без назви') })),
-    ],
-  }));
-  return [{ title: t('розділи'), items: sections }, ...questions].filter((group) => group.items.length > 0);
+    .map((section): FilterItem => ({ key: section, label: SECTION_NAMES[section] }));
+  const questions = settings.trackers.map((tracker): FilterItem => ({ key: questionKey(tracker.id), label: tracker.name || t('без назви') }));
+  return [
+    { title: t('розділи'), items: [...sections, { key: 'note' as const, label: t('нотатка дня') }] },
+    { title: t('питання'), items: questions },
+  ].filter((group) => group.items.length > 0);
 }
 
 /**

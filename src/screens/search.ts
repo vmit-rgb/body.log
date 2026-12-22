@@ -104,6 +104,22 @@ export function closeSearchIn(host: ParentNode): boolean {
   return true;
 }
 
+/**
+ * The page under the panel still takes the focus (Tab, Switch Access): the
+ * browser brings a focused element into view above the panel, not under it,
+ * through --search-h in the page's scroll padding (base.css).
+ */
+function keepFocusAbove(panel: HTMLElement): () => void {
+  const root = document.documentElement;
+  if (!globalThis.ResizeObserver) return () => {};
+  const watch = new ResizeObserver(() => root.style.setProperty('--search-h', `${panel.offsetHeight}px`));
+  watch.observe(panel);
+  return () => {
+    watch.disconnect();
+    root.style.removeProperty('--search-h');
+  };
+}
+
 /** Opens the panel at the end of `host` with the focus in the field; returns how to close it. */
 export function openSearch(host: HTMLElement, actions: SearchActions): () => void {
   host.insertAdjacentHTML('beforeend', PANEL);
@@ -118,8 +134,10 @@ export function openSearch(host: HTMLElement, actions: SearchActions): () => voi
     slideIn(list);
   };
   const unfit = fitAboveKeyboard(panel);
+  const unkeep = keepFocusAbove(panel);
   const close = () => {
     unfit();
+    unkeep();
     panel.remove();
     actions.closed();
   };

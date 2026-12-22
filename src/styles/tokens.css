@@ -25,7 +25,8 @@
   /* no success colour: the accent stands for it. Error and warning stay 35° of hue
      away from every accent (Olesia, 2026-11-12; appearance.test.ts checks it). */
   --warn: #e2c74f;
-  --err: #ef6663;
+  /* light enough for 12 px «видалити» on every tinted panel: ≥ 4.5:1 with each accent */
+  --err: #fa706c;
   /* «це вкладка браузера…» (wave 11, Olesia, 2026-11-18): the same yellow and black in both
      themes, so the light block below never overrides them; tab-note.test.ts checks the contrast */
   --tab-note-bg: #ffd60a;
@@ -151,9 +152,10 @@
 
 :root[data-larger-text] {
   --text-scale: 1.2;
+  /* 20.4 px running text: at least 1.4 of its size, on the grid */
   --lh-12: 20px;
   --lh-14: 24px;
-  --lh-17: 28px;
+  --lh-17: 32px;
   --lh-20: 32px;
   --lh-24: 40px;
   --lh-29: 44px;

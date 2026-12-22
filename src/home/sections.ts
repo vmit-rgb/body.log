@@ -9,6 +9,7 @@ import { levelDone } from '../domain/progress';
 import type {
   DaytimeGroup, Exercise, Level, Moment, MovementField, MovementKind, Settings, Source, Tracker, WarmupItem, WorkoutEntry, WorkoutField, WorkoutItem,
 } from '../domain/settings';
+import { tip } from '../ui/tip';
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { smallUnits } from '../ui/units';
@@ -109,15 +110,7 @@ const removeTipText = (what: string) => `${t('× не стирає')} ${what} ${
 export const ROUNDS_TIP = 'rounds';
 const ROUNDS_TIP_TEXT = t('«ще раз» додає ще одне коло.');
 
-/**
- * A bubble over the content (wave 5c): under its row it hangs from a
- * zero-height anchor, so it moves nothing. `above`: inside the slider's head,
- * over «зберегти», pointing down at it.
- */
-export function tip(id: string, text: string, above = false): string {
-  const bubble = `<div class="tip${above ? ' tip--above' : ''}" role="note" data-tip-id="${esc(id)}"><p class="t-3rd-regular tip__text">${text}</p></div>`;
-  return above ? bubble : `<div class="tip-anchor">${bubble}</div>`;
-}
+export { tip };
 
 const tipOpen = (ctx: SectionContext, id: string) => ctx.tipOpen?.(id) ?? false;
 

@@ -78,7 +78,7 @@ const MARKUP = `
       </div>
       <div class="option">
         <button type="button" class="ctl btn btn--tertiary" data-start-without-ai>${t('почати без ШІ')}</button>
-        <p class="t-3rd-regular muted">${t('з прикладами замість твоїх вправ. усе можна змінити в налаштуваннях.')}</p>
+        <p class="t-2nd-regular muted">${t('з прикладами замість твоїх вправ. усе можна змінити в налаштуваннях.')}</p>
       </div>
     </section>
     ${FOOTER}

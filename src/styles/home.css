@@ -236,8 +236,10 @@
 }
 .bar[data-fit] .bar__goal {
   grid-area: goal;
+  min-width: 0;
   padding: 0 0 var(--gap-items) var(--gap-items);
   text-align: end;
+  overflow-wrap: anywhere;
 }
 .bar[data-fit] .date-nav {
   grid-area: nav;
@@ -255,25 +257,26 @@
 :root[data-mirrored] .bar[data-fit] .date-nav {
   justify-self: start;
 }
-/* 2: the date takes the whole row and may wrap; ‹ under its start, › under its end */
+/* 2: ‹ and › keep the row's ends and the date wraps between them, so the bar
+   stays two rows high even with the largest text (a third row took half the screen) */
 .bar[data-fit='2'] .date-nav {
   display: grid;
-  grid-template-areas: 'date date' 'prev next';
+  grid-template-areas: 'prev date next';
+  grid-template-columns: auto minmax(0, 1fr) auto;
   justify-self: stretch;
-  row-gap: var(--gap-items);
 }
 .bar[data-fit='2'] .date-nav__date {
   grid-area: date;
+  min-width: 0;
   white-space: normal;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 .bar[data-fit='2'] .date-nav__step[data-step='-1'] {
   grid-area: prev;
-  justify-self: start;
 }
 .bar[data-fit='2'] .date-nav__step[data-step='1'] {
   grid-area: next;
-  justify-self: end;
 }
 
 /* «вгору»: floats bottom right, just above the bar */

@@ -462,6 +462,9 @@ input.field:not(:focus):not([aria-invalid='true']) {
 .accordion__title {
   flex: 1;
   min-width: 0;
+  /* a word too long for the line breaks at a syllable with a hyphen («розмин-ка»), by the page's lang */
+  -webkit-hyphens: auto;
+  hyphens: auto;
   text-decoration: underline;
   text-decoration-skip-ink: none;
   text-underline-position: from-font;

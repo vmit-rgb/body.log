@@ -351,23 +351,20 @@ describe('filters in the history (FIXES-1.3 item 15)', () => {
   const days = { [busy.date]: busy, [quiet.date]: quiet };
   const titles = (filter: Set<FilterKey>, of: Day = busy) => dayBlocks(of, days, settings, filter).map((b) => b.title);
 
-  it('has the groups of the settings: the sections that are on, then the questions by kind, the day note first among notes', () => {
+  it('has the sections that are on with the day note, then every question in one list, not split by kind', () => {
     expect(filterGroups(settings).map((g) => [g.title, g.items.map((i) => i.label)])).toEqual([
-      ['розділи', ['ранкова розминка', 'денна розминка', 'тренування', 'рух']],
-      ['повзунки', ['біль']],
-      ['питання так / ні', ['паморочилось?']],
-      ['два числа', ['тиск', 'пара']],
-      ['одне число', ['пульс']],
-      ['нотатки', ['нотатка дня', 'як пройшло']],
+      ['розділи', ['ранкова розминка', 'денна розминка', 'тренування', 'рух', 'нотатка дня']],
+      ['питання', settings.trackers.map((tracker) => tracker.name)],
     ]);
+    expect(settings.trackers.map((tracker) => tracker.name)).toEqual(expect.arrayContaining(['біль', 'паморочилось?', 'тиск', 'пара', 'пульс', 'як пройшло']));
   });
 
-  it('leaves out a section that is off and a kind with no questions', () => {
+  it('leaves out a section that is off, and the questions when there are none', () => {
     const fewer = readSettings({ movement: { enabled: false }, trackers: [{ id: 'n', name: 'сон', kind: 'note', ask: ['morning'] }] });
-    const groups = filterGroups(fewer).map((g) => g.title);
-    expect(groups).not.toContain('повзунки');
     expect(filterGroups(fewer)[0]!.items.map((i) => i.key)).not.toContain('movement');
-    expect(filterGroups(fewer).at(-1)!.items.map((i) => i.label)).toEqual(['нотатка дня', 'сон']);
+    expect(filterGroups(fewer).at(-1)!.items.map((i) => i.label)).toEqual(['сон']);
+    const none = readSettings({ trackers: [] });
+    expect(filterGroups(none).map((g) => g.title)).toEqual(['розділи']);
   });
 
   it('shows everything with no filter', () => {

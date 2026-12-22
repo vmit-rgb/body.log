@@ -1,4 +1,5 @@
-import { NUMBER_ERRORS, readNumber } from '../domain/numbers';
+import { formatNumber, NUMBER_ERRORS, readNumber } from '../domain/numbers';
+import { t } from '../i18n/lang';
 import type { HomeSession } from './session';
 
 /*
@@ -12,6 +13,44 @@ import type { HomeSession } from './session';
  */
 
 let ids = 0;
+
+/*
+ * A pulse far from a living one (under 20 or over 250 beats a minute) is
+ * kept as typed: a diary, not a doctor. Once the person leaves the field a
+ * quiet line asks «точно …?», not in the error colour, and nothing is marked
+ * invalid. Typing again takes it away.
+ */
+const PULSE_MIN = 20;
+const PULSE_MAX = 250;
+const asked = new WeakMap<HomeSession, Set<string>>();
+const askedIn = (session: HomeSession) => asked.get(session) ?? asked.set(session, new Set()).get(session)!;
+
+const isPulse = (field: HTMLElement) =>
+  field.closest('.pulse') !== null || /уд\/хв|bpm/i.test(field.closest('.number')?.querySelector('.number__unit')?.textContent ?? '');
+
+/** The pulse in the field when it is out of range; null otherwise. */
+function oddPulse(field: HTMLInputElement): number | null {
+  if (!isPulse(field)) return null;
+  const read = readNumber(field.value);
+  return read.kind === 'number' && (read.value < PULSE_MIN || read.value > PULSE_MAX) ? read.value : null;
+}
+
+function questionFor(root: ParentNode, key: string): HTMLElement | undefined {
+  return [...root.querySelectorAll<HTMLElement>('.number-ask')].find((line) => line.dataset.askFor === key);
+}
+
+function ask(root: ParentNode, field: HTMLInputElement, value: number): void {
+  const key = String(field.dataset.key);
+  let line = questionFor(root, key);
+  if (!line) {
+    line = document.createElement('p');
+    line.className = 'number-ask t-2nd-regular muted';
+    line.dataset.askFor = key;
+    line.setAttribute('role', 'status');
+    rowOf(field).after(line);
+  }
+  line.textContent = t('точно {n}? збережено як є.', { n: formatNumber(value) });
+}
 
 const isNumberField = (element: EventTarget | null): element is HTMLInputElement =>
   element instanceof HTMLInputElement && element.classList.contains('number__input');
@@ -53,6 +92,8 @@ function mark(root: ParentNode, field: HTMLInputElement, message: string): void 
 /** After a keystroke: wrong text is remembered quietly; a number or nothing takes the line away. */
 function typed(root: ParentNode, session: HomeSession, field: HTMLInputElement): void {
   const key = String(field.dataset.key);
+  askedIn(session).delete(key);
+  questionFor(root, key)?.remove();
   const read = readNumber(field.value);
   if (read.kind === 'number' || read.kind === 'empty') {
     session.typed.delete(key);
@@ -66,6 +107,11 @@ function typed(root: ParentNode, session: HomeSession, field: HTMLInputElement):
 
 /** The person left the field: now the line shows. */
 function left(root: ParentNode, session: HomeSession, field: HTMLInputElement): void {
+  const odd = oddPulse(field);
+  if (odd !== null) {
+    askedIn(session).add(String(field.dataset.key));
+    ask(root, field, odd);
+  }
   const read = readNumber(field.value);
   if (read.kind === 'number' || read.kind === 'empty') return;
   session.typed.set(String(field.dataset.key), { text: field.value, shown: true });
@@ -75,6 +121,8 @@ function left(root: ParentNode, session: HomeSession, field: HTMLInputElement): 
 /** Puts the remembered texts (and the lines already shown) back on a screen just drawn. */
 function restore(root: ParentNode, session: HomeSession): void {
   for (const field of root.querySelectorAll<HTMLInputElement>('.number__input')) {
+    const odd = askedIn(session).has(String(field.dataset.key)) ? oddPulse(field) : null;
+    if (odd !== null) ask(root, field, odd);
     const kept = session.typed.get(String(field.dataset.key));
     if (!kept) continue;
     field.value = kept.text;

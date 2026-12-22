@@ -84,10 +84,11 @@
   padding: 0;
   list-style: none;
 }
+/* 8 px between targets: «як робити», the timer's × and «ще раз» sit one under another */
 .ex-check {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-micro);
+  gap: var(--gap-items);
 }
 /* the row: [ ] name «n разів» … + (checklist/exercise 73:3146) */
 .ex-check__head {
@@ -130,6 +131,7 @@
 .sw-block {
   display: flex;
   flex-direction: column;
+  gap: var(--gap-items);
   align-items: flex-end;
 }
 

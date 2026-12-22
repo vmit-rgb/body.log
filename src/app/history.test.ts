@@ -609,8 +609,8 @@ describe('filters (FIXES-1.3 item 15, Olesia 2026-11-27)', () => {
     tap('фільтри');
     expect(sheet()!.getAttribute('role')).toBe('dialog');
     expect(inSheet('закрити')).toBeTruthy();
-    expect(texts('.filter-sheet__legend', sheet()!)).toEqual(['розділи', 'повзунки', 'питання так / ні', 'одне число', 'нотатки']);
-    expect(texts('.filter-sheet__group:last-child .checkbox', sheet()!)).toEqual(['нотатка дня']);
+    expect(texts('.filter-sheet__legend', sheet()!)).toEqual(['розділи', 'питання']);
+    expect(texts('.filter-sheet__group:first-of-type .checkbox', sheet()!).at(-1)).toBe('нотатка дня');
     expect(inSheet('показати 3 дні')).toBeTruthy();
     tick('нотатка дня');
     expect(inSheet('показати 2 дні')).toBeTruthy();

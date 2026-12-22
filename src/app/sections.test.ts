@@ -194,7 +194,7 @@ describe('deleting in the settings: one look everywhere (Olesia, 2026-11-12)', (
     const profile = { ...EXAMPLE_DIARY.profile, trackers: [{ id: 'n', name: 'як день', kind: 'note', ask: ['evening'] }] };
     await openSettings({ profile, days: {} });
     await tap('самопочуття');
-    await tap('нотатки');
+    await tap('текст');
     await tap('видалити нотатку: як день');
     expect(document.querySelector('.dialog')!.textContent).toContain('її більше не буде в налаштуваннях.');
   });
@@ -430,9 +430,9 @@ describe('самопочуття', () => {
 
   it('groups questions by kind, each kind opens', async () => {
     const kinds = [...host.querySelectorAll('.st-kind__heading .accordion__title')].map((h) => h.textContent);
-    expect(kinds).toEqual(['повзунки', 'питання так / ні', 'два числа', 'одне число', 'нотатки']);
+    expect(kinds).toEqual(['шкала 0–10', 'так / ні', 'два числа', 'число', 'текст']);
     expect(host.textContent).toContain('2 питання');
-    await tap('повзунки');
+    await tap('шкала 0–10');
     expect(host.textContent).toContain('0 — немає сил, 10 — повно сил');
     expect(host.textContent).toContain('від 0');
     expect(checked('питати зранку')).toBe(true);
@@ -441,7 +441,7 @@ describe('самопочуття', () => {
   });
 
   it('changes a name, a hint, the scale ends and when to ask', async () => {
-    await tap('повзунки');
+    await tap('шкала 0–10');
     await tap('енергія');
     await type('сили');
     await tap('до 10', 0);
@@ -455,7 +455,7 @@ describe('самопочуття', () => {
   it('hides moments of a section that is off', async () => {
     await tap('тренування');
     await tick('показувати на головній');
-    await tap('повзунки');
+    await tap('шкала 0–10');
     expect(labels('питати після тренування')).toHaveLength(0);
     expect(labels('питати до руху')).toHaveLength(2);
   });
@@ -474,14 +474,14 @@ describe('самопочуття', () => {
   });
 
   it('adds notes and yes/no questions; one number keeps its unit and timer', async () => {
-    await tap('нотатки');
+    await tap('текст');
     await tap('додати нотатку');
     await type('що їла');
-    await tap('одне число');
+    await tap('число');
     await tap('уд/хв');
     await type('уд/хв ');
     expect(host.textContent).toContain('таймер для пульсу');
-    await tap('питання так / ні');
+    await tap('так / ні');
     await tap('додати питання');
     await type('було запаморочення?');
     const kinds = (storedProfile().trackers as JsonObject[]).map((t) => t.kind);
@@ -491,7 +491,7 @@ describe('самопочуття', () => {
   });
 
   it('asks a question every N days, typed in one field; empty, 0 or 1 is every day', async () => {
-    await tap('одне число');
+    await tap('число');
     await tap('питати щодня');
     expect(document.querySelector('.text-edit')!.textContent).toContain('раз на скільки днів питати? порожньо — щодня');
     await type('7');
@@ -506,7 +506,7 @@ describe('самопочуття', () => {
   });
 
   it('refuses more than 365 days and what is not a number', async () => {
-    await tap('повзунки');
+    await tap('шкала 0–10');
     await tap('питати щодня', 0);
     await type('400');
     expect(toastSays()).toBe('не рідше ніж раз на 365 днів >_<');
@@ -517,7 +517,7 @@ describe('самопочуття', () => {
   });
 
   it('gives a yes / no question «раз на N днів» too', async () => {
-    await tap('питання так / ні');
+    await tap('так / ні');
     await tap('питати щодня');
     await type('14');
     await save();
@@ -525,7 +525,7 @@ describe('самопочуття', () => {
   });
 
   it('moves a question up among its own kind through its menu', async () => {
-    await tap('повзунки');
+    await tap('шкала 0–10');
     await tap('дії: втома');
     expect([...host.querySelectorAll('.st-menu button')].map((b) => b.textContent)).toEqual(['вище', 'скасувати']);
     await tap('вище');

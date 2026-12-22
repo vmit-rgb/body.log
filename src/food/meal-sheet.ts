@@ -2,6 +2,7 @@ import { formatNumber, NUMBER_ERRORS, readNumber } from '../domain/numbers';
 import { confirmDialog, editText, keepAboveKeyboard, layer, notCopied } from '../ui/dialog';
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
+import { tip } from '../ui/tip';
 import { wireSideScroll } from '../ui/side-scroll';
 import { EFFECTS, play, SPATIAL } from '../ui/motion';
 import { announce } from '../ui/announce';
@@ -59,7 +60,13 @@ export interface MealSheetSpec {
   readonly now: string;
   copy(text: string): Promise<boolean>;
   toast(message: ToastMessage): void;
+  /** Tips for newcomers: the second pen's tip shows until it has been used three times. */
+  readonly tips?: { open(id: string): boolean; succeed(id: string): void };
 }
+
+/** The second pen looks like the first but pastes the AI's answer: a tip says so. */
+export const PASTE_OWN_TIP = 'paste-own';
+const PASTE_OWN_TIP_TEXT = t('олівець: встав відповідь ШІ, якщо запит уже в чаті. копіювати його не треба.');
 
 export type MealAnswer =
   | { readonly kind: 'save'; readonly meal: Meal; readonly dishes: readonly Dish[];
@@ -213,10 +220,10 @@ interface PasteState { open: boolean; text: string; lines: readonly string[]; co
  * (Olesia, 2026-11-23, beta 1.2.4); inside, «скопіювати запит ще раз» is a
  * tertiary button. When the copy fails, the section asks to copy as before.
  */
-function pasteMarkup(paste: PasteState): string {
-  // the pen opens the field without copying the request: it is already in the chat (FIXES-1.3 item 8)
+function pasteMarkup(paste: PasteState, ownTip: boolean): string {
+  // the pen opens the field without copying the request: it is already in the chat
   if (!paste.open) return `<div class="food-paste-open"><button type="button" class="ctl btn btn--secondary st-wide" data-food="paste-open">${t('вставити від ШІ')}</button>${
-    penButton(t('вставити від ШІ без копіювання запиту'), 'data-food="paste-own"')}</div>`;
+    penButton(t('вставити від ШІ без копіювання запиту'), 'data-food="paste-own"')}</div>${ownTip ? tip(PASTE_OWN_TIP, PASTE_OWN_TIP_TEXT) : ''}`;
   const errors = paste.lines.length
     ? `<div class="food-errors" role="alert"><p class="t-2nd-bold">${t('не вдалося прочитати:')}</p><ul class="t-2nd-regular">${paste.lines.map((line) => `<li>${esc(line)}</li>`).join('')}</ul></div>` : '';
   const how = paste.copied
@@ -238,6 +245,8 @@ function pasteMarkup(paste: PasteState): string {
 export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
   const { settings } = spec;
   const editing = spec.meal !== null;
+  /** The pen's tip goes with the first tap in the sheet, as tips on home do. */
+  let tipShown = true;
   const items = spec.meal?.items ?? [];
   let time = spec.meal?.t ?? spec.now;
   let rows: Row[] = items.length ? items.map((item) => rowOf(item, false)) : [rowOf(null, true)];
@@ -269,7 +278,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         <input class="field food-time__field" type="time" value="${esc(time)}" data-food="time" data-key="time" /></label>
       ${withRows ? `<ol class="food-rows" role="list">${rows.map((row, i) => rowMarkup(spec, row, i, armed, rows.length === 1)).join('')}</ol>
       <div><button type="button" class="ctl btn btn--tertiary" data-food="more" data-key="more">${t('+ ще страва')}</button></div>` : ''}
-      ${settings.macros ? `${pasteMarkup(paste)}<p class="food-sum t-1st-semibold" data-sum aria-live="polite">${sumHtml()}</p>` : ''}
+      ${settings.macros ? `${pasteMarkup(paste, tipShown && (spec.tips?.open(PASTE_OWN_TIP) ?? false))}<p class="food-sum t-1st-semibold" data-sum aria-live="polite">${sumHtml()}</p>` : ''}
       ${editing ? `<div><button type="button" class="ctl btn btn--destructive" data-food="delete">${t('видалити прийом')}</button></div>` : ''}
       <div class="food-sheet__actions">
         <button type="button" class="ctl btn btn--destructive" data-food="cancel">${t('скасувати')}</button>
@@ -509,6 +518,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
         panel.querySelector<HTMLElement>('[data-food="paste-copy"]')?.focus({ preventScroll: true });
         return copyPrompt();
       case 'paste-own':
+        spec.tips?.succeed(PASTE_OWN_TIP);
         // nothing copied, so the section says «скопіюй запит…» and keeps its button for that
         Object.assign(paste, { open: true, copied: false });
         draw();
@@ -530,6 +540,10 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
   // a long dish name is read by swiping it sideways
   wireSideScroll(root, '.food-row__name');
   root.addEventListener('click', (event) => {
+    if (tipShown) {
+      tipShown = false;
+      root.querySelector(`[data-tip-id="${PASTE_OWN_TIP}"]`)?.parentElement?.remove();
+    }
     const button = (event.target as Element).closest<HTMLElement>('button[data-food], [data-food="scrim"]');
     if (button) tapped(button);
   });
