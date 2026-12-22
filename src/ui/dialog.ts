@@ -1,6 +1,7 @@
 import { closesOnBack } from './back';
 import { esc } from './html';
 import { EFFECTS, play, SPATIAL, whenDone } from './motion';
+import type { ToastMessage } from './toast';
 import { t } from '../i18n/lang';
 
 /*
@@ -178,6 +179,48 @@ function fitToVisible(root: HTMLElement): () => void {
 export function keepAboveKeyboard(root: HTMLElement): () => void {
   return fitToVisible(root);
 }
+
+/**
+ * A text to copy by hand when the clipboard refused it (a prompt): the
+ * text-edit overlay, read-only, the whole text selected; «закрити» only.
+ */
+export function showText(label: string, value: string): Promise<void> {
+  let answer: () => void = () => {};
+  const { root, close } = layer(`
+    <div class="text-edit text-edit--long" role="dialog" aria-modal="true" aria-label="${esc(label)}">
+      <div class="text-edit__actions">
+        <button type="button" class="ctl btn btn--secondary" data-answer="done">${t('закрити')}</button>
+      </div>
+      <label class="text-edit__field">
+        <span class="t-3rd-regular muted">${esc(label)} · ${t('виділи все й скопіюй')}</span>
+        <textarea class="text-edit__input" rows="4" readonly data-shown-text>${esc(value)}</textarea>
+      </label>
+    </div>`, () => answer());
+  const input = root.querySelector<HTMLTextAreaElement>('[data-shown-text]')!;
+  const unfit = fitToVisible(root);
+  input.focus();
+  input.select();
+  return new Promise((resolve) => {
+    let answered = false;
+    answer = () => {
+      if (answered) return;
+      answered = true;
+      unfit();
+      close();
+      resolve();
+    };
+    root.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('[data-answer]')) answer();
+    });
+  });
+}
+
+/** A copy that failed still has a way on: the text shown whole, to copy by hand. */
+export const notCopied = (label: string, text: string): ToastMessage => ({
+  message: `${t('не вдалося скопіювати')} >_< ${t('спробуй ще раз.')}`,
+  error: true,
+  action: { label: t('показати текст'), run: () => void showText(label, text) },
+});
 
 /** The new text, or null when cancelled. */
 export function editText(spec: TextEditSpec): Promise<string | null> {

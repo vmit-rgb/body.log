@@ -46,8 +46,12 @@ describe('stylesheets', () => {
   it('let the bar row up when the date doesn’t fit, whatever the reason (C-01; larger text since 2026-11-11)', () => {
     const home = read('./home.css');
     expect(block(home, '.bar[data-fit]')).toMatch(/grid-template-areas: 'menu goal' 'nav nav';/);
-    expect(block(home, ".bar[data-fit='2'] .date-nav")).toMatch(/grid-template-areas: 'date date' 'prev next';/);
+    // at its narrowest the bar stays two rows: ‹ date › with the date wrapping between the arrows
+    expect(block(home, ".bar[data-fit='2'] .date-nav")).toMatch(/grid-template-areas: 'prev date next';/);
     expect(block(home, ".bar[data-fit='2'] .date-nav__date")).toContain('white-space: normal;');
+    // a word wider than the space between them: the date takes the whole row, never spilling sideways
+    expect(block(home, ".bar[data-fit='3'] .date-nav")).toMatch(/grid-template-areas: 'date date' 'prev next';/);
+    expect(read('./components.css')).not.toMatch(/min-width: 200px;/);
     expect(block(home, '.bar')).toContain('column-gap: var(--gap-items);');
     // no fixed guess for larger text: the bar's height is measured (ui/bar-fit.ts)
     expect(read('./tokens.css')).not.toContain('calc(83px + var(--tap))');
@@ -236,11 +240,14 @@ describe('stylesheets', () => {
       expect(block(css, '.menu__help')).not.toContain('100% + 4px');
     });
 
-    it('put 8 px between neighbouring targets (C-12); inside one entry 4 px (Olesia, 2026-11-21)', () => {
+    it('put 8 px between neighbouring targets (C-12), inside one entry too', () => {
       const css = read('./settings.css');
-      for (const selector of ['.swatches', '.st-backup', '.st-box', '.st-list']) expect(block(css, selector)).toContain('gap: var(--gap-items);');
-      expect(block(css, '.st-item')).toContain('gap: var(--gap-micro);');
-      expect(css).toMatch(/\.st-pair,\s*\.st-asks,\s*\.st-fields \{[^}]*gap: var\(--gap-micro\);/);
+      for (const selector of ['.swatches', '.st-backup', '.st-box', '.st-list', '.st-item', '.st-timer']) {
+        expect(block(css, selector)).toContain('gap: var(--gap-items);');
+      }
+      expect(css).toMatch(/\.st-pair,\s*\.st-asks,\s*\.st-fields \{[^}]*gap: var\(--gap-items\);/);
+      const sections = read('./sections.css');
+      for (const selector of ['.ex-check', '.sw-block']) expect(block(sections, selector)).toContain('gap: var(--gap-items);');
       expect(block(read('./screens.css'), '.segmented')).toContain('gap: var(--gap-items);');
     });
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import example from '../format/example-profile.json';
 import { cleanPaste } from './clean';
-import { describeChanges, GROUP_LINES, changesNothing, type PreviewNames } from './preview';
+import { pasteResultMarkup } from '../screens/paste-result';
+import { changesNothing, countOf, describeChanges, lineText, RUN_LINES, type Changes, type PreviewNames } from './preview';
 import { readPaste, SHOWN_LINES, type Accepted, type Refusal } from './read';
 import { russianReason } from './russian';
 
@@ -273,7 +274,13 @@ describe('describeChanges: the preview', () => {
     accents: new Proxy({}, { get: (_, key) => `колір ${String(key)}` }),
     accessibility: new Proxy({}, { get: (_, key) => `доступність ${String(key)}` }),
   } as unknown as PreviewNames;
-  const changes = (after: Obj, before: Obj | null = example) => describeChanges(before, after, names);
+  const asText = (result: Changes) => ({
+    first: result.first,
+    added: result.added.map(lineText),
+    changed: result.changed.map(lineText),
+    removed: result.removed.map(lineText),
+  });
+  const changes = (after: Obj, before: Obj | null = example) => asText(describeChanges(before, after, names));
 
   it('sums up the first settings on a phone', () => {
     expect(changes(example, null)).toEqual({
@@ -300,22 +307,66 @@ describe('describeChanges: the preview', () => {
   });
 
   it('says nothing changes for the same settings', () => {
-    expect(changesNothing(changes(copyOf()))).toBe(true);
-    expect(changesNothing(changes(example, null))).toBe(false);
+    expect(changesNothing(describeChanges(example, copyOf(), names))).toBe(true);
+    expect(changesNothing(describeChanges(null, example, names))).toBe(false);
   });
 
   it('matches entries by id: a renamed exercise is changed, a new id is added, a missing one removed', () => {
     const after = copyOf();
     const exercises = after.exercises as Obj[];
+    const was = exercises[0]!.name as string;
     exercises[0]!.name = 'кола шиєю';
     exercises.push({ id: 'bridge', name: 'місток' });
     after.trackers = (after.trackers as Obj[]).filter((tracker) => tracker.id !== 'dizzy');
     expect(changes(after)).toEqual({
       first: false,
-      added: ['вправа: місток'],
-      changed: ['вправа: кола шиєю'],
-      removed: ['питання про самопочуття: було запаморочення?'],
+      added: ['вправа «місток»'],
+      changed: [`вправа «кола шиєю»: назва: ${was} → кола шиєю`],
+      removed: ['питання «було запаморочення?»'],
     });
+  });
+
+  it('names each changed field: was → now, a long text only as added, removed or changed', () => {
+    const after = copyOf();
+    const tracker = (after.trackers as Obj[]).find((entry) => entry.kind === 'yesno')!;
+    tracker.ask = ['morning', 'evening'];
+    const exercise = (after.exercises as Obj[])[0]!;
+    exercise.name = 'нахил таза';
+    exercise.how = '';
+    const changed = describeChanges(example, after, names).changed;
+    const exerciseLine = changed.find((entry) => entry.term === 'вправа «нахил таза»')!;
+    expect(exerciseLine.fields).toEqual([
+      { field: 'назва', was: (example.exercises as Obj[])[0]!.name, now: 'нахил таза' },
+      { field: 'як робити', was: null, now: 'прибрано' },
+    ]);
+    const trackerLine = changed.find((entry) => entry.term === `питання «${tracker.name as string}»`)!;
+    expect(trackerLine.fields).toEqual([{ field: 'коли питати', was: expect.any(String), now: 'зранку, ввечері' }]);
+  });
+
+  it('puts the same one change on several entries into one line, with every name behind it', () => {
+    const after = copyOf();
+    const exercises = after.exercises as Obj[];
+    for (const exercise of exercises) exercise.how = '';
+    const changed = describeChanges(example, after, names).changed;
+    const withHow = (example.exercises as Obj[]).filter((exercise) => String(exercise.how ?? '').trim());
+    expect(changed).toEqual([{
+      term: `${withHow.length} вправ${withHow.length < 5 ? 'и' : ''}`,
+      text: 'прибрано «як робити»',
+      fields: [],
+      names: withHow.map((exercise) => exercise.name),
+    }]);
+    expect(countOf(changed)).toBe(withHow.length);
+  });
+
+  it('never cuts a list short: a long run of new entries is one line with all the names', () => {
+    const exercises = Array.from({ length: 20 }, (_, i) => ({ id: `new-${i}`, name: `вправа ${i}` }));
+    const added = describeChanges(example, { ...example, exercises: [...example.exercises, ...exercises] }, names).added;
+    expect(added).toHaveLength(1);
+    expect(added[0]!.term).toBe('20 вправ');
+    expect(added[0]!.names).toHaveLength(20);
+    expect(countOf(added)).toBe(20);
+    const few = describeChanges(example, { ...example, exercises: [...example.exercises, ...exercises.slice(0, RUN_LINES)] }, names).added;
+    expect(few.map(lineText)).toEqual(['вправа «вправа 0»', 'вправа «вправа 1»', 'вправа «вправа 2»']);
   });
 
   it('names what else changed: goal, phrases, colour, «доступність», a section, an order, a level', () => {
@@ -332,24 +383,40 @@ describe('describeChanges: the preview', () => {
     expect(result.removed).toEqual(['тижнева ціль']);
     expect(result.added).toEqual([]);
     expect(result.changed).toEqual([
-      'підбадьорливі фрази',
+      'підбадьорливі фрази: змінено',
       'акцентний колір: колір mint',
       'доступність: доступність noMotion',
-      'тренування: підказка',
+      expect.stringMatching(/^тренування: підказка: (додано|змінено)$/),
       'рух: вимкнено',
       'порядок: питань про самопочуття',
-      'рівень ранкової розминки: легкий день',
+      expect.stringMatching(/^рівень ранкової розминки «легкий день»: вправи: \d+ вправ\S* → \d+ вправ/),
     ]);
     const { goal: _goal, ...noGoal } = example;
     expect(changes(example, noGoal).added).toEqual(['тижнева ціль: днів на тиждень — 5, будь-яка активність']);
     expect(changes({ ...example, goal: { enabled: true, days: 3, done: [] } }).changed).toEqual(['тижнева ціль: днів на тиждень — 3']);
   });
 
-  it('cuts a long group short', () => {
-    const exercises = Array.from({ length: 20 }, (_, i) => ({ id: `new-${i}`, name: `вправа ${i}` }));
-    const added = changes({ ...example, exercises: [...example.exercises, ...exercises] }).added;
-    expect(added).toHaveLength(GROUP_LINES + 1);
-    expect(added.at(-1)).toBe('і ще 8');
+  it('shows names and texts from the paste as text, never as markup', () => {
+    const after = copyOf();
+    (after.exercises as Obj[]).push({ id: 'x', name: '<img src=x onerror=alert(1)>' }, { id: 'y', name: '" onfocus="x' });
+    const html = pasteResultMarkup({ kind: 'preview', changes: describeChanges(example, after, names), nothing: false });
+    expect(html).not.toContain('<img');
+    expect(html).not.toContain('" onfocus="');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+  });
+
+  it('draws three parts with their counts, an empty one too, and one main button', () => {
+    const after = copyOf();
+    (after.exercises as Obj[]).push({ id: 'bridge', name: 'місток' });
+    const html = pasteResultMarkup({ kind: 'preview', changes: describeChanges(example, after, names), nothing: false });
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    expect(text.trim().startsWith('записи лишаються як були')).toBe(true);
+    expect(text).toContain('додано · 1');
+    expect(text).toContain('змінено · 0 нічого не змінено');
+    expect(text).toContain('видалено · 0 нічого не видалено');
+    expect([...html.matchAll(/btn--primary[^>]*data-paste-act="([\w-]+)"/g)].map((m) => m[1])).toEqual(['save-copy']);
+    expect(html).toMatch(/data-paste-act="save">застосувати без копії</);
+    expect(text).not.toContain('і ще');
   });
 });
 
@@ -359,7 +426,7 @@ describe('goal.any in the paste and the preview (Olesia, 2026-11-19)', () => {
     accessibility: new Proxy({}, { get: (_, key) => `доступність ${String(key)}` }),
   } as unknown as PreviewNames;
   const goal = (extra: object): Obj => ({ ...copyOf(), goal: { enabled: true, days: 5, done: ['morningWarmup', 'workout'], ...extra } });
-  const goalLine = (profile: Obj) => describeChanges(null, profile, names).added.find((line) => line.startsWith('тижнева ціль'));
+  const goalLine = (profile: Obj) => describeChanges(null, profile, names).added.map(lineText).find((line) => line.startsWith('тижнева ціль'));
 
   it('is a known key: accepted with true, false or left out, never listed as unknown', () => {
     for (const extra of [{ any: true }, { any: false }, {}]) {
@@ -388,7 +455,7 @@ describe('goal.any in the paste and the preview (Olesia, 2026-11-19)', () => {
   });
 
   it('a change of the mode alone is «змінено»', () => {
-    expect(describeChanges(goal({}), goal({ any: true }), names).changed).toEqual(['тижнева ціль: днів на тиждень — 5, будь-яка активність']);
-    expect(describeChanges(goal({ any: true }), goal({ any: false }), names).changed).toEqual(['тижнева ціль: днів на тиждень — 5, усе обране']);
+    expect(describeChanges(goal({}), goal({ any: true }), names).changed.map(lineText)).toEqual(['тижнева ціль: днів на тиждень — 5, будь-яка активність']);
+    expect(describeChanges(goal({ any: true }), goal({ any: false }), names).changed.map(lineText)).toEqual(['тижнева ціль: днів на тиждень — 5, усе обране']);
   });
 });

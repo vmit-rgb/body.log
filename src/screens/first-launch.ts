@@ -63,7 +63,7 @@ const MARKUP = `
       <div class="paste" data-paste>
         <p class="t-1st-regular" data-paste-how>${PASTE_HOW}</p>
         ${withGrip(`<textarea class="field paste__field" rows="3" aria-label="${t('відповідь ШІ')}" placeholder="${t('встав сюди відповідь ШІ')}" data-paste-field></textarea>`)}
-        <button type="button" class="ctl btn btn--primary btn--wide" data-apply disabled>${t('застосувати')}</button>
+        <button type="button" class="ctl btn btn--secondary btn--wide" data-apply disabled>${t('переглянути')}</button>
         <p class="t-3rd-regular muted">${t('кнопка стане активною, щойно вставиш текст.')}</p>
         ${pasteResultBox({ kind: 'none' })}
       </div>
@@ -78,7 +78,7 @@ const MARKUP = `
       </div>
       <div class="option">
         <button type="button" class="ctl btn btn--tertiary" data-start-without-ai>${t('почати без ШІ')}</button>
-        <p class="t-3rd-regular muted">${t('з прикладами замість твоїх вправ. усе можна змінити в налаштуваннях.')}</p>
+        <p class="t-2nd-regular muted">${t('з прикладами замість твоїх вправ. усе можна змінити в налаштуваннях.')}</p>
       </div>
     </section>
     ${FOOTER}

@@ -33,10 +33,10 @@ export function needsBackup(saved: DayKey | null, today: DayKey, hasRecords: boo
 
 /** The same name «бета 0.81» gives its copies. */
 export function copyFileName(today: DayKey): string {
-  return `trekr-kopiya-${today}.json`;
+  return `body-log-kopiya-${today}.json`;
 }
 
 /** What the phone stores but the app can't read, saved as it is (D-02); not a copy, so not named as one. */
 export function unreadableFileName(today: DayKey): string {
-  return `trekr-nechytani-zapysy-${today}.json`;
+  return `body-log-nechytani-zapysy-${today}.json`;
 }

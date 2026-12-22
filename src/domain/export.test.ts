@@ -81,7 +81,7 @@ describe('exportFile', () => {
 
   it('saves the records as «бета 0.81» does', () => {
     const file = exportFile('records', DIARY, TODAY, now);
-    expect(file.name).toBe('trekr-zapysy-2026-11-09.json');
+    expect(file.name).toBe('body-log-zapysy-2026-11-09.json');
     const data = JSON.parse(file.text);
     expect(data).toMatchObject({ format: 'phys-activity-log', version: 2, exported: '2026-11-09T08:00:00.000Z' });
     expect(data.exercises[0]).toEqual({ id: 'exercise-1', name: 'вправа 1' });
@@ -91,7 +91,7 @@ describe('exportFile', () => {
 
   it('saves the exercises', () => {
     const file = exportFile('exercises', DIARY, TODAY, now);
-    expect(file.name).toBe('trekr-vpravy-2026-11-09.json');
+    expect(file.name).toBe('body-log-vpravy-2026-11-09.json');
     const data = JSON.parse(file.text);
     expect(data).toMatchObject({ format: 'phys-activity-exercises', version: 1 });
     expect(data.workout).toEqual(EXAMPLE_DIARY.profile.workout);
@@ -105,7 +105,7 @@ describe('pdfDocument', () => {
 
   it('lays out the records: title, each day under its date, each block under its heading, the app at the bottom', () => {
     const pdf = pdfDocument('records', DIARY.days, SETTINGS, TODAY, FOOT);
-    expect(pdf.name).toBe('trekr-zapysy-2026-11-09.pdf');
+    expect(pdf.name).toBe('body-log-zapysy-2026-11-09.pdf');
     expect(pdf.lines.slice(0, 6)).toEqual([
       { text: 'щоденник руху й самопочуття', size: 16, bold: true, indent: 0 },
       { text: 'експорт пн, 09.11.2026 | це щоденник, а не медичний документ', size: 9, bold: false, indent: 0 },
@@ -126,7 +126,7 @@ describe('pdfDocument', () => {
 
   it('lays out the exercises by depth: sections large, levels and sessions bold, exercises indented', () => {
     const pdf = pdfDocument('exercises', DIARY.days, SETTINGS, TODAY, FOOT);
-    expect(pdf.name).toBe('trekr-vpravy-2026-11-09.pdf');
+    expect(pdf.name).toBe('body-log-vpravy-2026-11-09.pdf');
     expect(pdf.lines.slice(0, 7)).toEqual([
       { text: 'мої вправи', size: 16, bold: true, indent: 0 },
       { text: 'експорт пн, 09.11.2026', size: 9, bold: false, indent: 0 },

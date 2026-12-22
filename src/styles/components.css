@@ -239,7 +239,8 @@
 .field {
   display: block;
   width: 100%;
-  min-width: 200px;
+  /* never wider than its place: at 200 % zoom a phone is 180 px wide and the page must not scroll sideways */
+  min-width: min(200px, 100%);
   min-height: calc(var(--tap) + var(--lh-17) * 2);
   padding: var(--gap-items);
   border: 0;
@@ -454,7 +455,7 @@ input.field:not(:focus):not([aria-invalid='true']) {
 .accordion {
   --fg-alpha-pressed: 100%;
   width: 100%;
-  min-width: 200px;
+  min-width: min(200px, 100%);
   justify-content: space-between;
   gap: var(--gap-items);
   text-decoration: none;
@@ -462,6 +463,9 @@ input.field:not(:focus):not([aria-invalid='true']) {
 .accordion__title {
   flex: 1;
   min-width: 0;
+  /* a word too long for the line breaks at a syllable with a hyphen («розмин-ка»), by the page's lang */
+  -webkit-hyphens: auto;
+  hyphens: auto;
   text-decoration: underline;
   text-decoration-skip-ink: none;
   text-underline-position: from-font;

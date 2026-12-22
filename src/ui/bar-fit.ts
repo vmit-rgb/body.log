@@ -3,12 +3,13 @@
  * doesn't fit, and may grow.
  *   0 · one row: ≡ on one side, the week line and the date with ‹ › on the other;
  *   1 · the date with its arrows doesn't fit beside ≡: it goes to a row under ≡;
- *   2 · it doesn't fit in that row either: the date on top, the arrows under it.
+ *   2 · it doesn't fit in that row either: ‹ and › keep the row's ends and the date wraps between them;
+ *   3 · a word of the date is wider than the space between ‹ and ›: the date on top, the arrows under it.
  * Whatever sits above the bar (the toast, «вгору», the search panel) and the
  * space at the end of a page follow its height through --bar-h.
  */
 
-export type BarFit = 0 | 1 | 2;
+export type BarFit = 0 | 1 | 2 | 3;
 
 export interface BarWidths {
   /** The bar's width inside its side padding. */
@@ -56,8 +57,15 @@ export function wireBarFit(root: HTMLElement, host: HTMLElement): () => void {
       const inner = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const navWidth = [...nav.children].reduce((sum, child) => sum + (child as HTMLElement).getBoundingClientRect().width, 0)
         + parseFloat(getComputedStyle(nav).columnGap || '0') * Math.max(0, nav.children.length - 1);
-      const level = barFit({ inner, menu: menu.getBoundingClientRect().width, nav: navWidth, gap: parseFloat(style.columnGap) || 8 });
+      const gap = parseFloat(style.columnGap) || 8;
+      let level: BarFit = barFit({ inner, menu: menu.getBoundingClientRect().width, nav: navWidth, gap });
       if (level > 0) bar.dataset.fit = String(level);
+      const date = nav.querySelector<HTMLElement>('.date-nav__date');
+      // the date breaks only between words: one wider than its place would spill under the arrows
+      if (level === 2 && date && date.scrollWidth > date.clientWidth + 0.5) {
+        level = 3;
+        bar.dataset.fit = '3';
+      }
     }
     const height = barHeight(bar.getBoundingClientRect().height, parseFloat(getComputedStyle(bar).paddingBottom));
     root.style.setProperty('--bar-h', `${height}px`);

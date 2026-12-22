@@ -77,10 +77,10 @@ export interface Home {
 
 /* COPY.md, Toasts; «не вдалося зберегти файл» as «бета 0.81» says it. */
 const COPY_SAVED: ToastMessage = { message: t('копію збережено'), showIcon: true };
-const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти файл')} >_<`, error: true };
+const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти файл')} >_< ${t('спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.')}`, error: true };
 const LINK_COPIED: ToastMessage = { message: t('посилання скопійовано — надішли, кому хочеш :)'), showIcon: true };
 /* Нитка's drafts (stage 6a): what the menu offers before it is built. */
-const NOT_SHARED: ToastMessage = { message: `${t('не вдалося поділитися')} >_<`, error: true };
+const NOT_SHARED: ToastMessage = { message: `${t('не вдалося поділитися')} >_< ${t('спробуй ще раз.')}`, error: true };
 
 /** «поділитися застосунком» (Figma caption, Нитка's draft): the landing page, not the app itself. */
 export const SHARE: ShareData = {

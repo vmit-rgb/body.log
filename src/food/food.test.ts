@@ -12,7 +12,7 @@ import {
 import { dishesPrompt, mealPrompt, readFoodPaste } from './food-paste';
 import { useLang } from '../i18n/lang';
 import { clock, foodCards, foodCardBody, gridStep, hourAt, hourLines, mealAverages, type FoodCard } from './food-cards';
-import { describeChanges } from '../paste/preview';
+import { describeChanges, lineText } from '../paste/preview';
 import { checkbox } from '../screens/settings-bits';
 import { foodForAi, keepFood, withDishes, withFood, withRef } from './food-profile';
 
@@ -359,8 +359,8 @@ describe('Olesia, 2026-11-23', () => {
   it('«ось що зміниться» names «їжа» when an AI switches it', () => {
     const names = { accents: new Proxy({}, { get: () => 'колір' }), accessibility: new Proxy({}, { get: () => 'x' }) } as never;
     const off = { ...EXAMPLE_DIARY.profile, food: { enabled: false } };
-    expect(describeChanges(off, EXAMPLE_DIARY.profile, names).changed).toContain('їжа: білки, жири, вуглеводи');
-    expect(describeChanges(null, { ...EXAMPLE_DIARY.profile, food: { enabled: true, macros: false } }, names).added).toContain('їжа: назви страв і час');
+    expect(describeChanges(off, EXAMPLE_DIARY.profile, names).changed.map(lineText)).toContain('їжа: білки, жири, вуглеводи');
+    expect(describeChanges(null, { ...EXAMPLE_DIARY.profile, food: { enabled: true, macros: false } }, names).added.map(lineText)).toContain('їжа: назви страв і час');
   });
 });
 

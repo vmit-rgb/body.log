@@ -69,17 +69,17 @@ export interface AppEnv extends DeviceEnv {
 /* Beta 1.0.1 (FIXES-1.0.1.md, A2a, A3): Нитка's drafts. */
 const INSTALLED: ToastMessage = { message: t('встановлено :) записи тепер тримаються тут'), showIcon: true, stay: true };
 const PAGE_LINK_COPIED: ToastMessage = { message: t('посилання скопійовано'), showIcon: true };
-const LINK_NOT_COPIED: ToastMessage = { message: `${t('не вдалося скопіювати')} >_<`, error: true };
+const LINK_NOT_COPIED: ToastMessage = { message: `${t('не вдалося скопіювати')} >_< ${t('спробуй ще раз.')}`, error: true };
 
 /* Texts: COPY.md. */
 const SAVED: ToastMessage = { message: t('збережено :)'), showIcon: true };
 const UNDONE: ToastMessage = { message: t('скасовано'), showIcon: true };
 /* Нитка's draft. */
 const HAS_RECORDS: ToastMessage = { message: t('уже є записи, тож скасувати не вийде. налаштування можна змінити в меню'), error: true };
-const NOT_A_COPY: ToastMessage = { message: `${t('цей файл не схожий на копію з body.log')} >_<`, error: true };
+const NOT_A_COPY: ToastMessage = { message: `${t('цей файл не схожий на копію з body.log')} >_< ${t('обери файл, що починається з body-log-kopiya (у старих копіях — trekr-kopiya).')}`, error: true };
 const RESTORED: ToastMessage = { message: t('відновлено з файлу :)'), showIcon: true };
 const FILE_SAVED: ToastMessage = { message: t('збережено'), showIcon: true };
-const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти файл')} >_<`, error: true };
+const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти файл')} >_< ${t('спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.')}`, error: true };
 const NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти: схоже, на телефоні забракло місця')} >_<`, error: true };
 
 /** Stores the diary; false and the «no space» toast when the phone refuses. */

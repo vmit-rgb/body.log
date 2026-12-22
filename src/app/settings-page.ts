@@ -26,7 +26,7 @@ import { copyPrompt, PasteFlow, pasteFailed, RUSSIAN_COPY } from './paste-flow';
 import { showSettings, type PartId, type SettingsAct } from '../screens/settings';
 import { SectionsEditor } from './sections-page';
 import { buzz } from '../home/signal';
-import { confirmDialog, editText } from '../ui/dialog';
+import { confirmDialog, editText, notCopied } from '../ui/dialog';
 import { accentFlicker } from '../ui/flicker';
 import { fillThrough, spinWhile } from '../ui/motion';
 import { undo, type Toast, type ToastMessage } from '../ui/toast';
@@ -88,12 +88,11 @@ const TIMER_EMPTY: ToastMessage = {
   lead: t('не збережено:'), message: `${t('у таймера немає секунд. впиши «скільки секунд» або обери секундомір')} >_<`, error: true,
 };
 const COPIED: ToastMessage = { message: t('скопійовано — встав у чат зі своїм ШІ'), showIcon: true };
-const NOT_COPIED: ToastMessage = { message: `${t('не вдалося скопіювати')} >_<`, error: true }; // draft
 const FILE_SAVED: ToastMessage = { message: t('збережено'), showIcon: true };
-const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти файл')} >_<`, error: true };
-const NOT_A_COPY: ToastMessage = { message: `${t('цей файл не схожий на копію з body.log')} >_<`, error: true };
+const FILE_NOT_SAVED: ToastMessage = { message: `${t('не вдалося зберегти файл')} >_< ${t('спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.')}`, error: true };
+const NOT_A_COPY: ToastMessage = { message: `${t('цей файл не схожий на копію з body.log')} >_< ${t('обери файл, що починається з body-log-kopiya (у старих копіях — trekr-kopiya).')}`, error: true };
 const RESTORED: ToastMessage = { message: t('відновлено з файлу :)'), showIcon: true };
-const PDF_NOT_MADE: ToastMessage = { message: `${t('не вдалося зібрати PDF')} >_<`, error: true }; // «бета 0.81»
+const PDF_NOT_MADE: ToastMessage = { message: `${t('не вдалося зібрати PDF')} >_< ${t('спробуй ще раз або обери JSON.')}`, error: true }; // «бета 0.81»
 const PDF_FOOTER = `body.log | ${VERSION_LABEL}`; // Olesia, 2026-11-10; the name body.log since 2026-11-17
 const PHRASE_MAX = 80;
 const DAYS = ['день', 'дні', 'днів'] as const;
@@ -123,6 +122,7 @@ class Draft implements SettingsPage {
       this.home.host.querySelector<HTMLElement>('[data-paste-title]')?.focus();
     },
     save: (profile) => this.savePasted(profile),
+    saveCopy: () => this.home.saveCopy(),
   });
 
   constructor(private readonly env: SettingsEnv, private readonly home: SettingsHome) {
@@ -302,7 +302,7 @@ class Draft implements SettingsPage {
   async copy(text: string, act: string): Promise<void> {
     const copied = await this.env.copyText(text);
     if (copied) this.finished(act);
-    this.say(copied ? COPIED : NOT_COPIED);
+    this.say(copied ? COPIED : notCopied(t('текст для ШІ'), text));
   }
 
   async copyPrompt(): Promise<void> {

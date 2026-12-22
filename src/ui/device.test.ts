@@ -15,8 +15,8 @@ describe('saveFile', () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
       clicked.push(this);
     });
-    saveFile(document, 'trekr-kopiya-2026-11-20.json', '{}');
-    expect(clicked[0]!.download).toBe('trekr-kopiya-2026-11-20.json');
+    saveFile(document, 'body-log-kopiya-2026-11-20.json', '{}');
+    expect(clicked[0]!.download).toBe('body-log-kopiya-2026-11-20.json');
     expect(clicked[0]!.href).toBe('blob:copy');
     expect(document.querySelector('a')).toBeNull();
     expect(URL.revokeObjectURL).not.toHaveBeenCalled();
@@ -33,8 +33,8 @@ describe('saveFile', () => {
     });
     URL.revokeObjectURL = vi.fn();
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    saveFile(document, 'trekr-zapysy-2026-11-20.pdf', new Uint8Array([37, 80, 68, 70]));
-    saveFile(document, 'trekr-zapysy-2026-11-20.json', '{}');
+    saveFile(document, 'body-log-zapysy-2026-11-20.pdf', new Uint8Array([37, 80, 68, 70]));
+    saveFile(document, 'body-log-zapysy-2026-11-20.json', '{}');
     expect(blobs.map((blob) => [blob.type, blob.size])).toEqual([['application/pdf', 4], ['application/json', 2]]);
     click.mockRestore();
   });

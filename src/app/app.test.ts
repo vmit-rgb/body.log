@@ -131,7 +131,7 @@ describe('first launch in the installed app', () => {
   it('says so when the phone refuses to copy the prompt', async () => {
     device.copyWorks = false;
     click('[data-copy-prompt]');
-    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося скопіювати >_<'));
+    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося скопіювати >_< спробуй ще раз.'));
   });
 
   it('shows what the pasted settings bring, saves them on «зберегти» and opens home', () => {
@@ -143,7 +143,7 @@ describe('first launch in the installed app', () => {
     expect(result().textContent).toContain('вправ у каталозі: 5');
     expect(result().textContent).not.toContain('записи лишаються як були');
     expect(stored()).toBeNull();
-    resultButton('зберегти').click();
+    resultButton('застосувати').click();
     expect(heading()).toBe('головна');
     expect(stored()).toEqual({ profile: PASTED, days: {} });
     expect(toastSays()).toBe('✓ збережено :)');
@@ -152,7 +152,7 @@ describe('first launch in the installed app', () => {
   it('names a pasted «вимкнути зникання повідомлень» in the preview and keeps it', () => {
     pasteText(JSON.stringify({ ...PASTED, accessibility: { keepToasts: true } }));
     expect(result().textContent).toContain('доступність: повідомлення не зникають');
-    resultButton('зберегти').click();
+    resultButton('застосувати').click();
     expect(stored()!.profile.accessibility).toEqual({ keepToasts: true });
   });
 
@@ -161,20 +161,20 @@ describe('first launch in the installed app', () => {
     // 0.95 of the 11 is the last one, «зелений»
     const random = vi.spyOn(Math, 'random').mockReturnValue(0.95);
     pasteText(JSON.stringify(noTheme));
-    resultButton('зберегти').click();
+    resultButton('застосувати').click();
     random.mockRestore();
     expect(stored()!.profile).toEqual({ ...noTheme, theme: { accent: 'green' } });
   });
 
   it('keeps the accent the first settings name', () => {
     pasteText(JSON.stringify({ ...PASTED, theme: { accent: 'sky' } }));
-    resultButton('зберегти').click();
+    resultButton('застосувати').click();
     expect((stored()!.profile.theme as { accent: string }).accent).toBe('sky');
   });
 
   it('«скасувати» on the toast brings the first screen back, with nothing stored', () => {
     pasteText(JSON.stringify(PASTED));
-    resultButton('зберегти').click();
+    resultButton('застосувати').click();
     document.querySelector<HTMLElement>('.toast__action')!.click();
     expect(toastSays()).toBe('✓ скасовано');
     expect(heading()).toBe('привіт! почнімо з налаштувань :)');
@@ -193,7 +193,7 @@ describe('first launch in the installed app', () => {
     pasteText(JSON.stringify({ ...PASTED, exercises: [{ id: 'neck-rolls', name: '' }] }));
     expect(result().querySelector('[data-paste-title]')!.textContent).toBe('щось не так у налаштуваннях >_<');
     expect(result().textContent).toContain('вправи -> вправа 1 -> назва: не може бути порожнім');
-    expect(resultButton('зберегти')).toBeUndefined();
+    expect(resultButton('застосувати')).toBeUndefined();
     resultButton('скопіювати для ШІ').click();
     await vi.waitFor(() => expect(toastSays()).toBe('✓ скопійовано — встав у чат зі своїм ШІ'));
     expect(device.copied[0]).toContain('Застосунок не прийняв налаштування. Що треба виправити:');
@@ -241,7 +241,7 @@ describe('first launch in the installed app', () => {
     await vi.waitFor(() => expect(device.copied[0]).toContain('"schedule" [schedule]'));
     resultButton('продовжити без цього').click();
     expect(result().querySelector('[data-paste-title]')!.textContent).toBe('ось що буде в налаштуваннях');
-    resultButton('зберегти').click();
+    resultButton('застосувати').click();
     expect(stored()!.profile).toEqual(PASTED);
   });
 
@@ -280,7 +280,7 @@ describe('first launch in the installed app', () => {
 
   it('refuses a file that is not a copy and stays on the first screen', async () => {
     await restoreFile('{"format":"something-else"}');
-    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_<');
+    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_< обери файл, що починається з body-log-kopiya (у старих копіях — trekr-kopiya).');
     expect(stored()).toBeNull();
     expect(heading()).toBe('привіт! почнімо з налаштувань :)');
   });
@@ -289,7 +289,7 @@ describe('first launch in the installed app', () => {
     const unreadable = new File([''], 'trekr-kopiya.json');
     unreadable.text = () => Promise.reject(new Error('NotReadableError'));
     await restoreFile('', unreadable);
-    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_<');
+    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_< обери файл, що починається з body-log-kopiya (у старих копіях — trekr-kopiya).');
     expect(stored()).toBeNull();
   });
 
@@ -629,7 +629,7 @@ describe('beta 1.0.1: installing (FIXES-1.0.1.md)', () => {
       start({ platform: 'android', installed: false, inApp: true });
       device.copyWorks = false;
       frame()!.querySelector<HTMLElement>('[data-copy-link]')!.click();
-      await vi.waitFor(() => expect(toastSays()).toBe('не вдалося скопіювати >_<'));
+      await vi.waitFor(() => expect(toastSays()).toBe('не вдалося скопіювати >_< спробуй ще раз.'));
     });
 
     it('stays over the first screen and home when the person goes on anyway', () => {
@@ -673,7 +673,7 @@ describe('coming back to a diary the app cannot read (D-02)', () => {
 
   it('«зберегти як файл» hands over what is stored, untouched', () => {
     click('[data-save-file]');
-    expect(device.saved).toEqual([{ name: 'trekr-nechytani-zapysy-2026-11-09.json', text: BROKEN }]);
+    expect(device.saved).toEqual([{ name: 'body-log-nechytani-zapysy-2026-11-09.json', text: BROKEN }]);
     expect(toastSays()).toBe('✓ збережено');
     expect(localStorage.getItem(DIARY_KEY)).toBe(BROKEN);
   });
@@ -681,7 +681,7 @@ describe('coming back to a diary the app cannot read (D-02)', () => {
   it('says so when the phone refuses the file', () => {
     device.saveWorks = false;
     click('[data-save-file]');
-    expect(toastSays()).toBe('не вдалося зберегти файл >_<');
+    expect(toastSays()).toBe('не вдалося зберегти файл >_< спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.');
   });
 
   it('«відновити з копії» brings a copy in and keeps the unread entry aside', async () => {

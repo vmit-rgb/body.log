@@ -220,7 +220,7 @@ function aiBody(state: SettingsState): string {
       ${secondary(t('скопіювати мої налаштування для ШІ'), act('copy-settings'))}
       <div class="paste">
         ${withGrip(`<textarea class="field paste__field" rows="3" aria-label="${t('відповідь ШІ')}" placeholder="${t('встав сюди відповідь ШІ')}" data-input="paste">${esc(state.pasted)}</textarea>`)}
-        <button type="button" class="ctl btn btn--primary btn--wide" ${act('apply')}${state.pasted.trim() ? '' : ' disabled'}>${t('застосувати')}</button>
+        <button type="button" class="ctl btn btn--secondary btn--wide" ${act('apply')}${state.pasted.trim() ? '' : ' disabled'}>${t('переглянути зміни')}</button>
         ${pasteResultBox(state.pasteView)}
       </div>`;
 }

@@ -269,7 +269,7 @@ export const scenesOn = (phone: ScenePhone): Record<SceneName, Scene> => ({
       await settle();
       await glideTo(need('[data-paste-result]'), 160);
       await rest(1200);
-      await tap(need('[data-paste-act="save"]'));
+      await tap(need('[data-paste-act="save-copy"]'));
       await rest(1600);
     },
   },

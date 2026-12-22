@@ -190,7 +190,7 @@ function content(state: HistoryState, view: View, tips: TipMemory | undefined): 
     <section class="screen__section history__period" aria-label="${t('період')}">
       <div class="history__lines">
         ${goal === null ? '' : `<p class="history__goal t-3rd-bold">${goal}</p>`}
-        ${summary === null ? '' : `<p class="history__summary t-3rd-regular">${summary}</p>`}
+        ${summary === null ? '' : `<p class="history__summary t-2nd-regular">${summary}</p>`}
       </div>
     </section>
     <h2 class="visually-hidden" id="cal-title-history">${t('календар')}</h2>

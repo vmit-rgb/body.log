@@ -11,3 +11,5 @@ trekr-*.json
 trekr-*.pdf
 *-kopiya-*.json
 target/
+body-log-*.json
+body-log-*.pdf

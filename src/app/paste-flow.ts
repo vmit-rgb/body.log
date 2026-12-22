@@ -3,15 +3,16 @@ import { keepFood } from '../food/food-profile';
 import { changesNothing, describeChanges, type Changes, type PreviewNames } from '../paste/preview';
 import { readPaste, type Refusal } from '../paste/read';
 import { PROMPT } from '../prompt/prompt';
+import { notCopied } from '../ui/dialog';
 import type { ToastMessage } from '../ui/toast';
 import { t } from '../i18n/lang';
 
 /*
- * «застосувати» on the first screen and in «налаштування через ШІ»: the
- * pasted text is read (paste/read.ts), then the person sees a refusal
+ * «переглянути зміни» on the first screen and in «налаштування через ШІ»:
+ * the pasted text is read (paste/read.ts), then the person sees a refusal
  * with «скопіювати для ШІ», or what the app couldn't read with two ways
- * on, or the preview with «зберегти» / «скасувати». Nothing is kept
- * before «зберегти». Texts: COPY.md «Pasting settings», Toasts.
+ * on, or the preview with «зберегти копію й застосувати» / «застосувати
+ * без копії» / «скасувати». Nothing is kept before one of the first two.
  */
 
 export type PasteView =
@@ -21,7 +22,8 @@ export type PasteView =
   | { readonly kind: 'unknown'; readonly lines: readonly string[] }
   | { readonly kind: 'preview'; readonly changes: Changes; readonly nothing: boolean };
 
-export type PasteAct = 'copy' | 'continue' | 'save' | 'cancel';
+/** `save-copy`: the diary goes to a file first, then the settings are kept; `save` keeps them without the file. */
+export type PasteAct = 'copy' | 'continue' | 'save' | 'save-copy' | 'cancel';
 
 /**
  * The paste didn't go through as it was: the field is emptied, so the next
@@ -41,17 +43,21 @@ export interface PasteDeps {
   show(): void;
   /** «зберегти»: keeps the settings; the records are not touched. */
   save(profile: JsonObject): void;
+  /**
+   * «зберегти копію»: the whole diary to a file; false when the phone refused it
+   * (and said so). None on the first screen: there is nothing to keep yet.
+   */
+  saveCopy?(): boolean;
 }
 
 const COPIED: ToastMessage = { message: t('скопійовано — встав у чат зі своїм ШІ'), showIcon: true };
-const NOT_COPIED: ToastMessage = { message: `${t('не вдалося скопіювати')} >_<`, error: true };
 /** «відновити з копії» refuses a copy whose settings are russian (D-05). Serious: no emoticon. Нитка's draft. */
 export const RUSSIAN_COPY: ToastMessage = { message: t('копію не відновлено: налаштування в ній російською мовою.'), error: true };
 
-/** «скопіювати промпт»: the bundled prompt file goes to the clipboard; the toast names its version (Olesia, 2026-11-15). */
+/** «скопіювати промпт»: the bundled prompt file goes to the clipboard; the toast names its version. */
 export async function copyPrompt(copyText: (text: string) => Promise<boolean>, say: (message: ToastMessage) => void): Promise<boolean> {
   const copied = await copyText(PROMPT.text);
-  say(copied ? { message: `${t('промпт')} ${PROMPT.version} ${t('скопійовано')}`, showIcon: true } : NOT_COPIED);
+  say(copied ? { message: `${t('промпт')} ${PROMPT.version} ${t('скопійовано')}`, showIcon: true } : notCopied(t('промпт'), PROMPT.text));
   return copied;
 }
 
@@ -98,7 +104,9 @@ export class PasteFlow {
 
   act(act: PasteAct): void {
     if (act === 'copy') return void this.copy();
-    if (act === 'save' && this.pending) {
+    // a copy that did not save stops here: the preview stays, «застосувати без копії» is still there
+    if (act === 'save-copy' && this.pending && this.deps.saveCopy && !this.deps.saveCopy()) return;
+    if ((act === 'save' || act === 'save-copy') && this.pending) {
       const profile = this.pending;
       this.reset();
       return this.deps.save(profile);
@@ -110,6 +118,7 @@ export class PasteFlow {
 
   private async copy(): Promise<void> {
     if (this.forAi === null) return;
-    this.deps.say((await this.deps.copyText(this.forAi)) ? COPIED : NOT_COPIED);
+    const text = this.forAi;
+    this.deps.say((await this.deps.copyText(text)) ? COPIED : notCopied(t('текст для ШІ'), text));
   }
 }

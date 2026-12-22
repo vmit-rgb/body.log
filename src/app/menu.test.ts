@@ -161,7 +161,7 @@ describe('«зберегти копію»', () => {
     openMenu();
     tap('зберегти копію');
     expect(device.saved).toHaveLength(1);
-    expect(device.saved[0]!.name).toBe('trekr-kopiya-2026-11-09.json');
+    expect(device.saved[0]!.name).toBe('body-log-kopiya-2026-11-09.json');
     expect(parseDiary(device.saved[0]!.text)).toEqual(WITH_A_DAY);
     expect(toastSays()).toBe('✓ копію збережено');
     expect(host.querySelector('[data-backup-line]')!.textContent).toBe('остання копія — сьогодні');
@@ -183,7 +183,7 @@ describe('«зберегти копію»', () => {
     device.saveWorks = false;
     openMenu();
     tap('зберегти копію');
-    expect(toastSays()).toBe('не вдалося зберегти файл >_<');
+    expect(toastSays()).toBe('не вдалося зберегти файл >_< спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.');
     expect(host.querySelector('[data-backup-reminder]')).not.toBeNull();
   });
 });
@@ -235,7 +235,7 @@ describe('«поділитися застосунком»', () => {
     device.shareResult = 'unavailable';
     device.copyWorks = false;
     tap('поділитися застосунком');
-    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося поділитися >_<'));
+    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося поділитися >_< спробуй ще раз.'));
   });
 });
 

@@ -475,6 +475,26 @@ describe('a number field with something that is not a number (D-01)', () => {
     expect(saved().mv.walk).toBeUndefined();
   });
 
+  it('keeps a pulse far out of range and only asks about it, quietly, once the field is left', () => {
+    const pulse = () => byLabel<HTMLInputElement>('пульс, уд/хв');
+    const asks = () => [...host.querySelectorAll<HTMLElement>('.number-ask')].map((line) => line.textContent);
+    type(pulse(), '1000000');
+    expect(saved().t.morning).toEqual({ pulse: 1000000 });
+    expect(asks()).toEqual([]);
+    leave(pulse());
+    expect(asks()).toEqual(['точно 1000000? збережено як є.']);
+    expect(pulse().getAttribute('aria-invalid')).toBeNull();
+    expect(errors()).toEqual([]);
+    $('[data-act="chip"]').click();
+    expect(asks()).toEqual(['точно 1000000? збережено як є.']);
+    type(pulse(), '64');
+    leave(pulse());
+    expect(asks()).toEqual([]);
+    type(pulse(), '0');
+    leave(pulse());
+    expect(asks()).toEqual(['точно 0? збережено як є.']);
+  });
+
   it('does not take a number below zero', () => {
     type(km(), '-3');
     leave(km());

@@ -29,6 +29,7 @@ export async function openMeal(c: SectionControls, index: number | null): Promis
     now: nowTime(),
     copy: (text) => c.food?.copy(text) ?? Promise.resolve(false),
     toast: (message) => c.toast(message),
+    tips: { open: (id) => c.tipOpen?.(id) ?? false, succeed: (id) => c.tipDone?.(id) },
   });
   const backTo = () => c.screen().querySelector<HTMLElement>(index === null ? '[data-act="meal-add"]' : `[data-act="meal"][data-i="${index}"]`)
     ?? c.screen().querySelector<HTMLElement>('[data-act="meal-add"]');

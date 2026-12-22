@@ -52,12 +52,12 @@ describe('needsBackup: the reminder after 1 day (D-03; Olesia, 2026-11-08 and 20
 
 describe('unreadableFileName', () => {
   it('does not name records the app could not read as a copy', () => {
-    expect(unreadableFileName(TODAY)).toBe('trekr-nechytani-zapysy-2026-11-20.json');
+    expect(unreadableFileName(TODAY)).toBe('body-log-nechytani-zapysy-2026-11-20.json');
   });
 });
 
 describe('copyFileName', () => {
   it('names the file as «бета 0.81» does, so both apps know it', () => {
-    expect(copyFileName(TODAY)).toBe('trekr-kopiya-2026-11-20.json');
+    expect(copyFileName(TODAY)).toBe('body-log-kopiya-2026-11-20.json');
   });
 });

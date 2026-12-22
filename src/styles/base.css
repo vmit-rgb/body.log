@@ -3,6 +3,13 @@
 *::after {
   box-sizing: border-box;
 }
+/*
+ * Tab and Switch Access bring the focused element into view: above the bar
+ * and above the search panel when it is open (screens/search.ts), never under them.
+ */
+html {
+  scroll-padding-bottom: calc(var(--bar-h) + var(--search-h, 0px) + env(safe-area-inset-bottom) + 8px);
+}
 body {
   margin: 0;
   background: var(--bg);

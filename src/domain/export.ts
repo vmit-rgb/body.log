@@ -145,7 +145,7 @@ function exerciseLines(settings: Settings): PdfBlock[] {
 export function pdfDocument(tab: ExportTab, days: Diary['days'], settings: Settings, today: DayKey, footer: string, choice: ExportChoice = EVERYTHING): PdfDocument {
   const records = tab === 'records';
   return {
-    name: `${records ? 'trekr-zapysy' : 'trekr-vpravy'}-${today}.pdf`,
+    name: `${records ? 'body-log-zapysy' : 'body-log-vpravy'}-${today}.pdf`,
     lines: [
       pdfLine(records ? t('щоденник руху й самопочуття') : t('мої вправи'), 16, true),
       pdfLine(`${t('експорт')} ${formatShort(today)}${records ? t(' | це щоденник, а не медичний документ') : ''}`, 9),
@@ -174,7 +174,7 @@ export function exportFile(tab: ExportTab, diary: Diary, today: DayKey, now: Dat
     const exercises = Array.isArray(profile.exercises) ? profile.exercises as JsonObject[] : [];
     const chosen = chosenDays(diary.days, readSettings(profile), choice, today);
     return {
-      name: `trekr-zapysy-${today}.json`,
+      name: `body-log-zapysy-${today}.json`,
       text: JSON.stringify({
         format: 'phys-activity-log',
         version: 2,
@@ -187,7 +187,7 @@ export function exportFile(tab: ExportTab, diary: Diary, today: DayKey, now: Dat
     };
   }
   return {
-    name: `trekr-vpravy-${today}.json`,
+    name: `body-log-vpravy-${today}.json`,
     text: JSON.stringify({
       format: 'phys-activity-exercises',
       version: 1,

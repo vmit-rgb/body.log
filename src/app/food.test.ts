@@ -6,7 +6,7 @@ import { parseDiary, type Diary } from '../domain/diary';
 import { EXAMPLE_DIARY } from '../domain/examples';
 import { readFoodSettings } from '../food/food';
 import { withFood } from '../food/food-profile';
-import { browserChoice, DIARY_KEY, diaryStore } from '../storage/store';
+import { browserChoice, DIARY_KEY, diaryStore, tipMemory, type TipMemory } from '../storage/store';
 import { mountToast } from '../ui/toast';
 import { startApp } from './app';
 import { PasteFlow } from './paste-flow';
@@ -22,7 +22,7 @@ const TODAY = '2026-11-23' as DayKey;
 let host: HTMLElement;
 let copied: string[];
 
-function start(diary: Diary): void {
+function start(diary: Diary, tips?: TipMemory): void {
   diaryStore(localStorage, () => new Date()).save(diary);
   document.body.innerHTML = '<main id="app"></main>';
   host = document.querySelector<HTMLElement>('#app')!;
@@ -38,6 +38,7 @@ function start(diary: Diary): void {
     today: () => TODAY,
     sections: openSections,
     whenHidden: () => {},
+    ...(tips ? { tips } : {}),
     ...device.env,
     copyText: async (text: string) => {
       copied.push(text);
@@ -354,6 +355,25 @@ describe('the section «їжа»', () => {
     expect(sheet()!.textContent).toContain('скопіюй запит, встав його');
     expect(sheetButton('скопіювати запит')).toBeDefined();
     expect(document.activeElement).not.toBe(inSheet('[data-food="paste-text"]'));
+  });
+
+  it('a tip says what the second pen does, until it has been used three times', async () => {
+    const openSheet = async () => {
+      start(withFoodOn(), tipMemory(localStorage));
+      section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+      await settle();
+    };
+    for (let used = 0; used < 3; used++) {
+      await openSheet();
+      expect(sheet()!.querySelector('[data-tip-id="paste-own"]')!.textContent).toContain('копіювати його не треба');
+      inSheet('[data-food="paste-own"]').click();
+      await settle();
+      expect(sheet()!.querySelector('[data-tip-id="paste-own"]')).toBeNull();
+      inSheet('[data-food="scrim"]').click();
+      await settle();
+    }
+    await openSheet();
+    expect(sheet()!.querySelector('[data-tip-id="paste-own"]')).toBeNull();
   });
 
   it('«своя порція»: the pen beside the chips takes any portion from 0,1 to 99 in place of a chip (FIXES-1.3 item 9)', async () => {
