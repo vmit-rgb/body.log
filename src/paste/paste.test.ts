@@ -65,9 +65,12 @@ describe('cleanPaste: the usual slips of an AI', () => {
     expect(value('привіт, ось твої вправи')).toBe('notJson');
     expect(value('')).toBe('notJson');
     expect(value('{ "a": 1 "b" }')).toBe('notJson');
-    expect(value('{"a": {"b": 1}')).toBe('truncated');
-    expect(value('{"a": "обірваний текст')).toBe('truncated');
-    expect(value('```json\n{"a": [1, 2')).toBe('truncated');
+    expect(cleanPaste('{"a": {"b": 1}')).toEqual({ kind: 'incomplete', missing: 1 });
+    expect(cleanPaste('{"a": [{"b": 1}]')).toEqual({ kind: 'incomplete', missing: 1 });
+    expect(value('{"a": "обірваний текст')).toBe('cut');
+    expect(value('{"a": 1,')).toBe('cut');
+    expect(value('```json\n{"a": [1, 2')).toBe('cut');
+    expect(value('```json\n{"a": {"b": 1}')).toBe('cut');
   });
 });
 
@@ -112,6 +115,26 @@ describe('readPaste: what is accepted', () => {
     expect((result.profile.morningWarmup as { levels: { items: Obj[] }[] }).levels[0]!.items[0]).toEqual({ exercise: 'neck-rolls', reps: '12' });
   });
 
+  it('accepts long settings (over 20 000 characters) on one line, bare or in a ```json block', () => {
+    const long = copyOf();
+    long.exercises = [...(long.exercises as Obj[]), ...Array.from({ length: 70 }, (_, i) => ({
+      id: `extra-${i}`, name: `вигадана вправа ${i}`, how: `повільно, без ривків, дихай рівно. ${'тримай спину рівно. '.repeat(12)}`,
+    }))];
+    const line = JSON.stringify(long);
+    expect(line.length).toBeGreaterThan(20_000);
+    for (const text of [line, `\`\`\`json\n${line}\n\`\`\``, `\`\`\`json${line}\`\`\``, `${line}  \n `, `${line}\u00a0`]) {
+      expect(accepted(text).profile).toEqual(long);
+    }
+  });
+
+  it('takes `source: null` as no link, as settings copied from older versions have it', () => {
+    const kinds = [{ ...example.movement.kinds[0], source: null }];
+    const result = accepted({ ...withAt('exercises.0.source', null), movement: { ...example.movement, kinds } });
+    expect(result.unknown).toEqual([]);
+    expect((result.profile.exercises as Obj[])[0]).not.toHaveProperty('source');
+    expect((result.profile.movement as { kinds: Obj[] }).kinds[0]).not.toHaveProperty('source');
+  });
+
   it('says whether the paste carries «доступність»', () => {
     expect(accepted({ ...example, accessibility: { largerText: true } }).hasAccessibility).toBe(true);
   });
@@ -140,8 +163,22 @@ describe('readPaste: refusals', () => {
     expect(refused('[1, 2]')).toMatchObject({ reason: 'notJson' });
   });
 
-  it('refuses an answer that was cut off', () => {
-    expect(refused(JSON_TEXT.slice(0, 400))).toMatchObject({ reason: 'truncated', title: 'схоже, відповідь ШІ обірвалася >_<' });
+  it('tells a text cut in the middle, and says how much arrived and how it ends', () => {
+    const cut = refused(`${JSON_TEXT.slice(0, 400)}   `);
+    expect(cut).toMatchObject({ reason: 'cut', title: 'схоже, текст обрізався >_<' });
+    const end = JSON_TEXT.slice(0, 400).trimEnd().slice(-30).replace(/\s+/g, ' ');
+    expect(cut.lines).toEqual([`дійшло 400 символів, кінець: «…${end}»`]);
+    expect(cut.forAi).toContain('JSON уривається посередині');
+    // a ``` block opened and never closed was cut too, even when it stops after a brace
+    expect(refused(`\`\`\`json\n${JSON_TEXT.slice(0, JSON_TEXT.indexOf('}') + 1)}`)).toMatchObject({ reason: 'cut' });
+  });
+
+  it('tells a JSON that ends but misses closing braces from a cut one', () => {
+    const missing = refused(JSON_TEXT.replace(/\}\s*$/, ''));
+    expect(missing).toMatchObject({ reason: 'incomplete', title: 'у налаштуваннях бракує дужок >_<' });
+    expect(missing.lines).toEqual(['наприкінці не закрито дужок: 1']);
+    expect(missing.forAi).toContain('бракує закривних дужок');
+    expect(refused(`\`\`\`json\n${JSON_TEXT.replace(/\}\s*$/, '')}\n\`\`\``)).toMatchObject({ reason: 'incomplete' });
   });
 
   it('refuses a text over 200 KB before reading it', () => {

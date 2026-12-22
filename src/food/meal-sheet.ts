@@ -380,7 +380,11 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       draw('paste');
       return;
     }
-    const added = read.dishes.map((dish) => ({ ...rowOf(itemFromDish(dish), findDish(settings.dishes, dish.name) === undefined), ai: true }));
+    // what one portion is comes with the answer; a dish already in «мої страви» keeps its own
+    const added = read.dishes.map((dish) => {
+      const fresh = findDish(settings.dishes, dish.name) === undefined;
+      return { ...rowOf(itemFromDish(dish), fresh), ai: true, note: fresh && dish.portion ? dish.portion : null };
+    });
     rows = rows.every(blank) ? added : [...rows.filter((row) => !blank(row)), ...added];
     Object.assign(paste, { open: false, lines: [] });
     draw();

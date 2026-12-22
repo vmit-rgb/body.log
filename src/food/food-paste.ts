@@ -85,7 +85,7 @@ const RULES_UK = `Правила відповіді:
 - Вигляд JSON:
 ${SHAPE}
 - p — білки, f — жири, c — вуглеводи, у грамах на одну порцію; числа, не текст. Калорії не пиши: застосунок рахує їх сам.
-- portion — що таке одна порція, коротко («тарілка, 250 г», «1 шт», «100 г»).
+- portion — що таке одна порція, коротко і без слова «порція» («тарілка, 250 г», «1 шт», «~150 г»).
 - Назви страв — з малої літери, мовою людини; lang — код цієї мови. Російською не пиши.
 - Якщо незрозуміло, яка порція або що саме за страва, спершу спитай, а JSON дай після відповіді.
 - Значення — твоя оцінка; не вигадуй точності, якої немає.`;
@@ -95,7 +95,7 @@ const RULES_EN = `Answer rules:
 - The JSON's shape:
 ${SHAPE_EN}
 - p is protein, f is fat, c is carbs, in grams per one portion; numbers, not text. Don't write calories: the app counts them.
-- portion says what one portion is, briefly ("bowl, 250 g", "1 piece", "100 g").
+- portion says what one portion is, briefly and without the word "portion" ("bowl, 250 g", "1 piece", "~150 g").
 - Names of dishes in lowercase, in the person's language; lang is the code of that language. Never in russian.
 - If it isn't clear how much the person ate or what exactly, ask first and give the JSON after their answer.
 - The numbers are your estimate; don't make up precision that isn't there.`;
