@@ -526,19 +526,26 @@ describe('settings: «налаштування через ШІ»', () => {
     device.copyWorks = false;
     await tap('скопіювати промпт');
     await settle();
-    expect(toastSays()).toBe('не вдалося скопіювати >_<');
-    expect(button('застосувати').disabled).toBe(true);
+    expect(toastSays()).toBe('не вдалося скопіювати >_< спробуй ще раз.');
+    // the copy failed, but the prompt is still there to copy by hand
+    document.querySelector<HTMLElement>('.toast__action')!.click();
+    const shown = document.querySelector<HTMLTextAreaElement>('[data-shown-text]')!;
+    expect(shown.value).toBe(PROMPT.text);
+    expect(shown.readOnly).toBe(true);
+    document.querySelector<HTMLElement>('.text-edit [data-answer="done"]')!.click();
+    expect(document.querySelector('[data-shown-text]')).toBeNull();
+    expect(button('переглянути зміни').disabled).toBe(true);
     const field = host.querySelector<HTMLTextAreaElement>('textarea')!;
     field.value = '{ }';
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    expect(button('застосувати').disabled).toBe(false);
+    expect(button('переглянути зміни').disabled).toBe(false);
   });
 
   const pasteText = async (value: unknown) => {
     const field = host.querySelector<HTMLTextAreaElement>('textarea')!;
     field.value = typeof value === 'string' ? value : JSON.stringify(value);
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    await tap('застосувати');
+    await tap('переглянути зміни');
   };
   const result = () => host.querySelector<HTMLElement>('[data-paste-result]')!;
   const title = () => result().querySelector('[data-paste-title]')?.textContent;
@@ -551,21 +558,38 @@ describe('settings: «налаштування через ШІ»', () => {
 
   it('previews a paste: added, changed, removed, and the records stay', async () => {
     await pasteText(CHANGED);
-    expect(title()).toBe('ось що зміниться');
+    expect(title()).toBe('записи лишаються як були');
     expect(document.activeElement).toBe(result().querySelector('[data-paste-title]'));
     const groups = [...result().querySelectorAll('.paste-result__group')].map((g) => g.textContent!.replace(/\s+/g, ' ').trim());
     expect(groups).toEqual([
-      'додановправа: місток',
-      'зміненоакцентний колір: мʼятнийвправа: присід',
-      'прибранопитання про самопочуття: було важко?',
+      'додано · 1 вправа «місток»',
+      expect.stringMatching(/^змінено · 2 акцентний колір: мʼятний вправа «присід»: назва: .+ → присід$/),
+      'видалено · 1 питання «було важко?»',
     ]);
-    expect(result().textContent).toContain('записи лишаються як були');
     expect(storedProfile()).toEqual(EXAMPLE_DIARY.profile);
+  });
+
+  it('«зберегти копію й застосувати» saves the whole diary to a file first, then the settings', async () => {
+    await pasteText(CHANGED);
+    await tap('зберегти копію й застосувати');
+    expect(device.saved.map((file) => file.name)).toEqual(['body-log-kopiya-2026-11-09.json']);
+    expect(Object.keys(JSON.parse(device.saved[0]!.text).days)).toEqual(Object.keys(WITH_A_DAY.days));
+    expect(storedProfile()).toEqual({ ...CHANGED, layout: expect.any(Object) });
+    expect(stored().days).toEqual(WITH_A_DAY.days);
+  });
+
+  it('keeps the old settings and the preview when the phone refuses the copy', async () => {
+    device.saveWorks = false;
+    await pasteText(CHANGED);
+    await tap('зберегти копію й застосувати');
+    expect(storedProfile()).toEqual(EXAMPLE_DIARY.profile);
+    expect(title()).toBe('записи лишаються як були');
+    expect(toastSays()).toContain('не вдалося зберегти файл');
   });
 
   it('«зберегти» keeps the pasted settings and the records; «скасувати» on the toast brings the old ones back', async () => {
     await pasteText(CHANGED);
-    await tap('зберегти');
+    await tap('застосувати без копії');
     expect(toastSays()).toBe('✓ збережено :)');
     expect(storedProfile()).toEqual({ ...CHANGED, layout: expect.any(Object) });
     expect(stored().days).toEqual(WITH_A_DAY.days);
@@ -587,7 +611,7 @@ describe('settings: «налаштування через ШІ»', () => {
   it('says so when the paste is the same as the settings', async () => {
     await pasteText(EXAMPLE_DIARY.profile);
     expect(title()).toBe('нічого не зміниться');
-    expect(button('зберегти', result())).toBeUndefined();
+    expect(button('застосувати без копії', result())).toBeUndefined();
     await tap('закрити');
     expect(result().hidden).toBe(true);
   });
@@ -597,11 +621,11 @@ describe('settings: «налаштування через ШІ»', () => {
     await openPart('налаштування через ШІ');
     await pasteText(CHANGED);
     expect(result().textContent).not.toContain('доступність');
-    await tap('зберегти');
+    await tap('застосувати без копії');
     expect(storedProfile().accessibility).toEqual({ largerText: true });
     await pasteText({ ...CHANGED, accessibility: { noMotion: true } });
     expect(result().textContent).toContain('доступність: без анімацій');
-    await tap('зберегти');
+    await tap('застосувати без копії');
     expect(storedProfile().accessibility).toEqual({ noMotion: true });
   });
 
@@ -610,9 +634,9 @@ describe('settings: «налаштування через ШІ»', () => {
     await openPart('налаштування через ШІ');
     const { theme: _theme, ...noTheme } = CHANGED;
     await pasteText(noTheme);
-    expect(title()).toBe('ось що зміниться');
+    expect(title()).toBe('записи лишаються як були');
     expect(result().textContent).not.toContain('акцентний колір');
-    await tap('зберегти');
+    await tap('застосувати без копії');
     expect(storedProfile().theme).toEqual({ accent: 'sky' });
     expect(storedProfile().exercises).toEqual(CHANGED.exercises);
   });
@@ -622,7 +646,7 @@ describe('settings: «налаштування через ШІ»', () => {
     await tick('рахувати тижневу ціль');
     await openPart('тижнева ціль');
     await pasteText(CHANGED);
-    await tap('зберегти');
+    await tap('застосувати без копії');
     document.querySelector<HTMLElement>('.toast__action')!.click();
     await settle();
     expect(storedProfile()).toEqual({ ...EXAMPLE_DIARY.profile, layout: expect.any(Object) });
@@ -635,7 +659,7 @@ describe('settings: «налаштування через ШІ»', () => {
     // a refusal empties the field, so the next answer goes in at once (Olesia, 2026-11-18)
     const field = host.querySelector<HTMLTextAreaElement>('[data-input="paste"]')!;
     expect(field.value).toBe('');
-    expect(button('застосувати').disabled).toBe(true);
+    expect(button('переглянути зміни').disabled).toBe(true);
     await tap('скопіювати для ШІ');
     await settle();
     expect(device.copied.at(-1)).toContain('[theme.accent]');
@@ -647,8 +671,8 @@ describe('settings: «налаштування через ШІ»', () => {
     await pasteText({ ...CHANGED, ui: null });
     expect(title()).toBe('ось що застосунок не прочитав');
     await tap('продовжити без цього');
-    expect(title()).toBe('ось що зміниться');
-    await tap('зберегти');
+    expect(title()).toBe('записи лишаються як були');
+    await tap('застосувати без копії');
     expect(storedProfile()).toEqual({ ...CHANGED, layout: expect.any(Object) });
   });
 
@@ -682,7 +706,7 @@ describe('settings: «налаштування через ШІ»', () => {
     const field = host.querySelector<HTMLTextAreaElement>('textarea[data-input="paste"]')!;
     field.value = device.copied.at(-1)!;
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    await tap('застосувати');
+    await tap('переглянути зміни');
     expect(host.querySelector('[data-paste-title]')?.textContent).toBe('нічого не зміниться');
   });
 });
@@ -726,7 +750,7 @@ describe('settings: copy and export', () => {
     await pick(FROM_FILE);
     await tap('зберегти й відновити');
     expect(device.saved).toHaveLength(1);
-    expect(device.saved[0]!.name).toBe('trekr-kopiya-2026-11-09.json');
+    expect(device.saved[0]!.name).toBe('body-log-kopiya-2026-11-09.json');
     expect(Object.keys(JSON.parse(device.saved[0]!.text).days)).toEqual(Object.keys(WITH_A_DAY.days));
     expect(heading()).toBe('головна');
     expect(Object.keys(stored().days)).toEqual(['2026-11-01']);
@@ -738,7 +762,7 @@ describe('settings: copy and export', () => {
     await pick(FROM_FILE);
     await tap('зберегти й відновити');
     expect(stored()).toEqual(WITH_A_DAY);
-    expect(toastSays()).toBe('не вдалося зберегти файл >_<');
+    expect(toastSays()).toBe('не вдалося зберегти файл >_< спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.');
     expect(heading()).not.toBe('головна');
   });
 
@@ -760,7 +784,7 @@ describe('settings: copy and export', () => {
   it('says so when the file is not a copy', async () => {
     await pick('не копія');
     expect(dialog()).toBeNull();
-    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_<');
+    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_< обери файл, що починається з body-log-kopiya (у старих копіях — trekr-kopiya).');
   });
 
   it('says that a copy holds health records (E-13)', () => {
@@ -770,7 +794,7 @@ describe('settings: copy and export', () => {
   it('saves a copy and says how old it is', async () => {
     expect(host.querySelector('#st-backup')!.textContent).toContain('копії ще немає');
     await tap('зберегти копію');
-    expect(device.saved[0]!.name).toBe('trekr-kopiya-2026-11-09.json');
+    expect(device.saved[0]!.name).toBe('body-log-kopiya-2026-11-09.json');
     expect(host.querySelector('#st-backup')!.textContent).toContain('остання копія — сьогодні');
   });
 
@@ -787,7 +811,7 @@ describe('settings: copy and export', () => {
     expect(device.copied[0]).toContain('Мій щоденник руху й самопочуття (експорт з body.log, 09.11.2026)');
     expect(device.copied[0]).toContain('нотатка: вправа 1 легко');
     await tapAndExport('зберегти JSON');
-    expect(device.saved[0]!.name).toBe('trekr-zapysy-2026-11-09.json');
+    expect(device.saved[0]!.name).toBe('body-log-zapysy-2026-11-09.json');
     expect(JSON.parse(device.saved[0]!.text).format).toBe('phys-activity-log');
   });
 
@@ -800,39 +824,39 @@ describe('settings: copy and export', () => {
     await Promise.resolve();
     expect(device.copied[0]).toContain('Мої вправи (з body.log, 09.11.2026):');
     await tap('зберегти JSON');
-    expect(device.saved[0]!.name).toBe('trekr-vpravy-2026-11-09.json');
+    expect(device.saved[0]!.name).toBe('body-log-vpravy-2026-11-09.json');
   });
 
   it('saves the records and the exercises as PDF', async () => {
     await tapAndExport('зберегти PDF');
     await vi.waitFor(() => expect(device.saved).toHaveLength(1));
-    expect(device.saved[0]!.name).toBe('trekr-zapysy-2026-11-09.pdf');
+    expect(device.saved[0]!.name).toBe('body-log-zapysy-2026-11-09.pdf');
     expect(device.saved[0]!.text.startsWith('%PDF-1.4\n')).toBe(true);
     expect(device.saved[0]!.text).toContain('/Count 1');
     expect(toastSays()).toBe('✓ збережено');
     await tap('вправи');
     await tap('зберегти PDF');
     await vi.waitFor(() => expect(device.saved).toHaveLength(2));
-    expect(device.saved[1]!.name).toBe('trekr-vpravy-2026-11-09.pdf');
+    expect(device.saved[1]!.name).toBe('body-log-vpravy-2026-11-09.pdf');
   });
 
   it('says so when the PDF cannot be made', async () => {
     device.fontsWork = false;
     await tapAndExport('зберегти PDF');
-    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося зібрати PDF >_<'));
+    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося зібрати PDF >_< спробуй ще раз або обери JSON.'));
     expect(device.saved).toEqual([]);
   });
 
   it('says so when the phone refuses the PDF', async () => {
     device.saveWorks = false;
     await tapAndExport('зберегти PDF');
-    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося зберегти файл >_<'));
+    await vi.waitFor(() => expect(toastSays()).toBe('не вдалося зберегти файл >_< спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.'));
   });
 
   it('says so when the phone refuses the file', async () => {
     device.saveWorks = false;
     await tapAndExport('зберегти JSON');
-    expect(toastSays()).toBe('не вдалося зберегти файл >_<');
+    expect(toastSays()).toBe('не вдалося зберегти файл >_< спробуй ще раз. якщо повторюється — перевір, чи є місце на телефоні.');
   });
 
   describe('the pop-up before an export of the records (FIXES-1.3 item 19)', () => {
@@ -954,7 +978,7 @@ describe('settings: deleting', () => {
     expect(dialog()!.textContent).not.toContain('не повернути');
     button('зберегти копію', dialog()!).click();
     await settle();
-    expect(device.saved[0]!.name).toBe('trekr-kopiya-2026-11-09.json');
+    expect(device.saved[0]!.name).toBe('body-log-kopiya-2026-11-09.json');
     expect(dialog()).toBeNull();
     await tap('стерти все разом з налаштуваннями');
     await tap('стерти все');
@@ -1020,7 +1044,7 @@ describe('settings: less common paths', () => {
     field.dispatchEvent(new Event('input', { bubbles: true }));
     await openPart('тижнева ціль');
     expect(host.querySelector('textarea')!.value).toBe('від ШІ');
-    expect(button('застосувати').disabled).toBe(false);
+    expect(button('переглянути зміни').disabled).toBe(false);
   });
 
   it('says so when the phone refuses to store, and keeps the draft', async () => {
@@ -1060,7 +1084,7 @@ describe('settings: less common paths', () => {
     await openPart('налаштування через ШІ');
     device.copyWorks = false;
     await tap('скопіювати мої налаштування для ШІ');
-    expect(toastSays()).toBe('не вдалося скопіювати >_<');
+    expect(toastSays()).toBe('не вдалося скопіювати >_< спробуй ще раз.');
   });
 
   it('changes nothing when restoring or erasing is cancelled', async () => {
@@ -1079,7 +1103,7 @@ describe('settings: less common paths', () => {
     await openSettings();
     await openPart('копія й експорт');
     await pick({ text: () => Promise.reject(new Error('unreadable')) });
-    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_<');
+    expect(toastSays()).toBe('цей файл не схожий на копію з body.log >_< обери файл, що починається з body-log-kopiya (у старих копіях — trekr-kopiya).');
   });
 
   it('has no timer when no question takes a number', async () => {

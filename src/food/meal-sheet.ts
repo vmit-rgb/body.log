@@ -1,5 +1,5 @@
 import { formatNumber, NUMBER_ERRORS, readNumber } from '../domain/numbers';
-import { confirmDialog, editText, keepAboveKeyboard, layer } from '../ui/dialog';
+import { confirmDialog, editText, keepAboveKeyboard, layer, notCopied } from '../ui/dialog';
 import { esc, pipes, SEP_HTML } from '../ui/html';
 import { iconSvg } from '../ui/icons';
 import { wireSideScroll } from '../ui/side-scroll';
@@ -368,7 +368,7 @@ export function mealSheet(spec: MealSheetSpec): Promise<MealAnswer> {
       }
       spec.toast(done
         ? { message: t('скопійовано — встав у чат зі своїм ШІ'), showIcon: true }
-        : { message: `${t('не вдалося скопіювати')} >_<`, error: true });
+        : notCopied(t('запит для ШІ'), mealPrompt()));
     });
   }
 

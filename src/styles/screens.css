@@ -157,6 +157,41 @@
   flex-direction: column;
   gap: var(--gap-micro);
 }
+/* «вправа «нахил таза»:» — what a line is about, in the accent */
+.paste-result__term {
+  color: var(--accent);
+}
+/* each changed field on its own row under the term */
+.paste-result__field {
+  display: block;
+}
+.paste-result__more {
+  margin-top: var(--gap-micro);
+}
+/* «показати всі N» reads like a text link; the browser's triangle is not ours */
+.paste-result__toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+.paste-result__toggle::-webkit-details-marker {
+  display: none;
+}
+.paste-result__more[open] .paste-result__show,
+.paste-result__more:not([open]) .paste-result__hide {
+  display: none;
+}
+.paste-result__acts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-items);
+  margin-top: var(--gap-micro);
+}
 
 /* «або»: tertiary buttons with a hint right under them */
 .screen__section--tight {

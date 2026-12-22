@@ -137,8 +137,8 @@ describe('«картки підсумків» (FIXES-1.3 item 13)', () => {
     const { layout: _gone, ...forAi } = stored().profile;
     field.value = JSON.stringify({ ...forAi, encouragement: ['інша фраза'] });
     field.dispatchEvent(new Event('input', { bubbles: true }));
-    await tap('застосувати');
-    await tap('зберегти');
+    await tap('переглянути зміни');
+    await tap('застосувати без копії');
     const kept = stored().profile.layout as typeof layout;
     expect(kept.hiddenCards).toEqual(['pulse']);
     expect(kept.sections[0]).toBe('food');
