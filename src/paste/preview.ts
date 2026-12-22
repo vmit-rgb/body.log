@@ -128,7 +128,8 @@ const itemsField = <E extends { readonly items: readonly unknown[] }>(): Field<E
 
 function trackerKind(tracker: Tracker): string {
   switch (tracker.kind) {
-    case 'scale': return `${t('шкала')} ${tracker.min}–${tracker.max}`;
+    // a word joiner after the dash: «0–10» never breaks in two
+    case 'scale': return `${t('шкала')} ${tracker.min}–\u2060${tracker.max}`;
     case 'yesno': return t('так / ні');
     case 'number': return tracker.unit ? `${t('число')}, ${tracker.unit}` : t('число');
     case 'numbers': return [t('два числа'), ...tracker.units.filter(Boolean)].join(', ');

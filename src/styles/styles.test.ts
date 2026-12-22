@@ -49,6 +49,9 @@ describe('stylesheets', () => {
     // at its narrowest the bar stays two rows: ‹ date › with the date wrapping between the arrows
     expect(block(home, ".bar[data-fit='2'] .date-nav")).toMatch(/grid-template-areas: 'prev date next';/);
     expect(block(home, ".bar[data-fit='2'] .date-nav__date")).toContain('white-space: normal;');
+    // a word wider than the space between them: the date takes the whole row, never spilling sideways
+    expect(block(home, ".bar[data-fit='3'] .date-nav")).toMatch(/grid-template-areas: 'date date' 'prev next';/);
+    expect(read('./components.css')).not.toMatch(/min-width: 200px;/);
     expect(block(home, '.bar')).toContain('column-gap: var(--gap-items);');
     // no fixed guess for larger text: the bar's height is measured (ui/bar-fit.ts)
     expect(read('./tokens.css')).not.toContain('calc(83px + var(--tap))');

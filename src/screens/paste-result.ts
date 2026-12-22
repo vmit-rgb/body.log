@@ -81,7 +81,7 @@ function changesMarkup(changes: Changes): string {
     ${part(t('видалено'), t('нічого не видалено'), changes.removed)}
     <div class="paste-result__acts">
       ${button('primary', 'save-copy', t('зберегти копію й застосувати'))}
-      ${hint(t('спершу збережеться файл з усім щоденником, як «зберегти копію» в меню.'))}
+      <p class="t-2nd-regular muted">${t('спершу збережеться файл з усім щоденником, як «зберегти копію» в меню.')}</p>
       ${button('tertiary', 'save', t('застосувати без копії'))}
       ${button('secondary', 'cancel', t('скасувати'), ' btn--cancel')}
     </div>`;

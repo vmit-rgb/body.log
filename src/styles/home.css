@@ -258,7 +258,8 @@
   justify-self: start;
 }
 /* 2: ‹ and › keep the row's ends and the date wraps between them, so the bar
-   stays two rows high even with the largest text (a third row took half the screen) */
+   stays two rows high even with the largest text (a third row took half the screen);
+   3: a word of the date is wider than that, so it takes the whole row, ‹ › under it */
 .bar[data-fit='2'] .date-nav {
   display: grid;
   grid-template-areas: 'prev date next';
@@ -270,13 +271,33 @@
   min-width: 0;
   white-space: normal;
   text-align: center;
-  overflow-wrap: anywhere;
 }
 .bar[data-fit='2'] .date-nav__step[data-step='-1'] {
   grid-area: prev;
 }
 .bar[data-fit='2'] .date-nav__step[data-step='1'] {
   grid-area: next;
+}
+.bar[data-fit='3'] .date-nav {
+  display: grid;
+  grid-template-areas: 'date date' 'prev next';
+  justify-self: stretch;
+  row-gap: var(--gap-items);
+}
+.bar[data-fit='3'] .date-nav__date {
+  grid-area: date;
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.bar[data-fit='3'] .date-nav__step[data-step='-1'] {
+  grid-area: prev;
+  justify-self: start;
+}
+.bar[data-fit='3'] .date-nav__step[data-step='1'] {
+  grid-area: next;
+  justify-self: end;
 }
 
 /* «вгору»: floats bottom right, just above the bar */

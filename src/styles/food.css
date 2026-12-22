@@ -448,3 +448,9 @@ input.field.food-row__name:not(:focus):not([aria-invalid='true']) {
   gap: var(--gap-items);
   white-space: nowrap;
 }
+
+/* the pen's tip hangs over «разом» and «зберегти»: a tap there goes to the button under it
+   (the tap still closes the tip) */
+.food-paste-open + .tip-anchor .tip {
+  pointer-events: none;
+}
