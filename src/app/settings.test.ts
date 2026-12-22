@@ -652,8 +652,38 @@ describe('settings: «налаштування через ШІ»', () => {
     expect(storedProfile()).toEqual({ ...CHANGED, layout: expect.any(Object) });
   });
 
+  it('shows the end of a cut text as text, never as markup', async () => {
+    await pasteText('{"format": "phys-activity-profile", "lang": "<img src=x onerror=alert(1)>" onfocus="x');
+    expect(title()).toBe('схоже, текст обрізався >_<');
+    expect(result().querySelector('img, [onfocus]')).toBeNull();
+    expect(result().textContent).toContain('onerror=alert(1)>" onfocus="x»');
+  });
+
   it('has no «відновити з копії»: it lives in «копія й експорт» (A-07)', () => {
     expect(host.querySelector('[data-restore]')).toBeNull();
+  });
+
+  it('settings copied for the AI paste back as they are, also with `source: null` from old copies', async () => {
+    const base = EXAMPLE_DIARY.profile;
+    const movement = base.movement as JsonObject;
+    const dishes = [{ name: 'вигадана каша', p: 5, f: 3, c: 20, portion: 'тарілка' }];
+    const profile = {
+      ...base,
+      exercises: (base.exercises as JsonObject[]).map((exercise) => ({ ...exercise, source: null })),
+      movement: { ...movement, kinds: (movement.kinds as JsonObject[]).map((kind) => ({ ...kind, source: null })) },
+      food: { enabled: true, ref: { p: 80 }, dishes },
+      layout: { sections: ['note'] },
+    };
+    await openSettings({ ...WITH_A_DAY, profile });
+    await openPart('налаштування через ШІ');
+    await tap('скопіювати мої налаштування для ШІ');
+    await settle();
+    expect(device.copied.at(-1)).not.toContain('null');
+    const field = host.querySelector<HTMLTextAreaElement>('textarea[data-input="paste"]')!;
+    field.value = device.copied.at(-1)!;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await tap('застосувати');
+    expect(host.querySelector('[data-paste-title]')?.textContent).toBe('нічого не зміниться');
   });
 });
 

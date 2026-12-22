@@ -1,4 +1,6 @@
 import type { JsonObject } from '../domain/diary';
+import { plural } from '../domain/numbers';
+import { withoutNullSources } from '../domain/profile-edit';
 import { checkProfile, MAX_PASTE_BYTES, PROFILE_FORMAT, PROFILE_SCHEMA } from '../format/profile-check';
 import type { Path } from '../format/schema';
 import { cleanPaste } from './clean';
@@ -20,7 +22,7 @@ import { t } from '../i18n/lang';
 
 export interface Refusal {
   readonly kind: 'refused';
-  readonly reason: 'tooLong' | 'notJson' | 'truncated' | 'backup' | 'notSettings' | 'russian' | 'partial' | 'errors';
+  readonly reason: 'tooLong' | 'notJson' | 'cut' | 'incomplete' | 'backup' | 'notSettings' | 'russian' | 'partial' | 'errors';
   readonly title: string;
   /** No emoticon, plain colour: health, russian (COPY.md rules). */
   readonly serious: boolean;
@@ -66,10 +68,34 @@ const NOT_JSON = refusal('notJson', `${t('це не схоже на налашт
   hint: t('скопіюй усю відповідь ШІ, разом із фігурними дужками { }.'),
 });
 
-const TRUNCATED = refusal('truncated', `${t('схоже, відповідь ШІ обірвалася')} >_<`, {
-  hint: t('у тексті немає закривної дужки }. скопіюй відповідь повністю або попроси ШІ надіслати її ще раз.'),
-  forAi: `${t('Застосунок не прийняв налаштування: JSON обірваний, немає закривної дужки.')} ${AGAIN}`,
-});
+/** How many characters the end shown on a cut text has: enough to find the place in the AI's answer. */
+const END_SHOWN = 30;
+
+/**
+ * The text stops in the middle. Whether it was cut while copying or the AI
+ * stopped can only be told from the AI's answer, so the screen gives what
+ * arrived: how long, and how it ends.
+ */
+function cut(text: string): Refusal {
+  const arrived = [...text.trimEnd()];
+  const end = arrived.slice(-END_SHOWN).join('').replace(/\s+/g, ' ');
+  return refusal('cut', `${t('схоже, текст обрізався')} >_<`, {
+    lines: [t('дійшло {n} {chars}, кінець: «…{end}»', {
+      n: arrived.length, chars: plural(arrived.length, ['символ', 'символи', 'символів']), end,
+    })],
+    hint: t('знайди цей кінець у відповіді ШІ. є далі текст — скопіюй відповідь ще раз. немає — скопіюй для ШІ, він надішле заново.'),
+    forAi: `${t('Застосунок не прийняв налаштування: JSON уривається посередині, схоже, відповідь обірвалася.')} ${AGAIN}`,
+  });
+}
+
+/** The JSON ends, but some braces never close: the AI's own slip. */
+function incomplete(missing: number): Refusal {
+  return refusal('incomplete', `${t('у налаштуваннях бракує дужок')} >_<`, {
+    lines: [t('наприкінці не закрито дужок: {n}', { n: missing })],
+    hint: t('встав це своєму ШІ — він виправить.'),
+    forAi: `${t('Застосунок не прийняв налаштування: JSON неповний, наприкінці бракує закривних дужок } або ] (не закрито: {n}).', { n: missing })} ${AGAIN}`,
+  });
+}
 
 const TOO_LONG = refusal('tooLong', `${t('текст завеликий')} >_<`, {
   hint: t('налаштування мають вміщатися у 200 КБ. попроси свій ШІ скоротити: менше вправ і коротші описи.'),
@@ -138,8 +164,10 @@ function unknownForAi(lines: readonly Line[]): string {
 export function readPaste(text: string): PasteRead {
   if (new TextEncoder().encode(text).length > MAX_PASTE_BYTES) return TOO_LONG;
   const cleaned = cleanPaste(text);
-  if (cleaned.kind !== 'value') return cleaned.kind === 'truncated' ? TRUNCATED : NOT_JSON;
-  const { value } = cleaned;
+  if (cleaned.kind === 'cut') return cut(text);
+  if (cleaned.kind === 'incomplete') return incomplete(cleaned.missing);
+  if (cleaned.kind === 'notJson') return NOT_JSON;
+  const value = withoutNullSources(cleaned.value);
   if (!isObject(value)) return NOT_JSON;
   if (value.format === 'phys-activity-backup') return BACKUP;
   if (value.format !== PROFILE_FORMAT) return NOT_SETTINGS;

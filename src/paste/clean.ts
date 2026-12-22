@@ -10,8 +10,22 @@ export type Cleaned =
   | { readonly kind: 'value'; readonly value: unknown }
   /** No `{` anywhere, or what follows it is not JSON even after the repairs. */
   | { readonly kind: 'notJson' }
-  /** A `{` that never closes: the answer was cut off. */
-  | { readonly kind: 'truncated' };
+  /**
+   * A `{` that never closes and a text that stops in the middle: inside a
+   * string, after a comma or a value, or in a ``` block that never closes.
+   * The text was cut on the way (copying, pasting) or the AI stopped.
+   */
+  | { readonly kind: 'cut' }
+  /** The text ends on a closing brace, but `missing` braces are never closed: the JSON itself is short. */
+  | { readonly kind: 'incomplete'; readonly missing: number };
+
+/** Where a `{` that never closes left off. */
+interface Open {
+  /** Braces and brackets still open. */
+  readonly depth: number;
+  /** It stopped inside a string. */
+  readonly inString: boolean;
+}
 
 const CURLY_DOUBLE = '“”„‟';
 const ODD_SPACES = /[   -​  ⁠　﻿]/;
@@ -24,9 +38,9 @@ function candidates(text: string): string[] {
 
 /**
  * The object that starts at the first `{`, rewritten as strict JSON; null
- * when there is no `{`, 'open' when it never closes.
+ * when there is no `{`, where it left off when it never closes.
  */
-function firstObject(text: string): string | null | 'open' {
+function firstObject(text: string): string | null | Open {
   const start = text.indexOf('{');
   if (start < 0) return null;
   let out = '';
@@ -36,7 +50,7 @@ function firstObject(text: string): string | null | 'open' {
     const char = text[i]!;
     if (char === '"' || CURLY_DOUBLE.includes(char)) {
       const string = readString(text, i);
-      if (!string) return 'open';
+      if (!string) return { depth, inString: true };
       out += string.json;
       i = string.end;
       continue;
@@ -61,7 +75,7 @@ function firstObject(text: string): string | null | 'open' {
     i += 1;
     if (depth === 0) return out;
   }
-  return 'open';
+  return { depth, inString: false };
 }
 
 /**
@@ -96,15 +110,30 @@ function parse(json: string): { value: unknown } | null {
   }
 }
 
+/** A ``` block opened and never closed. */
+const fenceLeftOpen = (text: string) => (text.match(/```/g)?.length ?? 0) % 2 === 1;
+
+/**
+ * Cut or short. An AI that forgets a brace still ends on a brace and closes
+ * its ``` block; a cut lands anywhere, and rarely right after a brace.
+ */
+function unclosed(text: string, candidate: string, open: Open): Cleaned {
+  const endsOnBrace = /[}\]]$/.test(candidate.trimEnd());
+  if (open.inString || !endsOnBrace || fenceLeftOpen(text)) return { kind: 'cut' };
+  return { kind: 'incomplete', missing: open.depth };
+}
+
 export function cleanPaste(text: string): Cleaned {
-  let open = false;
+  let open: Cleaned | null = null;
   for (const candidate of candidates(text)) {
     const object = firstObject(candidate);
-    if (object === 'open') open = true;
-    else if (object !== null) {
-      const parsed = parse(object);
-      if (parsed) return { kind: 'value', value: parsed.value };
+    if (object === null) continue;
+    if (typeof object !== 'string') {
+      open ??= unclosed(text, candidate, object);
+      continue;
     }
+    const parsed = parse(object);
+    if (parsed) return { kind: 'value', value: parsed.value };
   }
-  return open ? { kind: 'truncated' } : { kind: 'notJson' };
+  return open ?? { kind: 'notJson' };
 }

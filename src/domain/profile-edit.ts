@@ -53,3 +53,15 @@ export const withPulseTimer = (trackerId: string, enabled: boolean, seconds: Pul
 export const cleanForSave: ProfileEdit = (profile) => Array.isArray(profile.encouragement)
   ? { ...profile, encouragement: profile.encouragement.filter((phrase) => typeof phrase !== 'string' || phrase.trim() !== '') }
   : profile;
+
+/**
+ * Copies from older versions store `"source": null` for «no link»; the app
+ * reads it so, but the format has no null there. Dropped wherever it
+ * stands, so such settings go out to the AI and come back in as they are.
+ */
+export function withoutNullSources<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(withoutNullSources) as T;
+  if (typeof value !== 'object' || value === null) return value;
+  const kept = Object.entries(value).filter(([key, entry]) => !(key === 'source' && entry === null));
+  return Object.fromEntries(kept.map(([key, entry]) => [key, withoutNullSources(entry)])) as T;
+}

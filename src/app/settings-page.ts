@@ -9,7 +9,8 @@ import { buildPdf, type PdfFonts } from '../pdf/pdf';
 import { VERSION_LABEL } from '../version';
 import { plural } from '../domain/numbers';
 import {
-  cleanForSave, withAccent, withAccessibility, withEncouragement, withGoal, withPulseTimer, type ProfileEdit,
+  cleanForSave, withAccent, withAccessibility, withEncouragement, withGoal, withoutNullSources, withPulseTimer,
+  type ProfileEdit,
 } from '../domain/profile-edit';
 import { tidy } from '../domain/sections-edit';
 import { foodForAi, withFood, withRef } from '../food/food-profile';
@@ -310,7 +311,7 @@ class Draft implements SettingsPage {
 
   copySettings(): Promise<void> {
     // the order of sections and cards stays in the app: the AI's format has no `layout`
-    const { layout: _layout, ...forAi } = foodForAi(this.draft);
+    const { layout: _layout, ...forAi } = foodForAi(withoutNullSources(this.draft));
     return this.copy(JSON.stringify(forAi, null, 1), 'copy-settings');
   }
 
