@@ -68,7 +68,7 @@ describe('the menu (Figma screen/menu 183:3210)', () => {
     for (const name of ['історія', 'налаштування', 'пошук у нотатках', 'зберегти копію', 'що нового в застосунку', 'як користуватись', 'поділитися застосунком']) {
       expect(button(name), name).toBeTruthy();
     }
-    expect(host.querySelector('footer')!.textContent).toContain('бета 1.4.5');
+    expect(host.querySelector('footer')!.textContent).toContain('бета 1.4.6');
   });
 
   it('keeps the bottom bar, with ✕ instead of ≡', () => {
@@ -249,7 +249,7 @@ describe('«що нового» and «як користуватись»', () => 
     tap('що нового в застосунку');
     expect(heading()).toBe('що нового');
     const entries = host.querySelectorAll('.news__entry');
-    expect([...entries].map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.5 | 18.12.2026', 'бета 1.4.4 | 18.12.2026', 'бета 1.4.2 | 11.12.2026']);
+    expect([...entries].map((entry) => entry.querySelector('h2')!.textContent)).toEqual(['бета 1.4.6 | 22.12.2026', 'бета 1.4.5 | 18.12.2026', 'бета 1.4.4 | 18.12.2026', 'бета 1.4.2 | 11.12.2026']);
     // the name in bold and the accent, the emoticon in the accent and bold (copy fix A9, A10; bold: beta 1.2.4)
     expect(host.querySelector('.news__changes .brand')!.textContent).toBe('body.log');
     expect(host.querySelector('.news__changes .emoticon')!.textContent).toBe(':)');
