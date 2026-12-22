@@ -320,6 +320,26 @@ describe('the section «їжа»', () => {
     expect(stored().days[TODAY]!.food![0]!.items.every((item) => item.ai)).toBe(true);
   });
 
+  it('«вставити від ШІ»: what one portion is comes from the answer, into the sheet and into «мої страви»', async () => {
+    start(withFoodOn());
+    section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
+    await settle();
+    inSheet('[data-food="paste-own"]').click();
+    await settle();
+    const dishes = [
+      { name: 'чізбургер', portion: '1 шт', p: 38, f: 36, c: 32 },
+      { name: 'хліб', p: 3, f: 1, c: 15 },
+    ];
+    type(inSheet('[data-food="paste-text"]'), JSON.stringify({ format: 'body.log-food', lang: 'uk', dishes }));
+    sheetButton('застосувати').click();
+    const what = [...sheet()!.querySelectorAll<HTMLElement>('.food-row__portion-what')]
+      .map((x) => x.lastElementChild!.textContent);
+    expect(what).toEqual(['1 шт', '?']);
+    await save();
+    const saved = readFoodSettings(stored().profile.food).dishes.find((d) => d.name === 'чізбургер');
+    expect(saved!.portion).toBe('1 шт');
+  });
+
   it('the round pen beside «вставити від ШІ» opens the field without copying (FIXES-1.3 item 8)', async () => {
     start(withFoodOn());
     section()!.querySelector<HTMLElement>('[data-act="meal-add"]')!.click();
